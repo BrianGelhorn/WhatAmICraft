@@ -1,0 +1,9 @@
+{
+ "answer":["DAYLIGHT","DETECTOR"],
+ "ending":"switch",
+ "clues":[
+  {"action":"torch","caption":"Torchlight? Nothing.","color":"ffbc53"},
+  {"action":"dawn","caption":"More sun, more power.","color":"ffdd48"},
+  {"action":"flip","caption":"Flip me. Night works too.","color":"73f3ff"}
+ ]
+}

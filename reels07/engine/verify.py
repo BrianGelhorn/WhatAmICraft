@@ -1,0 +1,37 @@
+"""Read-only sanity check for the delivered pilot or a newly rendered take."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+import numpy as np
+
+from score import LENGTH, FPS, HITS, REVEAL
+
+
+def verify(path):
+    meta = json.loads(subprocess.check_output([
+        "ffprobe", "-v", "error", "-show_streams", "-of", "json", str(path)
+    ]))
+    video, audio = meta["streams"]
+    assert video["codec_name"] == "h264" and video["pix_fmt"] == "yuv420p"
+    assert video["width"] in (540, 1080) and video["height"] * 9 == video["width"] * 16
+    assert video["avg_frame_rate"] == f"{FPS}/1" and int(video["nb_frames"]) == FPS * LENGTH
+    assert audio["codec_name"] == "aac" and audio["channels"] == 2
+    assert abs(float(audio["duration"]) - LENGTH) < 1 / FPS
+    assert all(REVEAL in times for times in HITS)
+    # Decode both tracks. Reject black/frozen passages and silent sections.
+    def decode(track, args):
+        return subprocess.check_output(["ffmpeg", "-v", "error", "-xerror", "-threads", "1", "-filter_threads", "1", "-i", str(path),
+                                        "-map", track, *args, "-"])
+    pcm = np.frombuffer(decode("0:a", ["-ac", "2", "-ar", "48000", "-f", "f32le"]), "<f4")
+    level = np.mean(pcm[:96000*LENGTH].reshape(-1, 96000)**2, axis=1)**.5
+    assert np.min(level) > .001 and np.max(abs(pcm)) < 1
+    data = decode("0:v", ["-vf", "scale=90:160,format=gray", "-f", "rawvideo"])
+    frames = np.frombuffer(data, np.uint8).reshape(LENGTH, FPS, -1)
+    assert np.min(frames.mean(axis=2)) > 4
+    assert np.all(frames.std(axis=1).mean(axis=1) > 1)
+    print(f"OK   {video['width']} × {video['height']}   {LENGTH}s   {FPS*LENGTH} frames   AAC stereo")
+
+
+if __name__ == "__main__":
+    verify(Path(sys.argv[1]))
