@@ -13,6 +13,11 @@ import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parent
+# Direct CLI, SSH commands and timers must see the same private native libraries.
+if (__name__ == "__main__" and not os.environ.get("WAC_RUNTIME_ACTIVE")
+        and (Path.home() / ".local/opt/whatamicraft07/runtime/usr").is_dir()):
+    os.execv("/bin/bash", ["bash", str(ROOT / "runtime.sh"), "/usr/bin/python3", *sys.argv])
+
 DATA = Path(os.environ.get("WAC_DATA", Path.home() / ".local/share/whatamicraft07"))
 ENGINE = ROOT / "engine"
 sys.path.insert(0, str(ENGINE))
@@ -20,7 +25,7 @@ os.environ["OPENBLAS_NUM_THREADS"] = os.environ["OMP_NUM_THREADS"] = "1"
 LIMITS = {".json": 128*1024, ".png": 8*1024**2, ".mp4": 64*1024**2}
 STATES = ("ready", "published", "rejected")
 TARGET = 7
-REMOTE = "python3 .local/opt/whatamicraft07/current/control.py"
+REMOTE = "/usr/bin/python3 .local/opt/whatamicraft07/current/control.py"
 
 
 def catalog():

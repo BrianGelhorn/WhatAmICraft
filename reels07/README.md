@@ -12,7 +12,9 @@ Usá Linux con systemd de usuario en ambas máquinas y un destino SSH ya conocid
 bash deploy.sh usuario@equipo /ruta/al/lote
 ```
 
-El script usa una conexión SSH compartida de tu sesión, instala dependencias faltantes mediante sudo y apt en Debian o Ubuntu, valida el catálogo y activa servicios de usuario. En la Noblex habilita linger para mantener el servicio después de cerrar sesión. No modifica las claves SSH. Con autenticación por contraseña, si se corta la conexión o reiniciás el escritorio, ejecutá de nuevo el siguiente comando en el escritorio.
+El script comparte una conexión SSH de tu sesión. En Debian o Ubuntu, si falta alguna dependencia, APT calcula qué paquetes necesita el equipo, los descarga de los repositorios configurados y dpkg-deb los extrae en ~/.local/opt/whatamicraft07. La primera descarga requiere red y espacio libre. El script usa Python del sistema y valida NumPy, Cairo, FFmpeg, ffprobe y Lato antes de activar la versión nueva. Funciona sin sudo y deja intactas las claves SSH y la instalación global de Python.
+
+El controlador intenta habilitar linger para seguir activo cuando se cierre la última sesión de la Noblex. Si aparece un aviso de linger desactivado, el temporizador funciona mientras haya una sesión abierta de ese usuario y puede detenerse al salir. Confirmalo en la Noblex con `loginctl show-user "$USER" -p Linger`. Con autenticación por contraseña, si se corta la conexión o reiniciás el escritorio, ejecutá de nuevo el siguiente comando en el escritorio.
 
 ```bash
 bash ~/.local/opt/whatamicraft07/current/connect.sh usuario@equipo

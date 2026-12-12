@@ -15,7 +15,7 @@ remote=(ssh -S "$WAC_SOCKET" -oBatchMode=yes -oStrictHostKeyChecking=yes -oForwa
 base=.local/opt/whatamicraft07
 stage='umask 077; set -eu; base=.local/opt/whatamicraft07; mkdir -p "$base"; dir=$(mktemp -d "$base/release.XXXXXXXX"); tar -xf - -C "$dir"; echo "$dir"'
 bundle() {
-    tar -cf - control.py engine/*.py engine/*.json install.sh connect.sh deploy.sh
+    tar -cf - control.py engine/*.py engine/*.json install.sh connect.sh deploy.sh runtime.sh deps.sh
 }
 bash install.sh deps
 remote_dir=$(bundle | "${remote[@]}" -T "$host" "$stage")

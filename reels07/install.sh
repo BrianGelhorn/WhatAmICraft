@@ -7,20 +7,16 @@ units=$HOME/.config/systemd/user
 role=${1:?noblex or desktop}
 case "$role" in
   deps)
-    if ! /usr/bin/python3 -c 'import numpy, cairo' || ! command -v ffmpeg >/dev/null ||
-       ! command -v ffprobe >/dev/null || ! fc-match -f '%{family}' Lato | grep -qi lato; then
-      sudo apt-get update
-      sudo apt-get install --no-install-recommends python3-cairo python3-numpy ffmpeg fonts-lato fontconfig
+    bash deps.sh
+    if ! systemctl --user show-environment >/dev/null; then
+      echo "No hay sesión systemd de usuario en $(hostname). Revisá el acceso a systemctl --user." >&2
+      exit 1
     fi
-    /usr/bin/python3 -c 'import numpy, cairo'
-    ffmpeg -hide_banner -encoders 2>/dev/null | grep ' libx264 ' >/dev/null
-    fc-match -f '%{family}' Lato | grep -i lato
-    systemctl --user show-environment >/dev/null
     exit ;;
   activate)
     # Staged code must pass the catalog checks before switching releases.
     [[ "$PWD" == "$base"/release.* ]]
-    /usr/bin/python3 engine/generate.py --list >/dev/null
+    bash runtime.sh /usr/bin/python3 engine/generate.py --list >/dev/null
     ln -s "$PWD" "$PWD/link"
     mv -Tf "$PWD/link" "$base/current"
     exit ;;
@@ -29,9 +25,13 @@ case "$role" in
     timeout=110min
     limits=$'CPUQuota=85%\nMemoryHigh=640M\nMemoryMax=900M'
     if [[ $(loginctl show-user "$USER" -p Linger --value) != yes ]]; then
-      loginctl enable-linger "$USER" || sudo loginctl enable-linger "$USER"
+      loginctl --no-ask-password enable-linger "$USER" || true
     fi
-    [[ $(loginctl show-user "$USER" -p Linger --value) == yes ]] ;;
+    if [[ $(loginctl show-user "$USER" -p Linger --value) == yes ]]; then
+      echo "Noblex: servicio habilitado incluso sin sesión de usuario"
+    else
+      echo "AVISO: linger desactivado. El control puede detenerse al cerrar la última sesión de $USER." >&2
+    fi ;;
   desktop)
     [[ ${2:-} =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*@[a-zA-Z0-9][a-zA-Z0-9_.-]*$ ]]
     task="desktop $2"
