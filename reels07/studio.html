@@ -27,6 +27,7 @@ td:first-child,th:first-child{padding-left:0}td button{padding:7px 11px;font-siz
 .cover{width:44px;height:62px;object-fit:cover;border-radius:7px;background:#30373e}
 .dot{display:inline-block;margin-right:7px;width:8px;height:8px;border-radius:3px;background:var(--c)}
 .list{display:grid;gap:12px}.notice{padding:15px 18px;background:#222c26;border:1px solid #354c38;border-radius:13px;color:#d9eccb;font-size:14px}
+.connection-help ul{margin:8px 0 0;padding-inline-start:20px}.connection-help li+li{margin-top:8px}.connection-help code{overflow-wrap:anywhere}
 dialog{background:#1b2227;color:#f4f9f8;max-width:min(740px,96vw);width:100%;border:1px solid #445158;border-radius:18px;padding:23px;max-height:92vh;overflow:auto}
 dialog::backdrop{background:#04080bc4}video{width:100%;max-height:370px;background:black;border-radius:12px}form{margin-top:18px}
 a{color:var(--lime)}#msg{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);border-radius:12px;padding:12px 20px;background:#f0f4e9;color:#172019;z-index:30;max-width:95vw}
@@ -154,10 +155,34 @@ const configs={
  facebook:['FACEBOOK_PAGE_ID','META_ACCESS_TOKEN'],
  youtube:['YOUTUBE_CLIENT_ID','YOUTUBE_CLIENT_SECRET','YOUTUBE_REFRESH_TOKEN'],
  tiktok:['TIKTOK_ACCESS_TOKEN','TIKTOK_CLIENT_KEY','TIKTOK_CLIENT_SECRET','TIKTOK_REFRESH_TOKEN','TIKTOK_ACCESS_EXPIRES_AT']};
-const tips={instagram:'Cuenta profesional. Facebook Login usa el token de página y el ID profesional para subir el MP4 local. Instagram Login requiere una URL HTTPS que ya sirva los MP4 por nombre.',facebook:'Usá el ID de la página y su token de acceso con permisos para publicar y leer estadísticas.',youtube:'OAuth de tu canal con permisos de subida, lectura y YouTube Analytics. Verificá la visibilidad en Studio.',tiktok:'Permisos user.info.basic, video.list y video.upload. El vencimiento opcional se expresa en segundos Unix.'}
+const connectionHelp={
+ instagram:[
+  ['Apps de Meta','https://developers.facebook.com/apps/','Configurá tu app y conectá una cuenta profesional.'],
+  ['Instagram Login · ID y token','https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/business-login','Usá <code>user_id</code> y <code>access_token</code> de la autorización de Instagram.'],
+  ['Facebook Login · ID y token de página','https://www.postman.com/meta/instagram/documentation/6yqw8pt/instagram-api?entity=request-23987686-ab559ffb-8e2c-4b0a-b43a-5737b6d2f672','Usá el ID de <code>instagram_business_account</code> y el token de la página vinculada. Este modo permite subir el MP4 local.'],
+  ['URL pública para los MP4','https://developers.facebook.com/documentation/instagram-platform/content-publishing','Solo para Instagram Login. Ingresá la URL base HTTPS de tu propio alojamiento, donde Meta pueda descargar cada MP4 por nombre.']
+ ],
+ facebook:[
+  ['Graph API Explorer','https://developers.facebook.com/tools/explorer/','Elegí tu app de Meta y obtené un token de usuario para consultar tus páginas.'],
+  ['ID y token de la página','https://developers.facebook.com/documentation/pages-api/getting-started','Consultá <code>/me/accounts</code>. Copiá el <code>id</code> de la página en <code>FACEBOOK_PAGE_ID</code> y su <code>access_token</code> en <code>META_ACCESS_TOKEN</code>.']
+ ],
+ youtube:[
+  ['Clientes OAuth de Google Cloud','https://console.cloud.google.com/auth/clients','Creá o abrí tu cliente OAuth para obtener el Client ID y el Client Secret.'],
+  ['Biblioteca de APIs','https://console.cloud.google.com/apis/library','Habilitá YouTube Data API v3 y YouTube Analytics API en el mismo proyecto.'],
+  ['OAuth 2.0 Playground · Refresh token','https://developers.google.com/oauthplayground/','Para usar Playground, registrá su URL como URI de redirección en un cliente web. Elegí <strong>Use your own OAuth credentials</strong>, usá el mismo cliente del formulario y autorizá el canal con acceso offline. Solicitá los permisos <code>youtube.upload</code>, <code>youtube.readonly</code> y <code>yt-analytics.readonly</code> con el prefijo <code>https://www.googleapis.com/auth/</code>. Canjeá el código y copiá el Refresh token.']
+ ],
+ tiktok:[
+  ['Apps de TikTok · Client Key y Client Secret','https://developers.tiktok.com/portal/apps','Encontralos en Credentials dentro de tu app. Configurá Login Kit y Content Posting API.'],
+  ['Access token y Refresh token','https://developers.tiktok.com/docs/en/oauth-get-a-user-access-token','Autorizá la cuenta con <code>user.info.basic</code>, <code>video.list</code> y <code>video.upload</code>. Canjeá el código y usá <code>access_token</code> y <code>refresh_token</code> de la respuesta.'],
+  ['Vencimiento y renovación','https://developers.tiktok.com/docs/en/oauth-user-access-token-management/','Para <code>TIKTOK_ACCESS_EXPIRES_AT</code>, sumá <code>expires_in</code> a la hora Unix (en segundos) en la que recibiste el token. Este campo es opcional.']
+ ]
+};
 function configure(n){
  selectedNet=n;
- show('Conectar '+nets[n],form('connect','<p class="muted">'+tips[n]+' Los campos vacíos conservan el valor guardado.</p>'+
+ const help=connectionHelp[n].map(([label,url,description])=>
+  '<li><a href="'+e(url)+'" target="_blank" rel="noopener noreferrer">'+e(label)+'</a><div>'+description+'</div></li>').join('');
+ show('Conectar '+nets[n],form('connect','<div class="notice connection-help"><strong>Dónde obtener los datos</strong><ul>'+help+'</ul></div>'+
+ '<p class="muted">Los campos vacíos conservan el valor guardado.</p>'+
  (n==='instagram'?select('Tipo de acceso','INSTAGRAM_LOGIN',option('','Conservar configuración','')+option('facebook','Facebook Login · MP4 local')+option('instagram','Instagram Login · URL pública')):'')+
  configs[n].map(k=>field(k,k,'',/TOKEN|SECRET/.test(k)?'password':'text','autocomplete="off"')).join(''),'Guardar y verificar'))
 }
