@@ -216,6 +216,9 @@ class LocalTests(unittest.TestCase):
         with patch('social_api.call', return_value={'id':'100'}):
             with self.assertRaisesRegex(Problem, 'no mostró la cuenta profesional'):
                 Client(self.s.cfg,'instagram').account()
+        with patch('social_api.call', return_value=page):
+            with self.assertRaisesRegex(Problem, 'no coincide'):
+                Client(self.s.cfg,'instagram',config=dict(config,INSTAGRAM_USER_ID='999')).account()
 
     def test_insights(self):
         c=Client(self.data/'missing','instagram')
@@ -273,19 +276,37 @@ class LocalTests(unittest.TestCase):
         import json
         import urllib.error
         from social_api import call, AccessDenied, GrantExpired
-        for path,code,sub,expected,match in [
-            ('me',190,463,GrantExpired,'Venció el token'),
-            ('123/content_publishing_limit',10,0,AccessDenied,'instagram_content_publish'),
-            ('123/video_reels',200,0,AccessDenied,'pages_manage_posts'),
-            ('123/insights',10,0,AccessDenied,'instagram_manage_insights')]:
-            endpoint = 'https://graph.facebook.com/v26.0/'+path
-            body = {'error':{'message':'private-token', 'code':code, 'error_subcode':sub}}
+        for host,path,code,sub,msg,expected,match in [
+            ('graph.facebook.com','me',190,463,'private-token',GrantExpired,'Venció el token'),
+            ('graph.facebook.com','me',100,33,'Unsupported get request private-token',Problem,'no existe'),
+            ('graph.facebook.com','me',100,0,'Tried accessing nonexisting field (can_post) on node type (User) private-token',Problem,'token de usuario'),
+            ('graph.facebook.com','me',100,0,'Tried accessing nonexisting field (instagram_business_account) on node type (IGUser) private-token',Problem,'no corresponde'),
+            ('graph.facebook.com','123/content_publishing_limit',10,0,'private-token',AccessDenied,'instagram_content_publish'),
+            ('graph.facebook.com','123/scheduled_posts',200,0,'private-token',AccessDenied,'pages_manage_posts'),
+            ('graph.facebook.com','123/video_reels?fields=id',200,0,'private-token',AccessDenied,'pages_read_engagement'),
+            ('graph.facebook.com','123/video_reels',200,0,'private-token',AccessDenied,'pages_manage_posts'),
+            ('graph.facebook.com','123/insights?metric=page_views_total&period=day',200,0,'private-token',AccessDenied,'read_insights'),
+            ('graph.facebook.com','123/insights',10,0,'private-token',AccessDenied,'instagram_manage_insights')]:
+            endpoint = f'https://{host}/v26.0/{path}'
+            body = {'error':{'message':msg, 'code':code, 'error_subcode':sub}}
             failure = urllib.error.HTTPError(endpoint,400,'',{},io.BytesIO(json.dumps(body).encode()))
             with patch('urllib.request.OpenerDirector.open',side_effect=failure) as req:
                 with self.assertRaisesRegex(expected,match) as caught:
                     call(endpoint,token='private-token')
                 self.assertNotIn('private-token',str(caught.exception))
                 self.assertEqual(req.call_count,1)
+        yt_tok_err = urllib.error.HTTPError('https://oauth2.googleapis.com/tokeninfo',400,'',{},
+            io.BytesIO(b'{"error":"invalid_token","error_description":"private-token"}'))
+        with patch('urllib.request.OpenerDirector.open',side_effect=yt_tok_err):
+            with self.assertRaisesRegex(GrantExpired,'YouTube venció') as caught:
+                call(yt_tok_err.url,token='private-token')
+            self.assertNotIn('private-token',str(caught.exception))
+        yt_api_err = urllib.error.HTTPError('https://youtubeanalytics.googleapis.com/v2/reports',403,'',{},
+            io.BytesIO(b'{"error":{"code":403,"message":"private-token"}}'))
+        with patch('urllib.request.OpenerDirector.open',side_effect=yt_api_err):
+            with self.assertRaisesRegex(AccessDenied,'HTTP 403') as caught:
+                call(yt_api_err.url,token='private-token')
+            self.assertNotIn('private-token',str(caught.exception))
 
     def test_retry_only_safe_reads(self):
         import socket
@@ -323,9 +344,18 @@ class LocalTests(unittest.TestCase):
         self.assertEqual(self.s.account('instagram')['uid'],'instagram')
         self.assertEqual(Client(self.s.cfg,'instagram').c,config)
         with patch.object(Fake,'check_publishing',side_effect=AccessDenied('Falta instagram_content_publish')):
-            result = self.s.action(payload)
+            with self.assertRaisesRegex(Problem,'instagram_content_publish'):
+                self.s.action(payload)
+        self.assertEqual(self.s.account('instagram')['uid'],'instagram')
+        self.assertEqual(Client(self.s.cfg,'instagram').c,config)
+        with patch.object(Fake,'check_publishing',side_effect=AccessDenied('Falta instagram_content_publish')):
+            with self.assertRaisesRegex(Problem,'instagram_content_publish'):
+                self.s.action(dict(op='probe',net='instagram'))
+        self.assertEqual(self.s.account('instagram')['uid'],'')
+        self.assertIn('instagram_content_publish',self.s.account('instagram')['error'])
+        result = self.s.action(payload)
         self.assertEqual(result['uid'],'instagram')
-        self.assertIn('instagram_content_publish',result['publishing'])
+        self.assertEqual(result['publishing'],'')
         self.assertEqual(Client(self.s.cfg,'instagram').c['INSTAGRAM_ACCESS_TOKEN'],'candidate')
         self.assertNotIn('candidate',str(self.s.snapshot()))
         self.assertEqual(self.s.action(dict(op='probe',net='instagram'))['publishing'],'')
@@ -334,7 +364,8 @@ class LocalTests(unittest.TestCase):
         config = dict(INSTAGRAM_USER_ID='111',INSTAGRAM_ACCESS_TOKEN='secret',INSTAGRAM_LOGIN='facebook')
         write_config(self.s.cfg,config)
         page = {'id':'111','instagram_business_account':{'id':'222'}}
-        responses=[page,{'id':'222','username':'test'}, {'data':[{'quota_usage':0}]},
+        responses=[page,{'id':'222','username':'test'},
+                   {'data':[{'quota_usage':0}]}, {'data':[]}, {'data':[]},
                    {'data':[]}, {'id':'container'}, {'success':True}, {'status_code':'FINISHED'},
                    page, {'id':'published'}]
         with patch('social_api.call',side_effect=responses) as calls:
@@ -455,3 +486,133 @@ class LocalTests(unittest.TestCase):
         self.assertEqual(req('/api/metricas',dict(op='sync'))[0],200)
         self.assertEqual(req('/api/cuentas',dict(op='probe',net='instagram'))[0],200)
         self.assertEqual(req('/api/extra')[0],404)
+
+    def test_instagram_login_checks_id_account_type_and_public_base(self):
+        from social_api import AccessDenied
+        base_cfg = dict(INSTAGRAM_USER_ID='200', INSTAGRAM_ACCESS_TOKEN='mock',
+                        INSTAGRAM_LOGIN='instagram', INSTAGRAM_PUBLIC_BASE='https://videos.example.com/reels')
+        with patch('social_api.call', return_value={'id':'100','user_id':'999','username':'ig_user','account_type':'BUSINESS'}):
+            with self.assertRaisesRegex(Problem, 'no coincide'):
+                Client(self.s.cfg, 'instagram', config=base_cfg).account()
+        with patch('social_api.call', return_value={'id':'100','user_id':'200','username':'ig_user','account_type':'PERSONAL'}):
+            with self.assertRaisesRegex(AccessDenied, 'profesional'):
+                Client(self.s.cfg, 'instagram', config=base_cfg).account()
+        c_no_base = Client(self.s.cfg, 'instagram', config=dict(base_cfg, INSTAGRAM_PUBLIC_BASE=''))
+        with patch('social_api.call', return_value={'id':'100','user_id':'200','username':'ig_user','account_type':'BUSINESS'}):
+            self.assertEqual(c_no_base.account(), ('200', 'ig_user'))
+            with self.assertRaisesRegex(Problem, 'HTTPS'):
+                c_no_base.check_publishing()
+        c_ok = Client(self.s.cfg, 'instagram', config=base_cfg)
+        with patch('social_api.call', side_effect=[
+            {'id':'100','user_id':'200','username':'ig_user','account_type':'BUSINESS'},
+            {'data':[{'quota_usage':1,'config':{'quota_total':50}}]},
+            {'data':[]},
+            {'data':[]},
+        ]):
+            self.assertEqual(c_ok.account(), ('200', 'ig_user'))
+            c_ok.check_publishing()
+
+    def test_facebook_check_publishing_requires_publish_read_and_insights(self):
+        from social_api import AccessDenied
+        cfg = dict(FACEBOOK_PAGE_ID='456', META_ACCESS_TOKEN='secret')
+        with patch('social_api.call', return_value={'id':'999','name':'Wrong Page','can_post':True}):
+            with self.assertRaisesRegex(Problem, 'no corresponde'):
+                Client(self.s.cfg, 'facebook', config=cfg).account()
+        c_no_post = Client(self.s.cfg, 'facebook', config=cfg)
+        with patch('social_api.call', return_value={'id':'456','name':'Page','can_post':False}):
+            c_no_post.account()
+            with self.assertRaisesRegex(AccessDenied, 'CREATE_CONTENT'):
+                c_no_post.check_publishing()
+        c_bad_sched = Client(self.s.cfg, 'facebook', config=cfg)
+        with patch('social_api.call', side_effect=[{'id':'456','name':'Page','can_post':True}, {}]):
+            c_bad_sched.account()
+            with self.assertRaisesRegex(Problem, 'pages_manage_posts'):
+                c_bad_sched.check_publishing()
+        c_bad_ins = Client(self.s.cfg, 'facebook', config=cfg)
+        with patch('social_api.call', side_effect=[
+            {'id':'456','name':'Page','can_post':True}, {'data':[]}, {'data':[]}, {}
+        ]):
+            c_bad_ins.account()
+            with self.assertRaisesRegex(Problem, 'read_insights'):
+                c_bad_ins.check_publishing()
+        c_ok = Client(self.s.cfg, 'facebook', config=cfg)
+        with patch('social_api.call', side_effect=[
+            {'id':'456','name':'Page','can_post':True}, {'data':[]}, {'data':[]}, {'data':[]}
+        ]):
+            self.assertEqual(c_ok.account(), ('456', 'Page'))
+            c_ok.check_publishing()
+
+    def test_youtube_check_publishing_verifies_channel_scopes_and_analytics(self):
+        from social_api import AccessDenied
+        cfg = dict(YOUTUBE_CLIENT_ID='cid', YOUTUBE_CLIENT_SECRET='sec', YOUTUBE_REFRESH_TOKEN='ref')
+        with patch('social_api.call', side_effect=[{'access_token':'tok'}, {'items':[]}]):
+            with self.assertRaisesRegex(Problem, 'canal de YouTube'):
+                Client(self.s.cfg, 'youtube', config=cfg).account()
+        full_scopes = 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/yt-analytics.readonly'
+        for missing_scope, expected in [
+            ('https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/yt-analytics.readonly', 'youtube.upload'),
+            ('https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/yt-analytics.readonly', 'youtube.readonly'),
+            ('https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly', 'yt-analytics.readonly'),
+        ]:
+            c = Client(self.s.cfg, 'youtube', config=cfg)
+            with patch('social_api.call', side_effect=[
+                {'access_token':'tok'},
+                {'items':[{'id':'UC1','snippet':{'title':'Chan'},'status':{'isLinked':True}}]},
+                {'scope':missing_scope},
+            ]):
+                c.account()
+                with self.assertRaisesRegex(AccessDenied, expected):
+                    c.check_publishing()
+        c_api_denied = Client(self.s.cfg, 'youtube', config=cfg)
+        with patch('social_api.call', side_effect=[
+            {'access_token':'tok'},
+            {'items':[{'id':'UC1','snippet':{'title':'Chan'},'status':{'isLinked':True}}]},
+            {'scope':full_scopes},
+            AccessDenied('Google/YouTube rechazó el permiso (HTTP 403).'),
+        ]):
+            c_api_denied.account()
+            with self.assertRaisesRegex(AccessDenied, '403'):
+                c_api_denied.check_publishing()
+        c_ok = Client(self.s.cfg, 'youtube', config=cfg)
+        with patch('social_api.call', side_effect=[
+            {'access_token':'tok'},
+            {'items':[{'id':'UC1','snippet':{'title':'Chan'},'status':{'isLinked':True}}]},
+            {'scope':full_scopes},
+            {'rows':[]},
+        ]) as calls:
+            self.assertEqual(c_ok.account(), ('UC1', 'Chan'))
+            c_ok.check_publishing()
+        tokeninfo_call = calls.call_args_list[2]
+        self.assertEqual(tokeninfo_call.kwargs.get('token'), 'tok')
+        self.assertIsNone(tokeninfo_call.kwargs.get('query'))
+
+    def test_tiktok_check_publishing_rejects_broken_state(self):
+        from social_api import AccessDenied, GrantExpired
+        cfg = dict(ZERNIO_API_KEY='mock', ZERNIO_TIKTOK_ACCOUNT_ID='tt1')
+        base_acc = dict(id='tt1', platform='tiktok', status='connected', isEnabled=True,
+                        isActive=True, needsReconnection=False, username='test_tt',
+                        tokenExpiresAt='2099-01-01T00:00:00Z')
+        for patch_fields, exc_type, msg in [
+            ({'needsReconnection': True}, GrantExpired, 'reconexión'),
+            ({'isActive': False}, Problem, 'desactivada'),
+            ({'parkedAt': '2026-12-13T00:00:00Z'}, Problem, 'pausada'),
+            ({'tokenExpiresAt': '2020-01-01T00:00:00Z'}, GrantExpired, 'venció'),
+        ]:
+            c = Client(self.s.cfg, 'tiktok', config=cfg)
+            with patch('social_api.call', return_value=dict(base_acc, **patch_fields)):
+                with self.assertRaisesRegex(exc_type, msg):
+                    c.account()
+        c_no_pub = Client(self.s.cfg, 'tiktok', config=cfg)
+        with patch('social_api.call', return_value=dict(base_acc, capabilities={'canPublish': False})):
+            c_no_pub.account()
+            with self.assertRaisesRegex(AccessDenied, 'permiso de publicación'):
+                c_no_pub.check_publishing()
+        c_bad_posts = Client(self.s.cfg, 'tiktok', config=cfg)
+        with patch('social_api.call', side_effect=[base_acc, {}]):
+            c_bad_posts.account()
+            with self.assertRaisesRegex(Problem, 'no confirmó acceso'):
+                c_bad_posts.check_publishing()
+        c_ok = Client(self.s.cfg, 'tiktok', config=cfg)
+        with patch('social_api.call', side_effect=[base_acc, {'data':[]}]):
+            self.assertEqual(c_ok.account(), ('tt1', 'test_tt'))
+            c_ok.check_publishing()

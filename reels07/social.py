@@ -140,18 +140,11 @@ class Studio:
 
     def probe(self, net, candidate=None):
         client = candidate or self.client(net)
-        warning = ''
         try:
             uid,name = client.account()
             if not uid or not name:
                 raise Problem('Cuenta sin identificar')
-            if net in ('instagram','facebook'):
-                try:
-                    client.check_publishing()
-                except GrantExpired:
-                    raise
-                except Problem as exc:
-                    warning = message(exc)
+            client.check_publishing()
         except Exception as e:
             if candidate is None:
                 with self.lock:
@@ -159,13 +152,14 @@ class Studio:
                         self.sql('UPDATE accounts SET error=? WHERE net=?',(message(e),net))
                     else:
                         self.sql('INSERT OR REPLACE INTO accounts VALUES(?,?,?,?,?)',(net,'','',now(),message(e)))
+                        self.setflag('publishing_'+net, '')
             raise Problem(message(e)) from None
         with self.lock:
             if candidate is not None:
                 write_config(self.cfg,client.c)
             self.sql('INSERT OR REPLACE INTO accounts VALUES(?,?,?,?,?)',(net,str(uid),name,now(),''))
-            self.setflag('publishing_'+net, warning)
-            return dict(self.account(net),publishing=warning)
+            self.setflag('publishing_'+net, '')
+            return dict(self.account(net),publishing='')
 
     def post(self,key,net):
         row=self.sql('SELECT * FROM posts WHERE key=? AND net=?',(key,net)).fetchone()
@@ -415,8 +409,7 @@ class Studio:
                 uid,_=client.account()
                 if str(uid)!=row['uid']:
                     raise Problem('La cuenta cambió')
-                if net in ('instagram','facebook'):
-                    client.check_publishing()
+                client.check_publishing()
                 meta,_,video=self.media(key)
                 control.validate(meta.parent,key,self.q.cards)
                 # Media validation may take minutes on the mini PC.

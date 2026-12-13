@@ -129,7 +129,7 @@ function plan(){
  }),'Sin candidatos disponibles.')+'</section>'
 }
 function connections(){return '<div class="grid">'+Object.keys(nets).map(k=>{
- let a=data.accounts[k]||{};return '<div class="card net list"><h2>'+net(k)+'</h2><div>'+badge(a.name||'Sin verificar',a.uid?'good':'')+'</div><small>'+e(a.error||(a.missing?.length?'Falta configurar '+a.missing.join(', '):a.checked?dt(a.checked):'Requiere verificación'))+'</small>'+(a.uid&&a.publishing?'<small class="error">Publicación · '+e(a.publishing)+'</small>':'')+(preview?'':btn('Configurar','config',k)+btn('Verificar cuenta','probe',k)+(a.uid?btn('Ver publicaciones','recent',k):''))+'</div>'}).join('')+'</div><div class="notice gap">Las claves se guardan en la Noblex, fuera del repositorio. El estudio valida la identidad antes de guardar cambios. Instagram permite consultar la cuota de publicación. Facebook confirma el permiso definitivo al enviar.</div>'}
+ let a=data.accounts[k]||{};return '<div class="card net list"><h2>'+net(k)+'</h2><div>'+badge(a.name||'Sin verificar',a.uid?'good':'')+'</div><small>'+e(a.error||(a.missing?.length?'Falta configurar '+a.missing.join(', '):a.checked?dt(a.checked):'Requiere verificación'))+'</small>'+(a.uid&&a.publishing?'<small class="error">Publicación · '+e(a.publishing)+'</small>':'')+(preview?'':btn('Configurar','config',k)+btn('Verificar cuenta','probe',k)+(a.uid?btn('Ver publicaciones','recent',k):''))+'</div>'}).join('')+'</div><div class="notice gap">Las claves se guardan en la Noblex, fuera del repositorio. El estudio valida la identidad, el ID y los permisos de lectura, publicación y métricas antes de guardar o marcar una cuenta como verificada.</div>'}
 function render(){
  $('health').innerHTML=preview?badge('Vista local · sin conexión'):badge(data.paused?'Envíos en pausa':Date.now()/1000-data.heartbeat<240?'Noblex activa':'Revisar servicio',!data.paused&&Date.now()/1000-data.heartbeat<240?'good':'warn')
  $('nav').innerHTML=['Métricas','Publicaciones','Cuentas'].map((t,i)=>'<button data-act="tab" data-id="'+i+'" class="'+(i===tab?'active':'')+'">'+t+'</button>').join('');
@@ -203,6 +203,7 @@ const configs={
 const docs={
  metaApps:'https://developers.facebook.com/apps/',
  explorer:'https://developers.facebook.com/tools/explorer/',
+ debugger:'https://developers.facebook.com/tools/debug/accesstoken/',
  instagram:'https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/get-started',
  instagramLinked:'https://www.postman.com/meta/instagram/documentation/6yqw8pt/instagram-api?entity=request-23987686-ab559ffb-8e2c-4b0a-b43a-5737b6d2f672',
  pages:'https://developers.facebook.com/documentation/pages-api/getting-started',
@@ -242,13 +243,15 @@ unset wac_zernio_key`;
 function instagramHelp(){
  const apps=externalLink(docs.metaApps,'Apps de Meta');
  const explorer=externalLink(docs.explorer,'Graph API Explorer');
+ const debuggerLink=externalLink(docs.debugger,'Access Token Debugger');
  return `<p>Elegí el tipo de acceso según dónde están tus videos.</p>
  <details data-instagram-help="facebook"><summary>Facebook Login · usar los MP4 guardados en la Noblex</summary>${steps(
   'Vinculá tu cuenta profesional de Instagram con una página de Facebook que administres. En '+apps+', abrí la app que configuraste para Instagram con Facebook Login.',
   'En '+explorer+', seleccioná esa app de Meta y elegí <code>graph.facebook.com</code> en la barra de consulta. En el menú de tokens, elegí el token de usuario de Facebook y usá <strong>Generate Access Token</strong>. El botón <strong>Generate Instagram Access Token</strong> corresponde al flujo de Instagram Login.',
   'Agregá <code>pages_show_list</code>, <code>pages_read_engagement</code>, <code>instagram_basic</code> e <code>instagram_content_publish</code>. Para métricas, agregá <code>instagram_manage_insights</code>. Generá el token con esos permisos y autorizá la página vinculada. Si el permiso de publicación no aparece, revisá el caso de uso de Instagram de esa app en Meta.',
-  'En el Explorer, elegí <strong>GET</strong>, pegá <code>me/accounts?fields=name,access_token,instagram_business_account</code> en la barra de la consulta y pulsá <strong>Submit</strong>. Buscá tu página por su nombre.',
-  'De la misma entrada, pegá <code>id</code> y <code>access_token</code>. El estudio identifica el Instagram profesional vinculado a esa página. También admite el ID de Instagram si ya lo tenés.'
+  'Para que no venza en 1–2 horas, pegá ese token de usuario en '+debuggerLink+', pulsá <strong>Debug</strong> y abajo hacé clic en <strong>Extend Access Token</strong>. Pegá el token extendido de vuelta en el Explorer.',
+  'En el Explorer, elegí <strong>GET</strong>, pegá <code>me/accounts?fields=name,id,access_token,instagram_business_account</code> en la barra de la consulta y pulsá <strong>Submit</strong>. Buscá tu página por su nombre.',
+  'De esa respuesta JSON, pegá el <code>id</code> y el <code>access_token</code> de la página (si pegás el token de usuario, será rechazado; el de página figura con <code>Type: Page</code> y <code>Expires: Never</code> en el Debugger). El estudio identifica el Instagram profesional vinculado a esa página y verifica sus permisos.'
  )}<p>${externalLink(docs.instagramLinked,'Ver un ejemplo de la respuesta de Meta')}</p></details>
  <details data-instagram-help="instagram"><summary>Instagram Login · usar MP4 alojados en una URL pública</summary>${steps(
   'En '+apps+', abrí tu app y entrá en <strong>Instagram → API setup with Instagram business login</strong>. Agregá tu cuenta profesional en la sección de tokens si todavía no aparece. Junto a la cuenta, pulsá <strong>Generate token</strong> e iniciá sesión. Pegá el valor resultante en <strong>Token de acceso</strong>.',
@@ -262,8 +265,9 @@ function connectionSteps(net){
  if(net==='facebook')return steps(
   'En '+externalLink(docs.explorer,'Graph API Explorer')+', elegí tu app de Meta. En <strong>Permissions</strong>, agregá <code>pages_show_list</code>, <code>pages_read_engagement</code> y <code>pages_manage_posts</code>. Agregá <code>read_insights</code> para las métricas.',
   'Pulsá <strong>Generate Access Token</strong> y autorizá el acceso a la página de Facebook que administrás.',
+  'Para evitar que venza en 1–2 horas, pegá ese token de usuario en '+externalLink(docs.debugger,'Access Token Debugger')+', pulsá <strong>Debug</strong> y luego <strong>Extend Access Token</strong>. Pegá el token extendido de vuelta en el Explorer.',
   'Elegí <strong>GET</strong>, pegá <code>me/accounts?fields=name,id,access_token</code> en la barra de consulta y pulsá <strong>Submit</strong>. Buscá tu página por el valor de <code>name</code>.',
-  'De esa misma entrada, pegá <code>id</code> en <strong>ID de la página de Facebook</strong> y <code>access_token</code> en <strong>Token de la página</strong>.'
+  'De esa respuesta JSON, pegá el <code>id</code> en <strong>ID de la página de Facebook</strong> y su <code>access_token</code> en <strong>Token de la página</strong> (no pegues el token de usuario; el de página debe mostrar <code>Type: Page</code> y <code>Expires: Never</code> en el Debugger).'
  )+'<p>'+externalLink(docs.pages,'Ver un ejemplo de la respuesta de Meta')+'</p>';
  if(net==='youtube')return steps(
   'En tu proyecto de Google Cloud, habilitá '+externalLink(docs.youtubeData,'YouTube Data API v3')+' y '+externalLink(docs.youtubeAnalytics,'YouTube Analytics API')+'. Si el proyecto OAuth está en modo de prueba, agregá la cuenta de Google del canal en '+externalLink(docs.googleAudience,'Público → Usuarios de prueba')+'.',

@@ -8,7 +8,7 @@ import time
 import urllib.error
 import urllib.parse as url
 import urllib.request as http
-from datetime import date
+from datetime import date, datetime, timezone
 from uuid import uuid4
 from pathlib import Path
 
@@ -47,25 +47,43 @@ def rejection(endpoint, status, reply):
     error = reply.get('error') if isinstance(reply, dict) else None
     info = error if isinstance(error, dict) else {}
     code = str(info.get('code', error) or '')
-    if code == 'invalid_grant' and address.hostname == 'oauth2.googleapis.com':
-        return GrantExpired('YouTube rechazó el permiso (invalid_grant). Renová el acceso en Cuentas y verificá el canal.')
+    if address.hostname == 'oauth2.googleapis.com':
+        if code == 'invalid_grant':
+            return GrantExpired('YouTube rechazó el permiso (invalid_grant). Renová el acceso en Cuentas y verificá el canal.')
+        if code == 'invalid_token':
+            return GrantExpired('El token de YouTube venció o dejó de ser válido. Renová el acceso en Cuentas.')
+    if address.hostname in ('www.googleapis.com', 'youtubeanalytics.googleapis.com') and status == 403:
+        return AccessDenied('Google/YouTube rechazó el permiso (HTTP 403). Revisá los scopes y que YouTube Data API y Analytics API estén habilitadas.')
     if address.hostname in ('graph.facebook.com', 'graph.instagram.com', 'rupload.facebook.com'):
         sub = str(info.get('error_subcode') or '')
         ref = code + ('/' + sub if re.fullmatch(r'\d{1,8}', sub) else '')
         if code in ('190', '102'):
             reason = 'Venció el token' if sub == '463' else 'El token dejó de ser válido'
             return GrantExpired(f'Meta {ref} · {reason}. En Cuentas → Configurar, pegá un token nuevo y verificá la cuenta.')
+        if code == '100':
+            msg = str(info.get('message') or '')
+            if 'on node type (User)' in msg:
+                return Problem(f'Meta {ref} · Pegaste un token de usuario en vez del token de la página. Copiá el access_token de tu página desde me/accounts.')
+            if 'does not exist' in msg or 'Unsupported get request' in msg or sub == '33':
+                return Problem(f'Meta {ref} · El ID de cuenta o página no existe o no es accesible con este token. Revisá el ID y los permisos en Cuentas.')
+            if 'nonexisting field' in msg:
+                return Problem(f'Meta {ref} · El ID o el tipo de token no corresponde a la cuenta esperada. Revisá el tipo de acceso, el ID y el token.')
+            return Problem(f'Meta {ref} · Parámetro o ID inválido. Revisá el ID de la cuenta, el tipo de acceso y los permisos del token.')
         if code == '10' or re.fullmatch(r'2\d\d', code):
             resource = address.path.rsplit('/', 1)[-1]
             direct = address.hostname == 'graph.instagram.com'
             if resource in ('media_publish', 'content_publishing_limit') or (resource == 'media' and not address.query):
                 scope = 'instagram_business_content_publish' if direct else 'instagram_content_publish'
-            elif resource == 'video_reels' and not address.query:
+            elif resource == 'media' and address.query:
+                scope = 'instagram_business_basic' if direct else 'instagram_basic y pages_read_engagement'
+            elif resource == 'scheduled_posts' or (resource == 'video_reels' and not address.query):
                 scope = 'pages_manage_posts y la tarea CREATE_CONTENT de la página'
+            elif resource == 'video_reels' and address.query:
+                scope = 'pages_read_engagement'
+            elif resource == 'video_insights' or (resource == 'insights' and 'page_' in address.query):
+                scope = 'read_insights'
             elif resource == 'insights':
                 scope = 'instagram_business_manage_insights' if direct else 'instagram_manage_insights'
-            elif resource == 'video_insights':
-                scope = 'read_insights'
             else:
                 scope = 'el acceso a la cuenta y los permisos de lectura'
             return AccessDenied(f'Meta {ref} · Acceso denegado. Revisá {scope} en tu app y renová el token en Cuentas.')
@@ -193,8 +211,11 @@ class Client:
         self.c = config if config is not None else (json.loads(path.read_text()) if path.is_file() else {})
         self.token = None
         self._zernio_account = None
+        self._zernio_account_obj = None
         self._instagram_id = None
+        self._ig_me = None
         self.can_post = None
+        self.yt_status = None
         self.version = self.c.get('META_GRAPH_VERSION', 'v26.0')
         if not re.fullmatch(r'v\d+\.\d+', self.version):
             raise Problem('Versión Graph inválida')
@@ -246,11 +267,28 @@ class Client:
             if not accounts:
                 raise Problem('Conectá tu cuenta de TikTok en Zernio y verificá que la clave API tenga acceso a ese perfil.')
             account = accounts[0]
-        if account.get('status') != 'connected' or account.get('isEnabled') is False:
+        if account.get('status') != 'connected' or account.get('isEnabled') is False or account.get('isActive') is False:
             raise Problem('La cuenta de TikTok está desactivada o desconectada. Reconectala en Zernio.')
+        if account.get('needsReconnection') is True:
+            raise GrantExpired('TikTok requiere reconexión en Zernio. Reconectá la cuenta en Zernio y volvé a verificar.')
+        if account.get('parkedAt'):
+            raise Problem('La cuenta de TikTok está pausada (parked) en Zernio. Reactivala en Zernio antes de publicar.')
+        if account.get('platformStatus') not in (None, '', 'active'):
+            raise Problem('La cuenta de TikTok no está activa en Zernio. Revisá su estado en Zernio.')
+        expires = account.get('tokenExpiresAt')
+        if isinstance(expires, str) and expires:
+            try:
+                expires_at = datetime.fromisoformat(expires.replace('Z', '+00:00'))
+                if expires_at.tzinfo is None:
+                    expires_at = expires_at.replace(tzinfo=timezone.utc)
+                if expires_at <= datetime.now(timezone.utc):
+                    raise GrantExpired('El token de TikTok en Zernio venció. Reconectá la cuenta en Zernio.')
+            except ValueError:
+                pass
         name = account.get('username') or account.get('displayName')
         if not name:
             raise Problem('Zernio no devolvió el nombre de la cuenta de TikTok.')
+        self._zernio_account_obj = account
         self._zernio_account = (identifier(account.get('id')), name)
         return self._zernio_account
 
@@ -300,48 +338,125 @@ class Client:
         if self.ig_business:
             page = call(self.graph+'me', token=self.auth(), query={
                 'fields':'id,instagram_business_account{id},connected_instagram_account{id}'})
-            if uid == str(page.get('id')):
-                linked = page.get('instagram_business_account') or page.get('connected_instagram_account')
-                if not isinstance(linked, dict) or not linked.get('id'):
-                    raise Problem('Meta no mostró la cuenta profesional vinculada. Revisá el vínculo con la página y el permiso instagram_basic.')
-                uid = identifier(linked['id'])
+            page_id = str(page.get('id') or '')
+            linked = page.get('instagram_business_account') or page.get('connected_instagram_account')
+            if not isinstance(linked, dict) or not linked.get('id'):
+                raise Problem('Meta no mostró la cuenta profesional vinculada a esta página. Revisá el vínculo con la página y el permiso instagram_basic.')
+            ig_uid = identifier(linked['id'])
+            if uid not in (page_id, ig_uid):
+                raise Problem('El ID ingresado no coincide con la cuenta de Instagram ni con la página vinculada a este token.')
+            uid = ig_uid
+        else:
+            me = call(self.graph+'me', token=self.auth(), query={
+                'fields':'id,user_id,username,account_type'})
+            ids = {str(me[k]) for k in ('user_id', 'id') if me.get(k)}
+            if not ids or uid not in ids:
+                raise Problem('El ID de Instagram ingresado no coincide con este token de acceso.')
+            if me.get('account_type') and me['account_type'] not in ('BUSINESS', 'MEDIA_CREATOR', 'CREATOR'):
+                raise AccessDenied('La cuenta de Instagram debe ser profesional (Empresa o Creador) para publicar.')
+            self._ig_me = me
+            uid = identifier(me.get('user_id') or me.get('id'))
         self._instagram_id = uid
         return uid
 
     def account(self):
         token = self.auth()
         if self.net == 'youtube':
-            item = call(YT+'channels',token=token,query=dict(part='snippet',mine='true'))['items'][0]
-            return item['id'], item['snippet']['title']
+            items = call(YT+'channels', token=token, query=dict(part='snippet,status', mine='true')).get('items') or []
+            if not items:
+                raise Problem('La cuenta de Google no tiene un canal de YouTube asociado.')
+            item = items[0]
+            self.yt_status = item.get('status') or {}
+            title = (item.get('snippet') or {}).get('title')
+            if not item.get('id') or not title:
+                raise Problem('YouTube no devolvió los datos del canal.')
+            return item['id'], title
         if self.net == 'tiktok':
             return self.zernio_account()
         ig = self.net == 'instagram'
-        uid = self.instagram_id() if ig else identifier(self.c['FACEBOOK_PAGE_ID'])
-        field = 'username' if ig else 'name'
         if ig:
+            uid = self.instagram_id()
+            if not self.ig_business and isinstance(self._ig_me, dict):
+                username = self._ig_me.get('username')
+                if not username:
+                    raise Problem('Meta no devolvió el usuario de Instagram. Revisá el ID de la cuenta profesional, el tipo de acceso y los permisos del token.')
+                return uid, username
             row = call(self.graph+uid, token=token, query={'fields':'id,username'})
-        else:
-            row = call(self.graph+'me', token=token, query={'fields':'id,name,can_post'})
-            if str(row.get('id')) != uid:
-                raise Problem('El token no corresponde a la página indicada. Usá el ID y el token de la misma página en me/accounts.')
-            self.can_post = row.get('can_post')
-        if not row.get('id') or not row.get(field):
-            if ig:
+            if str(row.get('id') or '') != uid or not row.get('username'):
                 raise Problem('Meta no devolvió el usuario de Instagram. Revisá el ID de la cuenta profesional, el tipo de acceso y los permisos del token.')
+            return row['id'], row['username']
+        uid = identifier(self.c['FACEBOOK_PAGE_ID'])
+        row = call(self.graph+'me', token=token, query={'fields':'id,name,can_post'})
+        if str(row.get('id') or '') != uid:
+            raise Problem('El ID de la página de Facebook no corresponde al token ingresado. Usá el ID y el token de la misma página en me/accounts.')
+        self.can_post = row.get('can_post')
+        if not row.get('name'):
             raise Problem('Meta no devolvió el nombre de la página. Revisá el ID de la página y los permisos del token.')
-        return row['id'],row[field]
+        return row['id'], row['name']
 
     def check_publishing(self):
-        """Check only read-only signals. Facebook can still deny the upload."""
+        """Check only read-only signals across all networks without creating test uploads."""
+        token = self.auth()
         if self.net == 'instagram':
+            if not self.ig_business:
+                base = url.urlsplit(self.c.get('INSTAGRAM_PUBLIC_BASE', ''))
+                if base.scheme != 'https' or not base.hostname:
+                    raise Problem('Instagram Login requiere una URL pública HTTPS (INSTAGRAM_PUBLIC_BASE) para subir videos.')
             uid = self.instagram_id()
-            reply = call(self.graph+uid+'/content_publishing_limit', token=self.auth(),
-                         query={'fields':'quota_usage'})
+            reply = call(self.graph+uid+'/content_publishing_limit', token=token,
+                         query={'fields':'quota_usage,config'})
             if not (reply.get('data') and isinstance(reply['data'][0], dict)
                     and reply['data'][0].get('quota_usage') is not None):
                 raise Problem('Instagram no devolvió la cuota de publicación. Verificá los permisos en Cuentas.')
-        if self.net == 'facebook' and self.can_post is False:
-            raise AccessDenied('Facebook no permite publicar en esta página. Revisá pages_manage_posts y la tarea CREATE_CONTENT.')
+            cfg = reply['data'][0].get('config') or {}
+            if isinstance(cfg, dict) and cfg.get('quota_total') == 0:
+                raise AccessDenied('Instagram no habilita publicaciones por API para esta cuenta.')
+            media = call(self.graph+uid+'/media', token=token, query={'fields':'id','limit':1})
+            if not isinstance(media.get('data'), list):
+                raise Problem('Instagram no confirmó permiso de lectura de medios. Verificá los permisos en Cuentas.')
+            ins = call(self.graph+uid+'/insights', token=token, query={'metric':'reach','period':'day'})
+            if not isinstance(ins.get('data'), list):
+                raise Problem('Instagram no confirmó permiso de estadísticas. Verificá instagram_manage_insights en Cuentas.')
+        elif self.net == 'facebook':
+            uid = identifier(self.c['FACEBOOK_PAGE_ID'])
+            if self.can_post is False:
+                raise AccessDenied('Facebook no permite publicar en esta página. Revisá pages_manage_posts y la tarea CREATE_CONTENT.')
+            sched = call(self.graph+uid+'/scheduled_posts', token=token, query={'fields':'id','limit':1})
+            if not isinstance(sched.get('data'), list):
+                raise Problem('Facebook no confirmó permiso para publicar en la página. Revisá pages_manage_posts en Cuentas.')
+            reels = call(self.graph+uid+'/video_reels', token=token, query={'fields':'id','limit':1})
+            if not isinstance(reels.get('data'), list):
+                raise Problem('Facebook no confirmó permiso de lectura de reels. Revisá pages_read_engagement en Cuentas.')
+            ins = call(self.graph+uid+'/insights', token=token, query={'metric':'page_views_total','period':'day'})
+            if not isinstance(ins.get('data'), list):
+                raise Problem('Facebook no confirmó permiso de métricas. Revisá read_insights en Cuentas.')
+        elif self.net == 'youtube':
+            if isinstance(self.yt_status, dict) and self.yt_status.get('isLinked') is False:
+                raise Problem('El canal de YouTube no está vinculado correctamente.')
+            info = call('https://oauth2.googleapis.com/tokeninfo', token=token)
+            scopes = set((info.get('scope') or '').split())
+            if scopes.isdisjoint({'https://www.googleapis.com/auth/youtube.upload',
+                                  'https://www.googleapis.com/auth/youtube',
+                                  'https://www.googleapis.com/auth/youtube.force-ssl'}):
+                raise AccessDenied('YouTube no tiene permiso para subir videos (youtube.upload). Renová el refresh token con todos los permisos en Cuentas.')
+            if scopes.isdisjoint({'https://www.googleapis.com/auth/youtube.readonly',
+                                  'https://www.googleapis.com/auth/youtube',
+                                  'https://www.googleapis.com/auth/youtube.force-ssl'}):
+                raise AccessDenied('YouTube no tiene permiso de lectura del canal (youtube.readonly). Renová el refresh token en Cuentas.')
+            if scopes.isdisjoint({'https://www.googleapis.com/auth/yt-analytics.readonly',
+                                  'https://www.googleapis.com/auth/yt-analytics-monetary.readonly'}):
+                raise AccessDenied('YouTube no tiene permiso de métricas (yt-analytics.readonly). Renová el refresh token en Cuentas.')
+            today = date.today().isoformat()
+            call('https://youtubeanalytics.googleapis.com/v2/reports', token=token,
+                 query={'ids':'channel==MINE','startDate':today,'endDate':today,'metrics':'views'})
+        elif self.net == 'tiktok':
+            account_id, _ = self.zernio_account()
+            caps = (self._zernio_account_obj or {}).get('capabilities')
+            if isinstance(caps, dict) and any(caps.get(k) is False for k in ('canPublish', 'publish', 'publishing', 'post', 'draft')):
+                raise AccessDenied('Zernio indica que esta cuenta de TikTok no tiene permiso de publicación. Reconectala en Zernio.')
+            posts = self.zernio(f'accounts/{account_id}/posts', query={'limit': 1})
+            if not isinstance(posts.get('data'), list):
+                raise Problem('Zernio no confirmó acceso a la cuenta de TikTok. Revisá la clave API y la conexión en Zernio.')
 
     def recent(self):
         token = self.auth()
