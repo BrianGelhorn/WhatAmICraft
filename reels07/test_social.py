@@ -157,6 +157,23 @@ class LocalTests(unittest.TestCase):
                     self.assertEqual(call.call_args_list[0].kwargs['form']['upload_type'],'resumable')
         self.assertRaises(Problem,checked_upload,'https://googleapis.com.example.com/a',('googleapis.com',))
 
+    def test_instagram_facebook_login_distinguishes_page_and_profile(self):
+        config = dict(INSTAGRAM_USER_ID='100', INSTAGRAM_ACCESS_TOKEN='mock', INSTAGRAM_LOGIN='facebook')
+        write_config(self.s.cfg, config)
+        client = Client(self.s.cfg, 'instagram')
+        page = {'id':'100', 'connected_instagram_account':{'id':'200'}}
+        with patch('social_api.call', return_value=page) as request:
+            with self.assertRaisesRegex(Problem, 'pegá 200'):
+                client.account()
+            request.assert_called_once()
+        self.assertEqual(client.c['INSTAGRAM_USER_ID'], '100')
+        client.c['INSTAGRAM_USER_ID'] = '200'
+        with patch('social_api.call', side_effect=[page, {'id':'200', 'username':'test_ig'}]):
+            self.assertEqual(client.account(), ('200', 'test_ig'))
+        with patch('social_api.call', return_value={'id':'100'}):
+            with self.assertRaisesRegex(Problem, 'no mostró un Instagram vinculado'):
+                client.account()
+
     def test_insights(self):
         c=Client(self.data/'missing','instagram')
         c.token='mock'

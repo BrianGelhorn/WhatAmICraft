@@ -167,8 +167,23 @@ class Client:
             return item['open_id'],item['display_name']
         ig = self.net == 'instagram'
         uid = identifier(self.c[NETWORKS[self.net][0]])
+        if ig and self.ig_business:
+            page = call(self.graph+'me', token=token, query={
+                'fields':'id,instagram_business_account{id},connected_instagram_account{id}'})
+            linked = page.get('instagram_business_account') or page.get('connected_instagram_account')
+            if not isinstance(linked, dict) or not linked.get('id'):
+                raise Problem('Meta no mostró un Instagram vinculado. Revisá la página del token, el vínculo con tu cuenta profesional y el permiso instagram_basic.')
+            linked_id = identifier(linked['id'])
+            if uid == str(page.get('id')):
+                raise Problem(f'Ingresaste el ID de la página de Facebook. En ID de la cuenta de Instagram pegá {linked_id} y volvé a verificar.')
+            if uid != linked_id:
+                raise Problem(f'El ID ingresado difiere del Instagram vinculado al token ({linked_id}). Revisá que sea la página de Facebook que querés conectar.')
         field = 'username' if ig else 'name'
         row = call(self.graph+uid, token=token, query={'fields':'id,'+field})
+        if not row.get('id') or not row.get(field):
+            if ig:
+                raise Problem('Meta no devolvió el usuario de Instagram. Revisá el ID de la cuenta profesional, el tipo de acceso y los permisos del token.')
+            raise Problem('Meta no devolvió el nombre de la página. Revisá el ID de la página y los permisos del token.')
         return row['id'],row[field]
 
     def recent(self):
