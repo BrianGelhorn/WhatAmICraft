@@ -2,7 +2,7 @@
 
 La Noblex guarda la cola y los archivos. Con cero candidatos genera un único reel a baja prioridad con un proceso de dibujo, un hilo de codificación y límites de CPU y memoria. Con entre uno y seis candidatos, el escritorio pide una reserva por SSH y devuelve el resultado a la Noblex. Con siete o más, ambos esperan. El límite se ajusta en TARGET de control.py. Cada equipo comprueba la cola dos minutos después de terminar su trabajo anterior.
 
-La cola es exclusiva de la versión 07. No consulta el SQLite del sistema anterior ni Instagram. Un candidato es un MP4 que pasó la validación técnica con su PNG y su ficha JSON. La revisión editorial y la publicación son manuales. Funciona sin abrir puertos adicionales, guardar contraseñas ni llamar a una API de IA. El catálogo tiene 66 bloques. Al agotarse, el sistema espera que se amplíe el catálogo.
+La cola es exclusiva de la versión 07. No consulta el SQLite del sistema anterior ni Instagram. Un candidato es un MP4 que pasó la validación técnica con su PNG y su ficha JSON. La revisión editorial es manual. El estudio programa envíos aprobados por red y conserva las métricas. Funciona sin abrir puertos adicionales, guardar contraseñas ni llamar a una API de IA. El catálogo tiene 66 bloques. Al agotarse, el sistema espera que se amplíe el catálogo.
 
 ## Instalación desde el escritorio
 
@@ -20,7 +20,7 @@ El controlador intenta habilitar linger para seguir activo cuando se cierre la �
 bash ~/.local/opt/whatamicraft07/current/connect.sh usuario@equipo
 ```
 
-Para actualizar, repetí deploy.sh desde el checkout actualizado. El script prepara directorios release independientes y cambia el enlace current. Los datos viven fuera del código. Una segunda importación omite los bloques conocidos, incluidos los descartados y publicados. No hay despliegue desde el workflow de producción anterior.
+Para actualizar, repetí deploy.sh desde el checkout actualizado. El script prepara directorios release independientes y cambia el enlace current. Los datos viven fuera del código. Una segunda importación omite los bloques conocidos, incluidos los descartados y publicados. El despliegue del estudio es independiente del workflow de producción anterior.
 
 ## Operación en la Noblex
 
@@ -60,3 +60,26 @@ unset WAC_DATA
 ```
 
 La última prueba simula el transporte con un proceso local. Para verificar un despliegue real, comprobá ambos timers, el estado de la cola en la Noblex y el registro del servicio de escritorio después de un ciclo.
+
+
+## Estudio y publicación
+
+El despliegue instala whatamicraft07-social.service en la Noblex. Ejecutá `bash panel.sh usuario@equipo` en el escritorio para reconectar el acceso SSH y abrir el panel. Solo escucha en 127.0.0.1:8767. No compartas el enlace de inicio ni el contenido de studio.key. El acceso del navegador queda limitado a la pestaña. El servicio de la mini PC usa SQLite y sigue trabajando aunque el escritorio esté apagado.
+
+El instalador busca los archivos de configuración del proyecto anterior en MinecraftQuizGuesser, WhatAmICraft o whatamicraft del usuario de la mini PC. Importa solo campos conocidos, conserva la configuración nueva y no copia agendas ni inicia publicaciones anteriores. Si la instalación vive en otra ruta, en la mini PC detené el servicio con `systemctl --user stop whatamicraft07-social.service`, ejecutá desde el directorio current `bash runtime.sh python3 social.py import-config /ruta/al/proyecto` y volvé a iniciarlo con `systemctl --user start whatamicraft07-social.service`. Revisá que el publicador anterior no esté programado para los mismos envíos.
+
+1. En Cuentas verificá la identidad de cada destino. Si falta autorización, ingresá en el panel los tokens ya emitidos por la aplicación del proveedor. Los valores quedan en accounts.json con permisos de usuario. No hay asistente de alta OAuth ni renovación automática de credenciales de Meta.
+2. Para una publicación previa, elegí Ver publicaciones y vinculá el video al bloque que corresponda. Confirmá el horario real y los likes propios. No hay asociación automática por título. Las mediciones anteriores al alta requieren carga manual. El archivo opcional indicado en WAC_SEED agrega una medición inicial sin subir el video.
+3. Programá un reel por vez. Podés seleccionar varias redes verificadas, revisar la vista previa y confirmar el texto y la fecha de Buenos Aires. La cola se ejecuta automáticamente. No se envía todo el inventario por defecto. Después de confirmar todos los destinos automáticos de un bloque, el archivo pasa al historial y se libera su lugar para renderizar. Para destinos cargados a mano usá Archivar cuando termines.
+4. La pausa detiene nuevos envíos y confirmaciones, pero no retira publicaciones ya enviadas. Revisá en la plataforma cualquier intento interrumpido o vencido antes de reintentar. Un resultado incierto queda en revisión. El identificador del contenedor o transferencia puede diferir del identificador público.
+5. Se toma una lectura por hora durante las primeras 76 horas y luego una por día para los ID vinculados. Los cortes de 24 y 72 horas admiten hasta dos horas de demora y no inventan datos históricos. El CSV exporta todas las lecturas del filtro de red. Los likes ajenos son el total informado menos los propios registrados.
+
+### Permisos y límites
+
+- Instagram profesional con Facebook Login usa carga local, token de página, ID de Instagram y permisos instagram_basic, instagram_content_publish, instagram_manage_insights y pages_read_engagement. Con Instagram Login usá los permisos instagram_business_basic, instagram_business_content_publish e instagram_business_manage_insights y una base HTTPS que sirva el MP4 por nombre. El estudio no sirve archivos a Meta.
+- Facebook requiere el ID y el token de la página con permisos pages_manage_posts, pages_read_engagement y read_insights para la consulta de métricas.
+- YouTube requiere las API Data y Analytics y un refresh token para youtube.upload, youtube.readonly e yt-analytics.readonly. Los envíos solicitan visibilidad pública. Si el proveedor restringe la publicación a privada, el panel pide revisión.
+- TikTok requiere user.info.basic, video.list y video.upload. El envío autorizado crea un borrador en la bandeja de la cuenta. Completá el texto y la publicación en la aplicación. Cuando corresponda, vinculá el video público. Para renovar el acceso configurá el cliente, su secreto, el refresh token y el vencimiento Unix.
+- No guardes tokens, datos de rendimiento reales ni copias de la base en Git. El estudio no detiene otros publicadores del equipo ni modifica Docker.
+
+Pruebas sin publicar con `python3 -m unittest test_control test_social`. Diagnóstico del servicio con `journalctl --user -u whatamicraft07-social.service -n 40`. Usá `systemctl --user disable --now whatamicraft07-social.service` para detener el estudio.

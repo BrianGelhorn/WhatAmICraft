@@ -69,3 +69,37 @@ EOF
 systemctl --user daemon-reload
 systemctl --user enable --now "$unit.timer"
 systemctl --user is-active "$unit.timer"
+
+if [[ "$role" == noblex ]]; then
+    cat > "$units/whatamicraft07-social.service" <<EOF
+[Unit]
+Description=WhatAmICraft 07 publishing and metrics
+After=network.target
+
+[Service]
+Type=simple
+UMask=0077
+NoNewPrivileges=yes
+Nice=5
+Restart=on-failure
+RestartSec=20s
+TimeoutStopSec=90s
+ExecStart=/bin/bash %h/.local/opt/whatamicraft07/current/runtime.sh /usr/bin/python3 %h/.local/opt/whatamicraft07/current/social.py serve
+
+[Install]
+WantedBy=default.target
+EOF
+    systemctl --user daemon-reload
+    systemctl --user stop whatamicraft07-social.service
+    if [[ ${2:-} == seed ]]; then
+        bash "$base/current/runtime.sh" /usr/bin/python3 "$base/current/social.py" seed
+    fi
+    for old in "$HOME/MinecraftQuizGuesser" "$HOME/WhatAmICraft" "$HOME/whatamicraft"; do
+        if [[ -f "$old/data/publishing-secrets.json" || -f "$old/scripts/publish_worker.py" ]]; then
+            bash "$base/current/runtime.sh" /usr/bin/python3 "$base/current/social.py" import-config "$old" || echo 'Conectá las cuentas desde el panel.'
+            break
+        fi
+    done
+    systemctl --user enable --now whatamicraft07-social.service
+    systemctl --user is-active whatamicraft07-social.service
+fi

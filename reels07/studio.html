@@ -1,0 +1,212 @@
+<!doctype html><html lang="es"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WhatAmICraft · Estudio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101417;color:#f2f6f7;font:15px/1.45 system-ui,sans-serif;--line:#323a40;--dim:#a7b4ba;--lime:#c0ef77;--card:#191f23}
+header,main{max-width:1270px;margin:auto;padding:22px 4%}header,.row,nav,.tabs,.filters{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);gap:24px}header strong{font-size:20px;letter-spacing:-.9px}header strong span,.accent{color:var(--lime)}
+.logo{display:flex;align-items:center;gap:10px}nav{gap:3px}.right{margin-left:auto}
+button,select,input,textarea{font:inherit;font-size:14px;color:inherit;border-radius:9px;padding:10px 13px;background:#101518;border:1px solid #384249}
+button{cursor:pointer;font-weight:600;background:#242c32}button:hover{border-color:var(--lime)}button:disabled{opacity:.5;cursor:default}
+nav button,.tabs button{border-color:transparent;background:transparent;color:var(--dim);padding:9px 12px}button.active{background:#29382b;color:var(--lime)}
+.primary{background:var(--lime);color:#162209;border-color:transparent}.primary:hover{background:#d5ff93}
+h1,h2,p{margin:0}h1{font-size:clamp(26px,3.1vw,37px);letter-spacing:-1.5px}h2{font-size:18px;letter-spacing:-.45px}
+small,.muted,label{color:var(--dim);font-size:13px}small{display:block}label{display:grid;gap:6px}input,textarea,select{max-width:100%;min-width:0;color:#eef4f5}
+label input,label select,textarea{width:100%}textarea{resize:vertical}.check{display:flex;align-items:center;gap:8px;color:#ecf3ee}.check input{width:18px;accent-color:var(--lime)}
+.kicker{font:600 11px ui-monospace,monospace;letter-spacing:1.5px;text-transform:uppercase;color:var(--lime);margin-bottom:6px}
+.top{margin:15px 0 24px}.filters{margin:0 0 17px}.tabs{gap:2px;background:#141a1e;padding:3px;border:1px solid var(--line);border-radius:12px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.two{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0}
+.metric b{display:block;font-size:32px;letter-spacing:-1.5px;margin:9px 0 4px;font-variant-numeric:tabular-nums}
+.metric .track{height:6px;margin:10px 0;border-radius:6px;background:#364147;overflow:hidden}.track i{height:100%;display:block;background:#ffae76}
+.gap{margin-top:17px}.pill{display:inline-flex;align-items:center;font-size:12px;font-weight:600;border-radius:6px;padding:5px 9px;color:#b7c5ce;background:#30383e}
+.good{background:#273b2e;color:#b9ed92}.warn{color:#ffbc91;background:#402e23}.error{color:#ffc1a0}
+.wrap{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:left;font-size:14px;font-variant-numeric:tabular-nums}
+th{color:var(--dim);font-weight:500;font-size:12px;padding:16px 12px}td{padding:15px 12px;border-top:1px solid var(--line)}
+td:first-child,th:first-child{padding-left:0}td button{padding:7px 11px;font-size:12px}
+.cover{width:44px;height:62px;object-fit:cover;border-radius:7px;background:#30373e}
+.dot{display:inline-block;margin-right:7px;width:8px;height:8px;border-radius:3px;background:var(--c)}
+.list{display:grid;gap:12px}.notice{padding:15px 18px;background:#222c26;border:1px solid #354c38;border-radius:13px;color:#d9eccb;font-size:14px}
+dialog{background:#1b2227;color:#f4f9f8;max-width:min(740px,96vw);width:100%;border:1px solid #445158;border-radius:18px;padding:23px;max-height:92vh;overflow:auto}
+dialog::backdrop{background:#04080bc4}video{width:100%;max-height:370px;background:black;border-radius:12px}form{margin-top:18px}
+a{color:var(--lime)}#msg{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);border-radius:12px;padding:12px 20px;background:#f0f4e9;color:#172019;z-index:30;max-width:95vw}
+#msg:empty{display:none}#form-error{margin-top:9px}details{margin-top:12px}summary{cursor:pointer;color:var(--lime)}.bar{display:flex;align-items:end;height:91px;gap:5px;margin:12px 0}
+.bar i{background:#98c876;min-height:2px;max-width:46px;border-radius:4px 4px 0 0;flex:1}.net{padding:18px 16px}.net h2{font-size:16px}
+@media(max-width:900px){.grid{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}header{gap:14px}nav{order:3;width:100%}.filters .right{margin:0}header .right{font-size:11px}.card{padding:15px}}
+@media(max-width:520px){header,main{padding:14px}.grid{gap:8px}.metric b{font-size:27px}.metric{padding:12px}.metric small{font-size:11px}nav button,.tabs button{font-size:13px;padding:7px 9px}.row{gap:8px}.right{margin-left:0}.fields{grid-template-columns:1fr}header strong{font-size:18px}.top{margin:8px 0 16px}.net{grid-column:span 2}}
+</style>
+<header><div class="logo"><svg width="34" height="38" viewBox="0 0 34 38" aria-hidden="true"><path fill="#d2fb95" d="M1 10 17 1 33 10 17 19Z"/><path fill="#8ec657" d="M1 10 17 19V37L1 28Z"/><path fill="#507d3a" d="m17 19 16-9v18l-16 9Z"/><path fill="#18221d" d="m8 8 8-4 8 4-4 2-4-2-4 2zm6 5 4-2 4 2-4 2z"/></svg><strong>WhatAmI<span>Craft</span></strong></div>
+<nav id="nav"></nav><div id="health" class="right"></div></header>
+<main id="app">Cargando el inventario…</main><div id="msg" role="status"></div>
+<dialog id="modal"><div class="row"><h2 id="mt"></h2><button class="right" id="close">Cerrar ×</button></div><div id="body"></div><p class="error" id="form-error"></p></dialog>
+<script>
+'use strict';
+const preview=/*PREVIEW*/null, $=id=>document.getElementById(id), nets={instagram:'Instagram',facebook:'Facebook',tiktok:'TikTok',youtube:'YouTube'}, colors={instagram:'#fc86bc',facebook:'#79aaff',tiktok:'#66e4e0',youtube:'#ff7f7e'};
+const fields={views:'Vistas',reach:'Alcance',likes:'Me gusta',comments:'Comentarios',shares:'Compartidos',saved:'Guardados',skip:'Omisiones (%)',avg:'Promedio (s)',like_rate:'Me gusta (%)',engaged:'Vistas con interacción'};
+const labels={queued:'Programado',sending:'Enviando',uploading:'Subiendo',finishing:'Confirmando',container:'Procesando',processing:'Procesando',inbox:'Completar en TikTok',review:'Revisar',live:'Publicado'};
+const escapeHTML=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const e=escapeHTML, fmt=(v,s='')=>v==null?'—':Number(v).toLocaleString('es-AR',{maximumFractionDigits:2})+s;
+const dt=t=>t?new Date(t*1000).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'Sin hora confirmada';
+const local=t=>t?new Date(t*1000-10800000).toISOString().slice(0,16):'';
+const net=n=>'<span><i class="dot" style="--c:'+colors[n]+'"></i>'+nets[n]+'</span>', item=(p,k)=>p.key+'|'+p.net;
+let tab=0,filter='all',horizon=0,data,urls={},messageTimer,videoURL;
+const token=location.hash.slice(1)||(!preview&&sessionStorage.getItem('wac'));
+if(!preview&&location.hash){sessionStorage.setItem('wac',token);history.replaceState(null,'','/')}
+function toast(t){$('msg').textContent=t;clearTimeout(messageTimer);messageTimer=setTimeout(()=>$('msg').textContent='',5500)}
+async function api(path='/state',d){
+ if(preview)throw Error('Abrí el panel de la Noblex para operar.');
+ let r=await fetch(path,{headers:{'X-Studio':token||'','Content-Type':'application/json'},...(d?{method:'POST',body:JSON.stringify(d)}:{})});
+ if(r.status===403)throw Error('Acceso vencido. Volvé a abrir el panel desde el escritorio.');
+ let result=await r.json();if(!r.ok)throw Error(result.error||'Error de conexión');return result
+}
+async function media(kind,key){if(preview)return preview.images[key];let r=await fetch('/'+kind+'/'+key,{headers:{'X-Studio':token}});if(!r.ok)throw Error('Archivo no disponible');return URL.createObjectURL(await r.blob())}
+async function reload(){data=preview||await api();render()}
+function fail(err){if($('modal').open)$('form-error').textContent=err.message;else toast(err.message)}
+function btn(text,act,id='',primary=false){return '<button type="button" data-act="'+act+'" data-id="'+e(id)+'" class="'+(primary?'primary':'')+'">'+e(text)+'</button>'}
+function option(k,v,selected){return '<option value="'+e(k)+'" '+(selected===k?'selected':'')+'>'+e(v)+'</option>'}
+function badge(t,c=''){return '<span class="pill '+c+'">'+e(t)+'</span>'}
+function cover(k){return '<img alt="" class="cover" data-cover="'+e(k)+'">'}
+function name(k){return data.cards[k]?.name||k.replaceAll('_',' ')}
+function historyFor(p){return data.samples.filter(s=>item(s)===item(p))}
+function rows(){
+ return data.posts.filter(p=>p.phase==='live'&&(filter==='all'||p.net===filter)).map(p=>{
+ let samples=historyFor(p),s=horizon?samples.find(s=>p.published&&s.stamp>=p.published+3600*horizon&&s.stamp<=p.published+3600*(horizon+2)):samples.at(-1);
+ let m=s?.metrics||{};return {p,s,m,external:m.likes==null?null:Math.max(0,m.likes-p.own)}
+ })}
+function val(xs,mean=false){let v=xs.filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/(mean?v.length:1):null}
+function stat(label,value,foot,bar){return '<div class="card metric"><span class="muted">'+label+'</span><b>'+value+'</b>'+(bar==null?'':'<div class="track"><i style="width:'+Math.min(bar,100)+'%"></i></div>')+'<small>'+foot+'</small></div>'}
+function table(headers,lines,empty){return '<div class="wrap"><table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+lines.map(c=>'<tr>'+c.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'+(!lines.length?'<p class="muted gap">'+empty+'</p>':'')}
+function dashboard(){
+ const r=rows(),v=k=>r.map(x=>x.m[k]),skip=val(v('skip'),true),likes=val(r.map(x=>x.external));
+ const total=val(v('views')),n=r.filter(x=>x.s).length;
+ return '<div class="filters"><div class="tabs">'+[0,24,72].map(h=>'<button data-act="horizon" data-id="'+h+'" class="'+(h===horizon?'active':'')+'">'+(h?h+' h':'Última lectura')+'</button>').join('')+'</div><select aria-label="Red" id="filter">'+option('all','Todas las redes',filter)+Object.entries(nets).map(([k,v])=>option(k,v,filter)).join('')+'</select><div class="right row">'+btn('Exportar CSV','csv')+(preview?'':btn('Sincronizar','sync','',true))+'</div></div>'+
+ '<div class="grid">'+stat('Visualizaciones',fmt(total),v('views').filter(x=>x!=null).length+' de '+r.length+' con datos')+
+ stat('Omisiones · 3 s',fmt(skip,'%'),'Promedio por reel',skip)+
+ stat('Tiempo medio',fmt(val(v('avg'),true),' s'),'Promedio por reel')+
+ stat('Likes de terceros',fmt(likes),fmt(val(r.filter(x=>x.m.likes!=null).map(x=>x.p.own)))+' propios descontados')+'</div>'+
+ '<div class="card gap"><div class="row"><h2>Rendimiento por publicación</h2>'+badge(n+' de '+r.length+' con lectura')+'</div>'+
+ table(['Reel','Red','Vistas','Alcance','Omisiones','Promedio','Likes ajenos','Compartidos','Guardados','Comentarios',''],r.map(({p,m,s,external})=>['<div class="row">'+cover(p.key)+'<div><strong>'+e(name(p.key))+'</strong><small>'+e(s?dt(s.stamp):"Sin lectura")+'</small></div></div>',net(p.net),fmt(m.views),fmt(m.reach),fmt(m.skip,'%'),fmt(m.avg,' s'),fmt(external),fmt(m.shares),fmt(m.saved),fmt(m.comments),btn('Detalle','detail',item(p))]),'No hay publicaciones vinculadas en esta red.')+
+ '<small class="gap">— indica que falta el dato. Los cortes toman la primera lectura hasta dos horas después de cada hito. Los conteos de vistas difieren entre redes.</small></div>'+
+ '<div class="two gap"><section class="card"><div class="kicker">Próxima prueba</div><h2>'+ (n<2?'Medí el arranque del próximo video':'Compará aperturas a la misma edad')+'</h2><p class="muted gap">Conservá los 14 segundos y las tres pistas. Cambiá solo la primera acción. Compará las omisiones a las 24 h dentro de Instagram y revisá los compartidos a las 72 h.</p></section>'+
+ '<section class="card"><div class="kicker">Cobertura</div><div class="list">'+Object.keys(nets).map(k=>'<div class="row">'+net(k)+'<span class="right">'+badge(data.accounts[k]?.name||"Sin verificar",data.accounts[k]?.uid?'good':'')+'</span></div>').join('')+'</div></section></div>'
+}
+function plan(){
+ const r=data.posts.filter(p=>p.phase!=='live').sort((a,b)=>a.due-b.due);
+ return '<div class="row">'+badge(data.inventory.ready.length+' en inventario','good')+badge(r.length+' envíos pendientes')+'<span class="muted">Buenos Aires · UTC−3</span><div class="right row">'+(preview?'':btn(data.paused?'Reanudar':'Pausar envíos','pause')+btn('Programar reel','schedule','',true))+'</div></div>'+
+ '<section class="card gap"><h2>Agenda de envíos</h2>'+table(['Bloque','Destino','Horario','Estado','Acción'],r.map(p=>[e(name(p.key)),net(p.net),dt(p.due),badge(labels[p.phase],p.phase==='review'?'warn':'')+'<small>'+e(p.error)+'</small>',preview?'':p.phase==='queued'?btn('Cancelar','cancel',item(p)):p.phase==='review'?btn('Revisar','review',item(p)):p.phase==='inbox'?btn('Vincular','link',item(p)):'—']),'Sin envíos programados. El sistema solo envía lo que confirmás.')+'</section>'+
+ '<section class="card gap"><h2>Inventario</h2><small>Un bloque puede estar publicado en una red y seguir disponible para otras.</small>'+table(['Reel','Primera pista','Destinos registrados',''],data.inventory.ready.map(k=>{
+ const ps=data.posts.filter(p=>p.key===k);return ['<div class="row">'+cover(k)+e(name(k))+'</div>',e(data.cards[k]?.clue),ps.map(p=>net(p.net)).join(' · ')||'—',preview?'':btn('Programar','schedule',k)+' '+btn('Vincular','link',k)+(ps.length&&ps.every(p=>p.phase==='live')?' '+btn('Archivar','retire',k):'')]
+ }),'Sin candidatos disponibles.')+'</section>'
+}
+function connections(){return '<div class="grid">'+Object.keys(nets).map(k=>{
+ let a=data.accounts[k]||{};return '<div class="card net list"><h2>'+net(k)+'</h2><div>'+badge(a.name||'Sin verificar',a.uid?'good':'')+'</div><small>'+e(a.error||(a.missing?.length?'Faltan credenciales':a.checked?dt(a.checked):'Requiere verificación'))+'</small>'+(preview?'':btn('Configurar','config',k)+btn('Verificar cuenta','probe',k)+(a.uid?btn('Ver publicaciones','recent',k):''))+'</div>'}).join('')+'</div><div class="notice gap">Las claves se guardan en la Noblex, fuera del repositorio. La verificación identifica la cuenta. Cada API valida los permisos de lectura y publicación por separado.</div>'}
+function render(){
+ $('health').innerHTML=preview?badge('Vista local · sin conexión'):badge(data.paused?'Envíos en pausa':Date.now()/1000-data.heartbeat<240?'Noblex activa':'Revisar servicio',!data.paused&&Date.now()/1000-data.heartbeat<240?'good':'warn')
+ $('nav').innerHTML=['Métricas','Publicaciones','Cuentas'].map((t,i)=>'<button data-act="tab" data-id="'+i+'" class="'+(i===tab?'active':'')+'">'+t+'</button>').join('');
+ $('app').innerHTML='<div class="top row"><div><div class="kicker">WhatAmICraft / Estudio</div><h1>'+['Rendimiento','Programación','Conexiones'][tab]+'</h1></div><div class="right">'+(!preview&&tab===0?btn('Registrar publicación','link'):'')+'</div></div>'+
+ (preview?'<div class="notice" style="margin-bottom:18px">Vista de prueba con la captura del 12 de diciembre y los archivos locales. La cantidad disponible en la Noblex puede variar.</div>':'')+
+ (data.err?'<p class="error">'+e(data.err)+'</p>':'')+[dashboard,plan,connections][tab]();
+ document.querySelectorAll('[data-cover]').forEach(async img=>{let k=img.dataset.cover;try{let src=urls[k]||=await media('cover',k);if(src)img.src=src;else img.remove()}catch{img.remove()}})
+}
+function show(t,html){$('mt').textContent=t;$('form-error').textContent='';$('body').innerHTML=html;$('modal').showModal()}
+$('close').onclick=()=>$('modal').close();
+$('modal').onclose=()=>{if(videoURL)URL.revokeObjectURL(videoURL);$('body').innerHTML=''}
+function field(label,k,v='',type='text',options=''){return '<label>'+e(label)+'<input name="'+k+'" type="'+type+'" value="'+e(v)+'" '+options+'></label>'}
+function select(label,k,opts){return '<label>'+e(label)+'<select name="'+k+'" required>'+opts+'</select></label>'}
+function form(op,html,button){return '<form class="list" id="editor" data-op="'+op+'">'+html+'<button class="primary">'+e(button)+'</button></form>'}
+function pick(key,onlyReady=false){let keys=onlyReady?data.inventory.ready:Object.keys(data.cards);return select('Reel','key',option('','Elegir bloque',key)+keys.map(k=>option(k,name(k),key)).join(''))}
+function detail(p){
+ let r=historyFor(p),vs=r.filter(s=>s.metrics.views!=null),max=Math.max(1,...vs.map(s=>s.metrics.views));
+ show(name(p.key)+' · '+nets[p.net],'<p class="muted gap">Publicación · '+dt(p.published)+' · '+p.own+' likes propios</p>'+
+ (p.error?'<p class="error">'+e(p.error)+'</p>':'')+(p.remote?'<small>ID '+e(p.remote)+'</small>':'<p class="notice gap">Falta vincular el ID para sincronizar la API.</p>')+
+ (vs.length>1?'<div class="gap">Evolución de vistas</div><div class="bar">'+vs.slice(-48).map(s=>'<i title="'+dt(s.stamp)+' · '+s.metrics.views+'" style="height:'+s.metrics.views/max*100+'%"></i>').join('')+'</div>':'')+
+ table(['Medición','Origen',...Object.values(fields)],r.slice().reverse().map(s=>[dt(s.stamp),e(s.source),...Object.keys(fields).map(k=>fmt(s.metrics[k]))]),'Sin mediciones')+
+ '<small class="gap">'+e(r.at(-1)?.metrics.partial)+'</small>'+(preview?'':btn('Actualizar datos','link',item(p))+' '+btn('Buscar en la red','recent',p.net)))
+}
+let recent=[],selectedNet='',linkedURL='';
+function link(key,network,record){
+ let p=data.posts.find(p=>p.key===key&&p.net===network)||{},m=record||{},ts=m.when;
+ linkedURL=m.url||p.link||'';
+ show('Registrar publicación',form('link','<p class="muted">Asociá un reel ya publicado. Para sincronizarlo elegilo en Cuentas o ingresá su ID de API. El enlace de Instagram tiene un código distinto.</p>'+
+ '<div class="fields">'+pick(key)+select('Red','net',Object.keys(nets).map(n=>option(n,nets[n],network)).join(''))+
+ field('Fecha de publicación · Argentina','published',local(ts?(typeof ts==='number'?ts:Date.parse(ts)/1000):p.published),'datetime-local','required')+
+ field('ID de API (opcional)','remote',m.id||(p.phase==='live'?p.remote:''))+
+ field('Likes propios a descontar','own',p.own||0,'number','min="0"')+field('Hora de la medición','stamp',local(Date.now()/1000),'datetime-local')+'</div>'+
+ '<details><summary>Agregar una lectura manual</summary><div class="fields gap">'+Object.entries(fields).map(([k,t])=>field(t,k,'','number','min="0" step="any"')).join('')+'</div></details>','Guardar registro'))
+}
+function schedule(k){
+ const due=new Date(Date.now()-10800000);due.setUTCHours(19,30,0,0);if(due.getTime()+10800000<=Date.now())due.setUTCDate(due.getUTCDate()+1);
+ show('Programar un reel',form('schedule','<div class="two"><div class="list">'+pick(k,true)+'<video id="player" controls playsinline></video></div><div class="list">'+field('Hora de Argentina','due',due.toISOString().slice(0,16),'datetime-local','required')+
+ field('Título','title','Can you guess this Minecraft block in 3 clues?','text','required maxlength="100"')+
+ '<label>Descripción<textarea name="caption" rows="5" maxlength="2200" required>Which clue gave it away? 👀 Comment 1, 2 or 3!\n\n#minecraft #minecraftquiz #guesstheblock</textarea></label><div id="targets" class="list"></div></div></div>'+
+ '<small>Instagram, Facebook y YouTube se solicitan como públicos. TikTok recibe el video sin texto en tu bandeja. Completá la publicación en la app y vinculá su ID.</small><label class="check" id="consent"><input type="checkbox" name="inbox">Autorizo subir este borrador a TikTok.</label><label class="check"><input type="checkbox" name="approve" required>Revisé el video y autorizo estos envíos en la fecha elegida.</label>','Confirmar programación'))
+ const f=$('editor');f.elements.key.onchange=async()=>{
+  const id=f.elements.key.value;
+  $('targets').innerHTML=Object.keys(nets).map(n=>{let a=data.accounts[n],already=data.posts.some(p=>p.net===n&&p.key===id);return '<label class="check"><input type="checkbox" name="nets" value="'+n+'" '+(!a.uid||already?'disabled':'')+'>'+net(n)+' · '+e(already?'Ya registrado':a.name||'Falta verificar')+'</label>'}).join('');
+  $('consent').style.display='none';f.elements.approve.checked=false;f.elements.inbox.checked=false;
+  $('targets').onchange=()=>{$('consent').style.display=f.querySelector('[value="tiktok"]').checked?'flex':'none'};
+  const player=$('player');player.removeAttribute('src');if(!id)return;
+  try{const src=await media('video',id);if(f.elements.key.value===id&&player.isConnected){if(videoURL)URL.revokeObjectURL(videoURL);player.src=videoURL=src}else URL.revokeObjectURL(src)}catch(err){fail(err)}
+ };f.elements.key.onchange()
+}
+const configs={
+ instagram:['INSTAGRAM_USER_ID','INSTAGRAM_ACCESS_TOKEN','INSTAGRAM_PUBLIC_BASE'],
+ facebook:['FACEBOOK_PAGE_ID','META_ACCESS_TOKEN'],
+ youtube:['YOUTUBE_CLIENT_ID','YOUTUBE_CLIENT_SECRET','YOUTUBE_REFRESH_TOKEN'],
+ tiktok:['TIKTOK_ACCESS_TOKEN','TIKTOK_CLIENT_KEY','TIKTOK_CLIENT_SECRET','TIKTOK_REFRESH_TOKEN','TIKTOK_ACCESS_EXPIRES_AT']};
+const tips={instagram:'Cuenta profesional. Facebook Login usa el token de página y el ID profesional para subir el MP4 local. Instagram Login requiere una URL HTTPS que ya sirva los MP4 por nombre.',facebook:'Usá el ID de la página y su token de acceso con permisos para publicar y leer estadísticas.',youtube:'OAuth de tu canal con permisos de subida, lectura y YouTube Analytics. Verificá la visibilidad en Studio.',tiktok:'Permisos user.info.basic, video.list y video.upload. El vencimiento opcional se expresa en segundos Unix.'}
+function configure(n){
+ selectedNet=n;
+ show('Conectar '+nets[n],form('connect','<p class="muted">'+tips[n]+' Los campos vacíos conservan el valor guardado.</p>'+
+ (n==='instagram'?select('Tipo de acceso','INSTAGRAM_LOGIN',option('','Conservar configuración','')+option('facebook','Facebook Login · MP4 local')+option('instagram','Instagram Login · URL pública')):'')+
+ configs[n].map(k=>field(k,k,'',/TOKEN|SECRET/.test(k)?'password':'text','autocomplete="off"')).join(''),'Guardar y verificar'))
+}
+function csv(){
+ let lines=[['bloque','red','publicado_UTC','lectura_UTC','origen','likes_propios','likes_ajenos',...Object.keys(fields)]];
+ for(let {p} of rows())for(let s of historyFor(p))lines.push([p.key,p.net,p.published?new Date(p.published*1000).toISOString():'',new Date(s.stamp*1000).toISOString(),s.source,p.own,s.metrics.likes==null?'':Math.max(0,s.metrics.likes-p.own),...Object.keys(fields).map(k=>s.metrics[k]??'')]);
+ let a=document.createElement('a');a.download='whatamicraft-metricas.csv';a.href=URL.createObjectURL(new Blob([lines.map(r=>r.join(',')).join('\n')],{type:'text/csv'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)
+}
+async function send(d){let result=await api('/action',d);$('modal').close();await reload();toast(d.op==='sync'?'Sincronización solicitada':result.name?'Cuenta verificada · '+result.name:'Cambio guardado')}
+document.onchange=evt=>{if(evt.target.id==='filter'){filter=evt.target.value;render()}
+const f=evt.target.form;if(f?.dataset.op==='link'&&['key','net'].includes(evt.target.name)){
+ let old=data.posts.find(p=>p.key===f.elements.key.value&&p.net===f.elements.net.value);
+ f.elements.own.value=old?.own||0;
+ if(!linkedURL){f.elements.remote.value=old?.phase==='live'?old.remote:'';f.elements.published.value=local(old?.published)}
+}}
+document.onsubmit=async evt=>{
+ evt.preventDefault();let f=evt.target,fd=new FormData(f),d=Object.fromEntries(fd);d.op=f.dataset.op;
+ if(d.op==='link'){let prev=data.posts.find(p=>p.key===d.key&&p.net===d.net);if(prev&&prev.own>0&&Number(d.own)===0&&!confirm('El registro tenía likes propios. ¿Querés cambiar ese descuento a cero?')){f.elements.own.value=prev.own;return}d.metrics={};for(let k in fields)if(d[k]!=='')d.metrics[k]=d[k];d.url=linkedURL}
+ if(d.op==='connect')d={op:'connect',net:selectedNet,values:d};
+ if(d.op==='schedule'){d.nets=fd.getAll('nets');d.accounts=Object.fromEntries(d.nets.map(n=>[n,data.accounts[n].uid]));if(!d.nets.length)return fail(Error('Seleccioná un destino.'))}
+ evt.submitter.disabled=true;
+ try{await send(d)}catch(err){fail(err)}finally{evt.submitter.disabled=false}
+}
+document.onclick=async ev=>{
+ const b=ev.target.closest('[data-act]');if(!b)return;
+ let {act,id}=b.dataset,[key,n]=id?.split('|')||[],p=data.posts.find(p=>item(p)===id);
+ try{
+ if(act==='tab'){tab=+id;render()}
+ if(act==='horizon'){horizon=+id;render()}
+ if(act==='detail')detail(p);
+ if(act==='csv')csv();
+ if(preview)return;
+ if(act==='config')configure(id);
+ if(act==='probe'){b.disabled=true;await send({op:act,net:id})}
+ if(act==='sync')await send({op:act});
+ if(act==='pause')await send({op:act,value:!data.paused});
+ if(act==='schedule')schedule(id);
+ if(act==='link')link(key,n);
+ if(act==='recent'){
+  b.disabled=true;selectedNet=id;recent=await api('/action',{op:act,net:id});
+  show('Vincular desde '+nets[id],'<div class="list gap">'+(recent.map((m,i)=>'<div class="row"><div style="flex:1">'+e(m.title||m.id)+'<small>'+e(m.when)+'</small></div>'+(/^https:\/\//.test(m.url)?'<a rel="noreferrer" target="_blank" href="'+e(m.url)+'">Ver</a>':'')+btn('Elegir','pick',String(i))+'</div>').join('')||'Sin videos recientes.')+'</div>')
+ }
+ if(act==='pick')link('',selectedNet,recent[+id]);
+ if(act==='cancel'&&confirm('¿Cancelar este envío?'))await send({op:'cancel',key,net:n});
+ if(act==='retire'&&confirm('¿Mover este reel al historial y liberar su lugar en el inventario?'))await send({op:act,key});
+ if(act==='review')show('Verificar envío','<p class="gap">'+e(p.error)+'</p><p class="muted gap">Revisá el perfil de '+nets[n]+' antes de repetir un envío. ID de seguimiento · '+e(p.remote||'sin confirmar')+'</p><div class="row gap">'+btn('Ya salió · vincular','link',id)+btn('Reintentar','retry',id)+'</div>');
+ if(act==='retry'&&confirm('¿Confirmás que no se publicó y autorizás un nuevo envío ahora?'))await send({op:'retry',checked:true,key,net:n})
+ }catch(err){fail(err)}finally{b.disabled=false}
+}
+reload().catch(err=>$('app').textContent=err.message);
+if(!preview)setInterval(()=>{if(!$('modal').open)reload().catch(fail)},45000);
+</script></html>
