@@ -18,7 +18,7 @@ from zoneinfo import ZoneInfo
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import control
-from social_api import Client, NETWORKS, KEYS, Problem, identifier, legacy_config, write_config
+from social_api import Client, NETWORKS, KEYS, Problem, GrantExpired, identifier, legacy_config, write_config
 
 HERE = Path(__file__).resolve().parent
 TZ = ZoneInfo('America/Argentina/Buenos_Aires')
@@ -88,11 +88,15 @@ class Studio:
         self.client = lambda net: client(self.cfg,net)
         self.lock = threading.RLock()
         self.jobs = threading.Lock()
-        self.db = sqlite3.connect(data/'social.sqlite3', isolation_level=None, check_same_thread=False)
+        db_path = data/'social.sqlite3'
+        new_db = not db_path.exists()
+        self.db = sqlite3.connect(db_path, isolation_level=None, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.sql = self.db.execute
         self.sql('PRAGMA journal_mode=WAL')
         self.db.executescript(DB_SCHEMA)
+        if new_db:
+            self.setflag('paused', '1')
         self.sql("""UPDATE posts SET phase='review',error='Proceso interrumpido. Verificá la red antes de reintentar.'
                  WHERE phase IN ('sending','finishing','uploading')""")
 
@@ -168,6 +172,8 @@ class Studio:
             a=self.account(net)
             if not a.get('uid') or a['uid']!=d.get('accounts',{}).get(net):
                 raise Problem('Verificá la cuenta de '+net)
+            if self.client(net).missing():
+                raise Problem('Completá la configuración de '+net+' antes de programar')
             if self.post(key,net):
                 raise Problem('Ya existe una publicación o reserva para '+net)
             rows.append((key,net,'queued','',due,now(),title,caption,a['uid']))
@@ -264,24 +270,33 @@ class Studio:
 
     def dispatch(self,row):
         key,net = row['key'],row['net']
-        client=self.client(net)
         def checkpoint(phase,remote):
             with self.lock:
                 self.sql('UPDATE posts SET phase=?,remote=?,updated=?,error=? WHERE key=? AND net=?',
                          (phase,remote,now(),'',key,net))
         try:
+            client=self.client(net)
             if row['phase']=='queued':
                 if now()-row['due']>3600:
                     raise Problem('Horario vencido por más de una hora. Verificá antes de reprogramar.')
+                if self.account(net).get('uid')!=row['uid']:
+                    raise Problem('Verificá de nuevo la cuenta original antes de reintentar')
                 uid,_=client.account()
                 if str(uid)!=row['uid']:
                     raise Problem('La cuenta cambió')
                 meta,_,video=self.media(key)
                 control.validate(meta.parent,key,self.q.cards)
+                # Media validation may take minutes on the mini PC.
+                with self.lock:
+                    if self.flag('paused')=='1':
+                        checkpoint('queued','')
+                        return
                 phase,remote=client.publish(video,row['title'],row['caption'],checkpoint)
             else:
                 if row['uid']!=self.account(net).get('uid'):
                     raise Problem('Reconectá la cuenta original')
+                if row['phase']=='container' and now()-row['due']>3600:
+                    raise Problem('Contenedor vencido. Verificá la red antes de reprogramar.')
                 phase,remote=client.poll(row['phase'],row['remote'],checkpoint)
                 if phase==row['phase'] and now()-row['due']> (48*3600 if phase=='inbox' else 3600):
                     raise Problem('Confirmación pendiente. Revisá la red y vinculá el ID.')
@@ -300,6 +315,9 @@ class Studio:
 
         except Exception as e:
             with self.lock:
+                if isinstance(e, GrantExpired):
+                    self.sql("UPDATE accounts SET uid='',name='',error=?,checked=? WHERE net=?",
+                             (message(e),now(),net))
                 self.sql("UPDATE posts SET phase='review',updated=?,error=? WHERE key=? AND net=?",
                          (now(),message(e),key,net))
 
@@ -367,7 +385,7 @@ def handler(studio, secret):
             self.send_header('Cache-Control','no-store')
             self.send_header('X-Content-Type-Options','nosniff')
             self.send_header('Referrer-Policy','no-referrer')
-            self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
+            self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
             self.end_headers()
             self.wfile.write(data)
 

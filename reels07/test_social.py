@@ -39,6 +39,8 @@ class LocalTests(unittest.TestCase):
         self.data=Path(folder.name)
         self.s=Studio(self.data,{'ice':{'clues':[{'caption':'Guess'}]}},Fake)
         self.addCleanup(self.s.db.close)
+        self.assertTrue(self.s.snapshot()['paused'])
+        self.s.action(dict(op='pause',value=False))
         path=self.data/'ready/ice'
         path.mkdir()
         for file in control.paths(path,'ice'):
@@ -164,3 +166,45 @@ class LocalTests(unittest.TestCase):
             self.assertEqual(row['avg'],5.3)
             self.assertEqual(row['skip'],42.5)
             self.assertEqual(row['shares'],0)
+
+    def test_pause_during_validation(self):
+        self.s.action(self.job)
+        with patch('control.validate',side_effect=lambda *_:self.s.action(dict(op='pause',value=True))):
+            self.s.tick()
+        self.assertEqual(self.s.post('ice','instagram')['phase'],'queued')
+        self.assertFalse(Fake.sent)
+
+    def test_old_container_never_calls_publish(self):
+        self.s.action(self.job)
+        self.s.sql("UPDATE posts SET phase='container',remote='123',due=0,updated=0")
+        with patch.object(Fake,'poll') as poll:
+            self.s.tick()
+            poll.assert_not_called()
+        self.assertEqual(self.s.post('ice','instagram')['phase'],'review')
+
+    def test_renew_youtube_before_retry(self):
+        import urllib.error
+        from social_api import call, GrantExpired
+        error=urllib.error.HTTPError('https://oauth2.googleapis.com/token',400,'',{},
+            io.BytesIO(b'{"error":"invalid_grant","error_description":"private info"}'))
+        with patch('urllib.request.OpenerDirector.open',side_effect=error):
+            with self.assertRaises(GrantExpired) as failure:
+                call(error.url,form={})
+        self.assertNotIn('private info',str(failure.exception))
+        self.s.action(dict(self.job,nets=['youtube']))
+        with patch.object(Fake,'account',side_effect=failure.exception):
+            self.s.tick()
+        self.assertFalse(self.s.account('youtube')['uid'])
+        self.assertEqual(self.s.post('ice','youtube')['phase'],'review')
+        retry=dict(op='retry',key='ice',net='youtube',checked=True)
+        self.assertRaises(Problem,self.s.action,retry)
+        self.s.probe('youtube')
+        self.s.action(retry)
+        self.s.tick()
+        self.assertEqual(Fake.sent,['youtube'])
+
+    def test_ig_login_needs_media_url_to_schedule(self):
+        write_config(self.s.cfg,dict(INSTAGRAM_USER_ID='123',INSTAGRAM_ACCESS_TOKEN='mock'))
+        self.s.client=lambda n:Client(self.s.cfg,n)
+        self.assertEqual(self.s.client('instagram').missing(),['INSTAGRAM_PUBLIC_BASE'])
+        self.assertRaises(Problem,self.s.action,self.job)

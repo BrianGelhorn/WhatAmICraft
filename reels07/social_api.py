@@ -26,6 +26,10 @@ class Problem(Exception):
     pass
 
 
+class GrantExpired(Problem):
+    pass
+
+
 def identifier(v):
     if not re.fullmatch(r'[A-Za-z0-9_-]{1,128}', str(v or '')):
         raise Problem('ID inválido o ausente')
@@ -64,6 +68,8 @@ def call(endpoint, *, token=None, form=None, body=None, raw=None,
         except Exception:
             code = ''
         code = str(code) if re.fullmatch('[a-zA-Z0-9_-]{1,48}', str(code or '')) else ''
+        if code == 'invalid_grant' and endpoint == 'https://oauth2.googleapis.com/token':
+            raise GrantExpired('YouTube rechazó el permiso (invalid_grant). Renová el acceso en Cuentas y verificá el canal.') from None
         raise Problem(f'HTTP {exc.code} {code} · revisá permisos, vigencia y cuota') from None
     except (OSError, ValueError):
         raise Problem('No se pudo confirmar la respuesta del proveedor') from None
@@ -118,12 +124,17 @@ class Client:
         self.graph = f'https://graph.{graph}.com/{self.version}/'
 
     def missing(self):
-        return [k for k in NETWORKS[self.net] if not self.c.get(k)]
+        missing = [k for k in NETWORKS[self.net] if not self.c.get(k)]
+        if self.net == 'instagram' and not self.ig_business:
+            base = url.urlsplit(self.c.get('INSTAGRAM_PUBLIC_BASE',''))
+            if base.scheme != 'https' or not base.hostname:
+                missing.append('INSTAGRAM_PUBLIC_BASE')
+        return missing
 
     def auth(self):
         if self.token:
             return self.token
-        if self.missing():
+        if any(not self.c.get(k) for k in NETWORKS[self.net]):
             raise Problem('Falta conectar la cuenta')
         c = self.c
         if self.net == 'youtube':

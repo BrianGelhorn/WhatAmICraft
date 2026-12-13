@@ -94,12 +94,6 @@ EOF
     if [[ ${2:-} == seed ]]; then
         bash "$base/current/runtime.sh" /usr/bin/python3 "$base/current/social.py" seed
     fi
-    for old in "$HOME/MinecraftQuizGuesser" "$HOME/WhatAmICraft" "$HOME/whatamicraft"; do
-        if [[ -f "$old/data/publishing-secrets.json" || -f "$old/scripts/publish_worker.py" ]]; then
-            bash "$base/current/runtime.sh" /usr/bin/python3 "$base/current/social.py" import-config "$old" || echo 'Conectá las cuentas desde el panel.'
-            break
-        fi
-    done
     systemctl --user enable --now whatamicraft07-social.service
     systemctl --user is-active whatamicraft07-social.service
 fi

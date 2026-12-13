@@ -99,7 +99,7 @@ function plan(){
  }),'Sin candidatos disponibles.')+'</section>'
 }
 function connections(){return '<div class="grid">'+Object.keys(nets).map(k=>{
- let a=data.accounts[k]||{};return '<div class="card net list"><h2>'+net(k)+'</h2><div>'+badge(a.name||'Sin verificar',a.uid?'good':'')+'</div><small>'+e(a.error||(a.missing?.length?'Faltan credenciales':a.checked?dt(a.checked):'Requiere verificación'))+'</small>'+(preview?'':btn('Configurar','config',k)+btn('Verificar cuenta','probe',k)+(a.uid?btn('Ver publicaciones','recent',k):''))+'</div>'}).join('')+'</div><div class="notice gap">Las claves se guardan en la Noblex, fuera del repositorio. La verificación identifica la cuenta. Cada API valida los permisos de lectura y publicación por separado.</div>'}
+ let a=data.accounts[k]||{};return '<div class="card net list"><h2>'+net(k)+'</h2><div>'+badge(a.name||'Sin verificar',a.uid?'good':'')+'</div><small>'+e(a.error||(a.missing?.length?'Falta configurar '+a.missing.join(', '):a.checked?dt(a.checked):'Requiere verificación'))+'</small>'+(preview?'':btn('Configurar','config',k)+btn('Verificar cuenta','probe',k)+(a.uid?btn('Ver publicaciones','recent',k):''))+'</div>'}).join('')+'</div><div class="notice gap">Las claves se guardan en la Noblex, fuera del repositorio. La verificación identifica la cuenta. Cada API valida los permisos de lectura y publicación por separado.</div>'}
 function render(){
  $('health').innerHTML=preview?badge('Vista local · sin conexión'):badge(data.paused?'Envíos en pausa':Date.now()/1000-data.heartbeat<240?'Noblex activa':'Revisar servicio',!data.paused&&Date.now()/1000-data.heartbeat<240?'good':'warn')
  $('nav').innerHTML=['Métricas','Publicaciones','Cuentas'].map((t,i)=>'<button data-act="tab" data-id="'+i+'" class="'+(i===tab?'active':'')+'">'+t+'</button>').join('');
@@ -142,7 +142,7 @@ function schedule(k){
  '<small>Instagram, Facebook y YouTube se solicitan como públicos. TikTok recibe el video sin texto en tu bandeja. Completá la publicación en la app y vinculá su ID.</small><label class="check" id="consent"><input type="checkbox" name="inbox">Autorizo subir este borrador a TikTok.</label><label class="check"><input type="checkbox" name="approve" required>Revisé el video y autorizo estos envíos en la fecha elegida.</label>','Confirmar programación'))
  const f=$('editor');f.elements.key.onchange=async()=>{
   const id=f.elements.key.value;
-  $('targets').innerHTML=Object.keys(nets).map(n=>{let a=data.accounts[n],already=data.posts.some(p=>p.net===n&&p.key===id);return '<label class="check"><input type="checkbox" name="nets" value="'+n+'" '+(!a.uid||already?'disabled':'')+'>'+net(n)+' · '+e(already?'Ya registrado':a.name||'Falta verificar')+'</label>'}).join('');
+  $('targets').innerHTML=Object.keys(nets).map(n=>{let a=data.accounts[n],already=data.posts.some(p=>p.net===n&&p.key===id);return '<label class="check"><input type="checkbox" name="nets" value="'+n+'" '+(!a.uid||a.missing?.length||already?'disabled':'')+'>'+net(n)+' · '+e(already?'Ya registrado':a.missing?.length?'Configuración incompleta':a.name||'Falta verificar')+'</label>'}).join('');
   $('consent').style.display='none';f.elements.approve.checked=false;f.elements.inbox.checked=false;
   $('targets').onchange=()=>{$('consent').style.display=f.querySelector('[value="tiktok"]').checked?'flex':'none'};
   const player=$('player');player.removeAttribute('src');if(!id)return;
