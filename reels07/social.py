@@ -18,11 +18,16 @@ from zoneinfo import ZoneInfo
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import control
-from social_api import Client, NETWORKS, Problem, GrantExpired, identifier, legacy_config, write_config
+from social_api import Client, NETWORKS, Problem, GrantExpired, TransportError, identifier, legacy_config, write_config
 
 HERE = Path(__file__).resolve().parent
 TZ = ZoneInfo('America/Argentina/Buenos_Aires')
 PORT = 8767
+SECTIONS = {
+    'metricas': {'sync', 'latest'},
+    'publicaciones': {'schedule','pause','cancel','retry','link','retire','reset_inbox','edition'},
+    'cuentas': {'probe','connect','recent'},
+}
 FIELDS = ('views','reach','likes','shares','comments','saved','avg','skip','engaged','like_rate')
 DB_SCHEMA = """
 CREATE TABLE IF NOT EXISTS accounts(net TEXT PRIMARY KEY, uid TEXT, name TEXT, checked INT, error TEXT);
@@ -42,7 +47,12 @@ def now():
 
 
 def message(error):
-    return str(error)[:180] if isinstance(error, Problem) else 'No se pudo verificar la operación · '+type(error).__name__
+    if isinstance(error, Problem):
+        return str(error)[:240]
+    if isinstance(error, (KeyError, IndexError)):
+        return ('Faltan datos para verificar el resultado. Revisá la cuenta y sus permisos en Cuentas. '
+                'Si era un envío, comprobá el perfil antes de reintentar.')
+    return 'Falló la operación en el estudio. Revisá el servicio de la Noblex antes de reintentar.'
 
 
 def when(value):
@@ -86,6 +96,7 @@ class Studio:
         self.q = control.Inventory(data, cards)
         self.cfg = data/'accounts.json'
         self.client = lambda net: client(self.cfg,net)
+        self.factory = client
         self.lock = threading.RLock()
         self.jobs = threading.Lock()
         db_path = data/'social.sqlite3'
@@ -107,10 +118,18 @@ class Studio:
     def setflag(self, name, value):
         self.sql('INSERT OR REPLACE INTO flags VALUES(?,?)',(name,str(value)))
 
-    def media(self,key):
+    def media(self,key,version=None):
+        if version is None:
+            version = self.flag('edition:'+key, 'base')
+        if version not in ('base','short','instrumental'):
+            raise Problem('Versión de video inválida')
         if key in self.q.cards:
             for state in ('ready','published'):
                 folder = self.data/state/key
+                if version == 'short':
+                    folder = folder/'v08'
+                elif version == 'instrumental':
+                    folder = folder/'instrumental'
                 if control.complete(folder,key):
                     return control.paths(folder,key)
         raise Problem('No hay un reel completo para ese bloque')
@@ -119,33 +138,148 @@ class Studio:
         row = self.sql('SELECT * FROM accounts WHERE net=?',(net,)).fetchone()
         return dict(row) if row else {}
 
-    def probe(self, net):
+    def probe(self, net, candidate=None):
+        client = candidate or self.client(net)
+        warning = ''
         try:
-            uid,name = self.client(net).account()
+            uid,name = client.account()
             if not uid or not name:
                 raise Problem('Cuenta sin identificar')
-            self.sql('INSERT OR REPLACE INTO accounts VALUES(?,?,?,?,?)',(net,str(uid),name,now(),''))
+            if net in ('instagram','facebook'):
+                try:
+                    client.check_publishing()
+                except GrantExpired:
+                    raise
+                except Problem as exc:
+                    warning = message(exc)
         except Exception as e:
-            self.sql('INSERT OR REPLACE INTO accounts VALUES(?,?,?,?,?)',(net,'','',now(),message(e)))
+            if candidate is None:
+                with self.lock:
+                    if isinstance(e, TransportError) and self.account(net).get('uid'):
+                        self.sql('UPDATE accounts SET error=? WHERE net=?',(message(e),net))
+                    else:
+                        self.sql('INSERT OR REPLACE INTO accounts VALUES(?,?,?,?,?)',(net,'','',now(),message(e)))
             raise Problem(message(e)) from None
-        return self.account(net)
+        with self.lock:
+            if candidate is not None:
+                write_config(self.cfg,client.c)
+            self.sql('INSERT OR REPLACE INTO accounts VALUES(?,?,?,?,?)',(net,str(uid),name,now(),''))
+            self.setflag('publishing_'+net, warning)
+            return dict(self.account(net),publishing=warning)
 
     def post(self,key,net):
         row=self.sql('SELECT * FROM posts WHERE key=? AND net=?',(key,net)).fetchone()
         return dict(row) if row else {}
 
-    def snapshot(self):
-        with self.lock, self.q.locked() as state:
-            inventory=self.q.status(state)
+    def card_summary(self, key):
+        from short_script import LENGTH
+        card = self.q.cards[key]
+        current = self.flag('edition:'+key,'base')
+        versions = {}
+        for version in ('base', 'short', 'instrumental'):
+            try:
+                meta = json.loads(self.media(key,version)[0].read_bytes())
+            except (Problem,OSError,ValueError):
+                continue
+            if not isinstance(meta,dict):
+                continue
+            short = meta.get('edition') == 8
+            versions[version] = dict(seconds=LENGTH if short else 14,
+                                     voice=short and meta.get('voice') not in ('off',None))
+            if version==current and short and meta.get('lines'):
+                versions[version]['clue'] = meta['lines'][0]
+        result = dict(name=title_for(key), clue=card['clues'][0]['caption'],
+                      version=current, versions=versions)
+        result.update(versions.get(current,{}))
+        return result
+
+    def snapshot(self, section=None):
+        with self.lock:
+            result = dict(paused=self.flag('paused')=='1',heartbeat=self.flag('heartbeat'),err=self.flag('err'))
+            accounts = {}
+            for n in NETWORKS:
+                client = self.client(n)
+                account = self.account(n)
+                if section in ('metricas','publicaciones'):
+                    accounts[n] = {k:account.get(k,'') for k in ('uid','name')}
+                    if section == 'publicaciones':
+                        accounts[n]['missing'] = client.missing()
+                else:
+                    accounts[n] = dict(account, missing=client.missing(),
+                                       publishing=self.flag('publishing_'+n))
+                    if n=='instagram':
+                        accounts[n]['login'] = client.c.get('INSTAGRAM_LOGIN','')
+            result['accounts'] = accounts
+            if section == 'cuentas':
+                return result
+            with self.q.locked() as state:
+                inventory=self.q.status(state)
             keys=inventory['ready']+[k for k in inventory['published'] if k in self.q.cards]
-            accounts={n:{**self.account(n),'missing':self.client(n).missing()} for n in NETWORKS}
-            posts=[dict(r) for r in self.sql('SELECT * FROM posts ORDER BY due DESC')]
-            history=[dict(r) for r in self.sql('SELECT * FROM samples ORDER BY stamp')]
-            for r in history:
-                r['metrics']=json.loads(r['metrics'])
-            return dict(inventory=inventory,accounts=accounts,posts=posts,samples=history,
-                paused=self.flag('paused')=='1', heartbeat=self.flag('heartbeat'),err=self.flag('err'),
-                cards={k:dict(name=title_for(k),clue=self.q.cards[k]['clues'][0]['caption']) for k in keys})
+            result['cards'] = {k:self.card_summary(k) for k in keys}
+            if section != 'metricas':
+                result['inventory'] = inventory
+                result['posts'] = [dict(r) for r in self.sql('SELECT * FROM posts ORDER BY due DESC')]
+            else:
+                result['posts'] = [dict(r) for r in self.sql("""SELECT key,net,phase,remote,published,own,link,error
+                                    FROM posts WHERE phase='live' ORDER BY published DESC""")]
+            if section != 'publicaciones':
+                history=[dict(r) for r in self.sql('SELECT * FROM samples ORDER BY stamp')]
+                for r in history:
+                    r['metrics']=json.loads(r['metrics'])
+                result['samples'] = history
+            return result
+
+    def provider_action(self, op, net, d):
+        if not net or (op=='latest' and net!='instagram'):
+            raise Problem('Elegí una cuenta válida')
+        if not self.jobs.acquire(False):
+            raise Problem('Hay una sincronización en curso. Reintentá en unos segundos.')
+        try:
+            if op=='probe':
+                return self.probe(net)
+            client = self.client(net)
+            if op=='connect':
+                allowed=set(NETWORKS[net])
+                if net=='instagram':
+                    allowed.update(['INSTAGRAM_PUBLIC_BASE','INSTAGRAM_LOGIN'])
+                if net=='tiktok':
+                    allowed.add('ZERNIO_TIKTOK_ACCOUNT_ID')
+                values = d.get('values')
+                if not isinstance(values,dict):
+                    raise Problem('Revisá los campos de la cuenta.')
+                changes = {k:v.strip() for k,v in values.items() if k in allowed and isinstance(v,str) and v.strip()}
+                config = {**client.c, **changes}
+                if net=='instagram' and config.get('INSTAGRAM_LOGIN') not in ('facebook','instagram'):
+                    raise Problem('Elegí el tipo de acceso a Instagram.')
+                # Only the identity check may promote a candidate to the active configuration.
+                return self.probe(net, self.factory(self.cfg, net, config=config))
+            uid,_ = client.account()
+            if str(uid) != self.account(net).get('uid'):
+                raise Problem('Verificá la cuenta antes de consultar publicaciones.')
+            items = client.recent()
+            if op == 'recent':
+                return items
+            reel = next((p for p in items if p.get('reel')), None)
+            if not reel:
+                raise Problem('No hay reels entre las últimas publicaciones de Instagram.')
+            values = valid_metrics(client.metrics(reel['id']))
+            stamp = now()
+            with self.lock:
+                post = self.sql("SELECT key FROM posts WHERE net=? AND uid=? AND phase='live' AND remote=?",
+                                (net,str(uid),reel['id'])).fetchone()
+                if post:
+                    self.record(post['key'],net,stamp,'api',values)
+            return dict(reel=reel,metrics=values,stamp=stamp,key=post['key'] if post else None)
+        except GrantExpired as exc:
+            self.expire(net, exc)
+            raise
+        finally:
+            self.jobs.release()
+
+    def expire(self, net, exc):
+        with self.lock:
+            self.sql("UPDATE accounts SET uid='',name='',error=?,checked=? WHERE net=?",
+                     (message(exc),now(),net))
 
     def record(self,key,net,stamp,source,values):
         self.sql('INSERT OR REPLACE INTO samples VALUES(?,?,?,?,?)',
@@ -154,6 +288,8 @@ class Studio:
     def schedule(self,d):
         key = d['key']
         self.media(key)
+        if d.get('version','base') != self.flag('edition:'+key,'base'):
+            raise Problem('Cambió el video. Volvé a mirar la vista previa antes de programar.')
         if (self.data/'published'/key).exists():
             raise Problem('Este bloque ya está archivado')
         due = when(d['due'])
@@ -220,6 +356,8 @@ class Studio:
             raise Problem('Red desconocida')
         if key is not None and key not in self.q.cards:
             raise Problem('Bloque desconocido')
+        if op in ('probe','recent','connect','latest'):
+            return self.provider_action(op,net,d)
         with self.lock:
             if op=='pause':
                 self.setflag('paused',int(bool(d['value'])))
@@ -231,6 +369,21 @@ class Studio:
                 self.link(d)
             elif op=='cancel':
                 self.sql("DELETE FROM posts WHERE key=? AND net=? AND phase='queued'",(key,net))
+            elif op=='edition':
+                if (not key or not control.complete(self.data/'ready'/key,key)
+                        or self.sql('SELECT 1 FROM posts WHERE key=?',(key,)).fetchone()):
+                    raise Problem('Solo podés cambiar la versión de un reel sin envíos registrados.')
+                if d.get('version') not in ('short','base','instrumental'):
+                    raise Problem('Elegí una versión disponible.')
+                self.media(key,d['version'])
+                self.setflag('edition:'+key,d['version'])
+            elif op=='reset_inbox':
+                row = self.post(key,net)
+                if (net!='tiktok' or row.get('phase')!='inbox' or row.get('published')
+                        or not d.get('checked') or not d.get('remote') or d['remote']!=row['remote']
+                        or self.sql("SELECT 1 FROM samples WHERE key=? AND net=?",(key,net)).fetchone()):
+                    raise Problem('Solo se puede restablecer un borrador de TikTok sin publicación ni métricas.')
+                self.sql("DELETE FROM posts WHERE key=? AND net=? AND phase='inbox' AND remote=?",(key,net,d['remote']))
             elif op=='retry':
                 row=self.post(key,net)
                 if row.get('phase')!='review' or not d.get('checked') or row['uid']!=self.account(net).get('uid'):
@@ -242,28 +395,6 @@ class Studio:
                 if not phases or any(p!='live' for p in phases):
                     raise Problem('Todavía faltan publicaciones por confirmar')
                 self.q.mark(key,'published')
-            elif op in ('probe','recent','connect'):
-                if not net or not self.jobs.acquire(False):
-                    raise Problem('Hay una sincronización en curso. Reintentá en unos segundos.')
-                try:
-                    if op=='connect':
-                        allowed=set(NETWORKS[net])
-                        if net=='instagram':
-                            allowed.update(['INSTAGRAM_PUBLIC_BASE','INSTAGRAM_LOGIN'])
-                        if net=='tiktok':
-                            allowed.add('ZERNIO_TIKTOK_ACCOUNT_ID')
-                        c=self.client(net).c
-                        for k,v in d['values'].items():
-                            if k in allowed and v.strip():
-                                c[k]=v.strip()
-                        write_config(self.cfg,c)
-                        self.sql('DELETE FROM accounts WHERE net=?',(net,))
-                    a=self.probe(net)
-                    if op=='recent':
-                        return self.client(net).recent()
-                    return a
-                finally:
-                    self.jobs.release()
             else:
                 raise Problem('Acción inválida')
         return {'ok':True}
@@ -284,6 +415,8 @@ class Studio:
                 uid,_=client.account()
                 if str(uid)!=row['uid']:
                     raise Problem('La cuenta cambió')
+                if net in ('instagram','facebook'):
+                    client.check_publishing()
                 meta,_,video=self.media(key)
                 control.validate(meta.parent,key,self.q.cards)
                 # Media validation may take minutes on the mini PC.
@@ -297,6 +430,8 @@ class Studio:
                     raise Problem('Reconectá la cuenta original')
                 if row['phase']=='container' and now()-row['due']>3600:
                     raise Problem('Contenedor vencido. Verificá la red antes de reprogramar.')
+                if net=='instagram' and client.instagram_id()!=row['uid']:
+                    raise Problem('El destino original cambió. Revisá la cuenta antes de confirmar el envío.')
                 phase,remote=client.poll(row['phase'],row['remote'],checkpoint)
                 if net!='tiktok' and phase==row['phase'] and now()-row['due']>3600:
                     raise Problem('Confirmación pendiente. Revisá la red y vinculá el ID.')
@@ -316,10 +451,12 @@ class Studio:
         except Exception as e:
             with self.lock:
                 if isinstance(e, GrantExpired):
-                    self.sql("UPDATE accounts SET uid='',name='',error=?,checked=? WHERE net=?",
-                             (message(e),now(),net))
+                    self.expire(net,e)
+                error = message(e)
+                if isinstance(e,TransportError) and self.post(key,net)['phase'] in ('uploading','finishing','processing'):
+                    error = 'Envío sin confirmar. Revisá el perfil antes de repetirlo. '+error
                 self.sql("UPDATE posts SET phase='review',updated=?,error=? WHERE key=? AND net=?",
-                         (now(),message(e),key,net))
+                         (now(),error,key,net))
 
     def tick(self):
         if not self.jobs.acquire(False):
@@ -357,6 +494,8 @@ class Studio:
                     values=self.client(n).metrics(r['remote'])
                     self.record(k,n,now(),'api',values)
                 except Exception as exc:
+                    if isinstance(exc, GrantExpired):
+                        self.expire(n,exc)
                     error=message(exc)
                 self.sql('UPDATE posts SET last_fetch=?,error=? WHERE key=? AND net=?',(now(),error,k,n))
         finally:
@@ -398,31 +537,42 @@ def handler(studio, secret):
                 return self.reply({},code=403)
             if self.path=='/hello':
                 return self.reply(hashlib.sha256(secret.encode()).hexdigest().encode(),'text/plain')
-            if self.path=='/':
+            if self.path=='/' or self.path in ('/'+slug for slug in SECTIONS):
                 return self.reply((HERE/'studio.html').read_bytes(),'text/html; charset=utf-8')
             if not hmac.compare_digest(self.headers.get('X-Studio',''),secret):
                 return self.reply({},code=403)
+            section = self.path.removeprefix('/api/')
+            if self.path.startswith('/api/') and section in SECTIONS:
+                return self.reply(studio.snapshot(section))
+            # Keep the previous one-page client usable across a service upgrade.
             if self.path=='/state':
                 return self.reply(studio.snapshot())
-            m=re.fullmatch('/(cover|video)/([a-z0-9_]+)',self.path)
+            m=re.fullmatch('/(cover|video)/([a-z0-9_]+)(?:/(base|short|instrumental))?',self.path)
             if m:
                 try:
-                    _,pic,vid=studio.media(m[2])
+                    _,pic,vid=studio.media(m[2],m[3])
                     return self.reply(pic.read_bytes(),'image/png') if m[1]=='cover' else self.reply(vid.read_bytes(),'video/mp4')
                 except (Problem,OSError):
                     pass
             self.reply({},code=404)
 
         def do_POST(self):
-            if (not self.allowed() or self.path!='/action' or self.headers.get('Origin')!=f'http://127.0.0.1:{PORT}'
+            if (not self.allowed() or self.headers.get('Origin')!=f'http://127.0.0.1:{PORT}'
                     or not hmac.compare_digest(self.headers.get('X-Studio',''),secret)
                     or self.headers.get('Content-Type')!='application/json'):
                 return self.reply({},code=403)
+            section = self.path.removeprefix('/api/')
+            if self.path!='/action' and (not self.path.startswith('/api/') or section not in SECTIONS):
+                return self.reply({},code=404)
             try:
                 n=int(self.headers.get('Content-Length','0'))
                 if not 0<n<32768:
                     raise Problem('Tamaño inválido')
-                self.reply(studio.action(json.loads(self.rfile.read(n))))
+                data = json.loads(self.rfile.read(n))
+                if (not isinstance(data,dict) or not isinstance(data.get('op'),str)
+                    or (section in SECTIONS and data['op'] not in SECTIONS[section])):
+                    raise Problem('Acción inválida para esta sección.')
+                self.reply(studio.action(data))
             except Exception as exc:
                 self.reply({'error':message(exc)},code=400)
     return Handler

@@ -25,7 +25,6 @@ class InventoryTests(unittest.TestCase):
         return folder
 
     def test_switch_and_limit(self):
-        self.assertIsNone(self.queue.claim("desktop"))
         first = self.queue.claim("noblex")
         self.queue.fail(first["token"])
         self.ready("0")
@@ -37,6 +36,31 @@ class InventoryTests(unittest.TestCase):
             self.ready(str(i))
         self.assertIsNone(self.queue.claim("desktop"))
         self.assertIsNone(self.queue.claim("noblex"))
+
+    def test_desktop_priority_and_fallback(self):
+        with self.queue.locked() as state:
+            self.assertEqual(self.queue.status(state)["worker"], "noblex")
+        job = self.queue.claim("desktop")
+        self.assertEqual(job["worker"], "desktop")
+        self.assertIsNone(self.queue.claim("noblex"))
+        self.queue.fail(job["token"])
+        self.assertIsNone(self.queue.claim("desktop"))
+        fallback = self.queue.claim("noblex")
+        self.assertEqual(fallback["key"], job["key"])
+        self.queue.fail(fallback["token"])
+        with self.queue.locked() as state:
+            self.assertEqual(self.queue.status(state)["worker"], "desktop")
+            state["desktop_seen"] = int(time.time()) - control.DESKTOP_TTL - 3
+        self.assertEqual(self.queue.claim("noblex")["key"], job["key"])
+
+    def test_desktop_checks_in_while_full_without_starting_a_render(self):
+        for i in range(control.TARGET):
+            self.ready(str(i))
+        self.assertIsNone(self.queue.claim("desktop"))
+        for i in range(control.TARGET):
+            self.queue.mark(str(i),"published")
+        self.assertIsNone(self.queue.claim("noblex"))
+        self.assertEqual(self.queue.claim("desktop")["key"], str(control.TARGET))
 
     def test_history_and_restart(self):
         self.ready("0")

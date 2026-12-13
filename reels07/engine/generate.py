@@ -9,6 +9,8 @@ from tempfile import TemporaryDirectory
 from library04 import ROOT, catalog
 from render import render
 from studio import compile_episode
+from short_script import compile_short
+from score import LENGTH
 from verify import verify
 from director import automatic, check_manual
 from knowledge import read, DB
@@ -88,7 +90,7 @@ def select(keys, blocks, amount, seed):
         previous=choice
     return result
 
-def run(cards, chosen, out, draft, workers):
+def run(cards, chosen, out, draft, workers, *, classic=False, voice='auto'):
     out.mkdir(parents=True,exist_ok=True)
     suffixes=('.mp4','.png','.json')
     jobs=[]
@@ -99,16 +101,21 @@ def run(cards, chosen, out, draft, workers):
             p=out/(base+ext)
             if p.exists() or p.is_symlink():
                 raise ValueError(f'Ya existe {p}. Cambiá --out.')
-        jobs.append((base,card,compile_episode(card)))
-    for base,card,compiled in jobs:
+        if classic and voice=='kokoro':
+            raise ValueError('La voz se usa con el formato de 9 segundos.')
+        compiled, edition = (compile_episode(card), {}) if classic else compile_short(card,voice)
+        jobs.append((base,card,compiled,edition))
+    for base,card,compiled,edition in jobs:
         start=time.monotonic()
         with TemporaryDirectory(dir=out) as scratch:
             folder=Path(scratch)
             path=folder/(base+'.mp4')
-            render(path,540 if draft else 1080,card['id'],workers,compiled=compiled,cover_time=card['cover'])
+            length = edition.get('seconds', LENGTH)
+            render(path,540 if draft else 1080,card['id'],workers,compiled=compiled,
+                   cover_time=card['cover'] if classic else .78,length=length)
             seconds=round(time.monotonic()-start,2)
-            verify(path)
-            meta=dict(card=card,render_seconds=seconds,draft=draft,workers_requested=workers)
+            verify(path, length)
+            meta=dict(card=card,render_seconds=seconds,draft=draft,workers_requested=workers,**edition)
             path.with_suffix('.json').write_text(json.dumps(meta,indent=2)+'\n')
             created=[]
             try:
@@ -123,7 +130,7 @@ def run(cards, chosen, out, draft, workers):
             print(f'{base}  {seconds} s  {out.resolve()}',flush=True)
 
 def main():
-    p=argparse.ArgumentParser(description="WhatAmICraft 07 · producción local de Reels")
+    p=argparse.ArgumentParser(description="WhatAmICraft 08 · producción local de Reels")
     modes=p.add_mutually_exclusive_group(required=True)
     modes.add_argument('--list',action='store_true',help='Ver catálogo')
     modes.add_argument('--block',nargs='+',metavar='ID',help='Uno o varios IDs del catálogo')
@@ -136,6 +143,9 @@ def main():
     p.add_argument('--seed',type=int)
     p.add_argument('--workers',type=int,default=3,choices=range(1,9))
     p.add_argument('--draft',action='store_true',help='540 × 960 en vez de 1080 × 1920')
+    p.add_argument('--classic',action='store_true',help='Formato original de 14 segundos')
+    p.add_argument('--voice',choices=('auto','kokoro','off'),default='auto',
+                   help='Usar voz local si está disponible, exigirla o desactivarla')
     p.add_argument('--out',type=Path,default=Path('renders'))
     p.add_argument('--catalog',type=Path,default=ROOT/'catalog.json')
     p.add_argument('--take',type=int,default=None,help='Combinación alternativa para escenas 07')
@@ -158,7 +168,7 @@ def main():
         if args.plan:
             print(json.dumps({key:cards[key] for key in chosen},indent=2))
             return
-        run(cards,chosen,args.out,args.draft,args.workers)
+        run(cards,chosen,args.out,args.draft,args.workers,classic=args.classic,voice=args.voice)
     except (OSError,ValueError,KeyError) as err:
         p.error(str(err))
 

@@ -25,6 +25,7 @@ os.environ["OPENBLAS_NUM_THREADS"] = os.environ["OMP_NUM_THREADS"] = "1"
 LIMITS = {".json": 128*1024, ".png": 8*1024**2, ".mp4": 64*1024**2}
 STATES = ("ready", "published", "rejected")
 TARGET = 7
+DESKTOP_TTL = 300  # A desktop polls every two minutes when idle.
 REMOTE = "/usr/bin/python3 .local/opt/whatamicraft07/current/control.py"
 
 
@@ -47,12 +48,22 @@ def complete(folder, key):
 def validate(folder, key, cards):
     import cairo
     from verify import verify
+    from short_script import LENGTH as SHORT_LENGTH, REVEAL, VOICE, script
+    from score import LENGTH
     meta, cover, video = paths(folder, key)
     if not complete(folder, key):
         raise ValueError("Trío incompleto")
     info = json.loads(meta.read_bytes())
     if info["draft"] is not False or info["card"] != json.loads(json.dumps(cards[key])):
         raise ValueError("Ficha distinta de la versión de producción")
+    if info.get("edition") == 8:
+        rows, lines = script(cards[key])
+        if (info.get("seconds") != SHORT_LENGTH or info.get("reveal") != REVEAL
+                or info.get("voice") not in (VOICE, "off") or info.get("lines") != lines
+                or info.get("shots") != [row["fact"] for row in rows]):
+            raise ValueError("La ficha no corresponde al guion de 9 segundos")
+    elif info.get("edition", 7) != 7:
+        raise ValueError("Edición desconocida")
     png = cairo.ImageSurface.create_from_png(str(cover))
     if (png.get_width(), png.get_height()) != (1080, 1920):
         raise ValueError("Portada inválida")
@@ -61,7 +72,33 @@ def validate(folder, key, cards):
     if size.strip() != b"1080,1920":
         raise ValueError("Resolución incorrecta")
     with redirect_stdout(sys.stderr):
-        verify(video)
+        verify(video, SHORT_LENGTH if info.get('edition')==8 else LENGTH)
+    return info
+
+
+def instrumental(source, destination, key, cards, info):
+    """Reuse a validated picture track. Only the music and effects are remixed."""
+    from short_script import VOICE, script
+    from short_audio import soundtrack
+    if info.get("edition") != 8 or info.get("voice") != VOICE:
+        return
+    if destination.exists():
+        raise ValueError("Ya existe la versión sin voz")
+    _, pic, video = paths(source, key)
+    with tempfile.TemporaryDirectory(dir=destination.parent) as temp:
+        root = Path(temp)
+        mix = root / "mix.wav"
+        staged = root / "instrumental"
+        staged.mkdir()
+        meta, cover, mp4 = paths(staged, key)
+        soundtrack(mix, card=cards[key], rows=script(cards[key])[0], voices=())
+        subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-i", video, "-i", mix,
+                        "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac",
+                        "-b:a", "224k", "-movflags", "+faststart", mp4], check=True)
+        cover.hardlink_to(pic)
+        meta.write_text(json.dumps(dict(info, voice="off"), indent=2) + "\n")
+        validate(staged, key, cards)
+        staged.rename(destination)
 
 
 class Inventory:
@@ -78,6 +115,8 @@ class Inventory:
             state = json.loads(self.state.read_text()) if self.state.exists() else {}
             job = state.get("job")
             if job and (job["expires"] <= time.time() or self.used(job["key"])):
+                if job["worker"] == "desktop" and job["expires"] <= time.time():
+                    state.pop("desktop_seen", None)
                 state.pop("job")
             yield state
             temp = self.state.with_suffix(".tmp")
@@ -94,7 +133,13 @@ class Inventory:
                   not complete(self.data / "ready" / k, k)]
         ready = [k for k in existing["ready"] if k not in broken]
         next_key = next((key for key in self.cards if not self.used(key)), None)
-        worker = "desktop" if ready else "noblex"
+        # Prefer the desktop, even at zero stock, when it has checked in recently.
+        # After a failed render the mini PC can fill the empty slot while it recovers.
+        recent = time.time() - state.get("desktop_seen", 0) <= DESKTOP_TTL
+        failure = state.get("last_error")
+        if failure and failure[1] == "desktop" and time.time()-failure[2] <= DESKTOP_TTL:
+            recent = False
+        worker = "desktop" if ready or recent else "noblex"
         if not next_key or len(ready) >= TARGET or state.get("paused"):
             worker = None
         job = state.get("job")
@@ -106,6 +151,8 @@ class Inventory:
 
     def claim(self, worker):
         with self.locked() as state:
+            if worker == "desktop":
+                state["desktop_seen"] = int(time.time())
             status = self.status(state)
             if worker != status["worker"] or worker not in ("desktop", "noblex"):
                 return None
@@ -143,7 +190,9 @@ class Inventory:
         return not self.used(key)
 
     def accept(self, folder, key, token):
-        validate(folder, key, self.cards)
+        info = validate(folder, key, self.cards)
+        if info.get("edition") == 8:
+            instrumental(folder, folder / "instrumental", key, self.cards, info)
         with self.locked() as state:
             if not self.check(state, key, token):
                 return "skipped"
@@ -182,7 +231,10 @@ class Inventory:
 
 
 def render(folder, key, workers):
-    subprocess.run([sys.executable, ENGINE / "generate.py", "--block", key,
+    from short_script import BANK
+    # A configured voice bank should never silently produce a different format.
+    voice = "kokoro" if BANK.is_dir() else "auto"
+    subprocess.run([sys.executable, ENGINE / "generate.py", "--block", key, "--voice", voice,
                     "--out", folder, "--workers", str(workers)], check=True, stdout=sys.stderr)
 
 

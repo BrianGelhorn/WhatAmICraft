@@ -8,7 +8,7 @@ from episode import episode
 from pipeline import stream
 
 
-def render(output, width, name, workers=3, *, compiled=None, cover_time=None):
+def render(output, width, name, workers=3, *, compiled=None, cover_time=None, length=LENGTH):
     frame,soundtrack=compiled or episode(name)
     height = width * 16 // 9
     output = Path(output).resolve()
@@ -33,7 +33,7 @@ def render(output, width, name, workers=3, *, compiled=None, cover_time=None):
             '-movflags', '+faststart', str(dst / 'movie.mp4'),
         ]
         with subprocess.Popen(args, stdin=subprocess.PIPE) as enc:
-            stream(frame,width,LENGTH*FPS,FPS,workers,enc.stdin)
+            stream(frame,width,length*FPS,FPS,workers,enc.stdin)
             enc.stdin.close()
             if enc.wait():
                 raise SystemExit('Falló FFmpeg')

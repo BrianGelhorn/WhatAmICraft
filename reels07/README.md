@@ -1,12 +1,61 @@
-# WhatAmICraft 07 en dos equipos
+# WhatAmICraft · motor 08 y estudio en dos equipos
 
-La Noblex guarda la cola y los archivos. Con cero candidatos genera un único reel a baja prioridad con un proceso de dibujo, un hilo de codificación y límites de CPU y memoria. Con entre uno y seis candidatos, el escritorio pide una reserva por SSH y devuelve el resultado a la Noblex. Con siete o más, ambos esperan. El límite se ajusta en TARGET de control.py. Cada equipo comprueba la cola dos minutos después de terminar su trabajo anterior.
+La Noblex guarda el inventario y sirve el panel. El escritorio renderiza en cuanto la cantidad de candidatos baja de siete. Si el inventario se vacía y el escritorio lleva más de cinco minutos sin contactar, falla o vence su reserva, la Noblex puede producir un episodio de respaldo con un proceso de dibujo y un hilo de codificación. Los dos equipos usan la misma resolución y las mismas voces. Las reservas son exclusivas. El objetivo se ajusta en `TARGET` de `control.py`.
 
-La cola es exclusiva de la versión 07. No consulta el SQLite del sistema anterior ni Instagram. Un candidato es un MP4 que pasó la validación técnica con su PNG y su ficha JSON. La revisión editorial es manual. El estudio programa envíos aprobados por red y conserva las métricas. Funciona sin abrir puertos adicionales, guardar contraseñas ni llamar a una API de IA. El catálogo tiene 66 bloques. Al agotarse, el sistema espera que se amplíe el catálogo.
+La cola de reels07 admite las ediciones 07 y 08. Es independiente del SQLite del publicador anterior. Un candidato es un MP4 que pasó la validación técnica con su PNG y su ficha JSON. La revisión editorial es manual. El estudio programa envíos aprobados por red y conserva las métricas. Funciona sin abrir puertos adicionales, guardar contraseñas ni llamar a una API de IA. El catálogo tiene 66 bloques. Al agotarse, el sistema espera que se amplíe el catálogo.
+
+## Motor 08 y voces locales
+
+El formato predeterminado es vertical de 1080 × 1920 a 30 fps. Las pistas arrancan a los 0, 2 y 4 segundos. La primera pregunta está visible desde el primer cuadro y la voz entra a los 45 ms. La respuesta aparece a los 6,8 segundos. El último cuadro retoma la pose inicial. Las fichas incluyen guion, orden de las pistas y voz para identificar cada mezcla.
+
+El motor usa WAV de [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) generados en el escritorio. La Noblex reproduce esas líneas con música y efectos sintetizados localmente. El render no necesita cargar el modelo. Con el paquete que ya incluye `voices/`, podés probarlo con los siguientes comandos desde la carpeta de este README.
+
+```bash
+export WAC_VOICES="$PWD/voices"
+python3 engine/generate.py --all --plan | python3 engine/voice_bank.py --check
+python3 engine/generate.py --block magma_block --voice kokoro --out /tmp/magma-con-voz
+python3 engine/generate.py --block magma_block --voice off --out /tmp/magma-sin-voz
+python3 engine/generate.py --block magma_block --classic --out /tmp/magma-original
+```
+
+Cada destino debe estar libre. `--voice auto` busca las cuatro líneas en `WAC_VOICES` o en `~/.local/share/whatamicraft07/voices`. Si falta una, la toma completa queda instrumental. `--voice kokoro` exige todas las voces. El controlador usa este modo estricto si tiene instalado el banco. `--classic` conserva el formato anterior de 14 segundos.
+
+### Regenerar las voces en el escritorio
+
+Para un checkout sin audio, descargá la [versión multilingüe 1.0 de Kokoro para sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_0.tar.bz2) y prepará el banco una sola vez. Guardá el modelo y el entorno de Python fuera del repositorio. El siguiente ejemplo supone que el archivo está en `~/Downloads`. El hash corresponde a la versión probada.
+
+```bash
+set -euo pipefail
+tts="$HOME/.local/opt/whatamicraft07/tts"
+mkdir -p "$tts"
+archive="$HOME/Downloads/kokoro-multi-lang-v1_0.tar.bz2"
+echo "60703707bc05ccd48d60e1eb723f38b07d6e474795a0b6a588d7220400e0f7a4  $archive" | sha256sum -c -
+tar -xjf "$archive" -C "$tts"
+python3 -m venv "$tts/venv"
+"$tts/venv/bin/python" -m pip install sherpa-onnx==1.13.8 numpy
+export WAC_VOICES="$HOME/.local/share/whatamicraft07/voices"
+bash runtime.sh python3 engine/generate.py --all --plan |
+  "$tts/venv/bin/python" engine/voice_bank.py --model "$tts/kokoro-multi-lang-v1_0"
+```
+
+Para instalar el banco en los dos equipos después de generarlo o descomprimirlo, dejá `WAC_VOICES` apuntando a la carpeta de origen y ajustá `destino`. Se copian únicamente las líneas que usa el catálogo. Los cambios de texto tienen un identificador nuevo y se pueden regenerar sin rehacer el resto del banco.
+
+```bash
+destino=usuario@equipo
+exportdir=$(mktemp -d)
+bash runtime.sh python3 engine/generate.py --all --plan |
+  python3 engine/voice_bank.py --check --export "$exportdir/voices"
+mkdir -p "$HOME/.local/share/whatamicraft07/voices"
+cp "$exportdir"/voices/*.wav "$HOME/.local/share/whatamicraft07/voices/"
+tar -C "$exportdir" -cf - voices |
+  ssh -oStrictHostKeyChecking=yes "$destino" 'umask 077 && mkdir -p ~/.local/share/whatamicraft07 && tar -xf - -C ~/.local/share/whatamicraft07'
+```
+
+Al recibir una ficha narrada, el controlador genera también una mezcla instrumental. FFmpeg copia los cuadros sin recodificarlos. Se validan los dos archivos antes de ofrecer el reel. En **Publicaciones → Inventario → Ver** podés alternar las mezclas y, si se conservó una toma de 14 segundos, verla también. **Usar en el inventario** cambia la selección para ese bloque. El estudio bloquea el cambio si ya hay un envío registrado y rechaza la programación desde una vista previa desactualizada. Al archivar se conservan juntas todas las versiones.
 
 ## Instalación desde el escritorio
 
-Usá Linux con systemd de usuario en ambas máquinas y un destino SSH ya conocido y verificado. Desde esta carpeta ejecutá el siguiente comando, cambiando el destino y la ruta del lote descomprimido. Omití la ruta si querés empezar vacío. El lote contiene archivos WhatAmICraft-*.mp4, .png y .json del motor 07, todos al mismo nivel.
+Usá Linux con systemd de usuario en ambas máquinas y un destino SSH ya conocido y verificado. Desde esta carpeta ejecutá el siguiente comando, cambiando el destino y la ruta del lote descomprimido. Omití la ruta si querés empezar vacío. El lote contiene archivos WhatAmICraft-*.mp4, .png y .json del motor 07 u 08, todos al mismo nivel.
 
 ```bash
 bash deploy.sh usuario@equipo /ruta/al/lote
@@ -49,7 +98,7 @@ systemctl --user disable --now "whatamicraft07-$rol.timer"
 Se usan Python 3.11 o posterior, NumPy, Cairo, Lato, FFmpeg con libx264 y ffprobe. La generación y las pruebas de medios corren sin conexión. La base knowledge.json contiene relaciones de Java Edition 26.1.2. knowledge.py permite reconstruirla desde un cliente local. El dibujo y el sonido son procedurales.
 
 ```bash
-python3 -m unittest -v test_control
+python3 -m unittest -v test_control test_social
 (cd engine && python3 -m unittest discover)
 export WAC_DATA="$(mktemp -d)"
 python3 control.py local
@@ -76,9 +125,23 @@ Si necesitás una migración manual, en la mini PC detené el servicio con `syst
 4. La pausa detiene nuevos envíos y confirmaciones, pero no retira publicaciones ya enviadas. Revisá en la plataforma cualquier intento interrumpido o vencido antes de reintentar. Un resultado incierto queda en revisión. El identificador del contenedor o transferencia puede diferir del identificador público.
 5. Se toma una lectura por hora durante las primeras 76 horas y luego una por día para los ID vinculados. Los cortes de 24 y 72 horas admiten hasta dos horas de demora y no inventan datos históricos. El CSV exporta todas las lecturas del filtro de red. Los likes ajenos son el total informado menos los propios registrados.
 
+### Navegación y API local
+
+Abrí las secciones en la pestaña que iniciaste con el enlace del panel. Cada vista tiene su propio GET y POST autenticado. Todos los cambios requieren el origen local y las acciones válidas de cada sección.
+
+| Vista | Endpoint | Acciones |
+| --- | --- | --- |
+| /metricas | `/api/metricas` | `sync`, `latest` |
+| /publicaciones | `/api/publicaciones` | `schedule`, `pause`, `cancel`, `retry`, `link`, `retire`, `edition`, `reset_inbox` |
+| /cuentas | `/api/cuentas` | `probe`, `connect`, `recent` |
+
+`/state` y `/action` mantienen operativas las pestañas abiertas antes de actualizar. El panel nuevo usa rutas independientes. **Consultar último reel** devuelve el último reel de Instagram. Solo guarda la medición si el identificador y la cuenta ya están vinculados. Con cero vistas, el panel y el CSV excluyen el tiempo medio y la omisión. Para evaluar la voz, compará distintos reels de igual duración y audiencia a la misma edad. Cada reel con omisión conocida pesa lo mismo en la media.
+
+Al guardar una conexión, el estudio comprueba su identidad antes de reemplazar los datos actuales. La cuota de Instagram y la respuesta de la página de Facebook se consultan mediante lectura. Los errores de red transitorios permiten un reintento de consulta. Nunca se repite automáticamente una carga o publicación de resultado incierto. Los borradores de TikTok entregados a la bandeja que no se publicaron se pueden restablecer desde la agenda. Se conserva cualquier registro que tenga métricas, esté publicado o ya haya cambiado de estado.
+
 ### Permisos y límites
 
-- Instagram profesional con Facebook Login usa carga local, token de página, ID de Instagram y permisos instagram_basic, instagram_content_publish, instagram_manage_insights y pages_read_engagement. Con Instagram Login usá los permisos instagram_business_basic, instagram_business_content_publish e instagram_business_manage_insights y una base HTTPS que sirva el MP4 por nombre. El estudio no sirve archivos a Meta.
+- Instagram profesional con Facebook Login usa carga local, token de página, ID de Instagram o de su página vinculada y permisos instagram_basic, instagram_content_publish, instagram_manage_insights y pages_read_engagement. Con Instagram Login usá los permisos instagram_business_basic, instagram_business_content_publish e instagram_business_manage_insights y una base HTTPS que sirva el MP4 por nombre. El estudio no sirve archivos a Meta.
 - Facebook requiere el ID y el token de la página con permisos pages_manage_posts, pages_read_engagement y read_insights para la consulta de métricas.
 - YouTube requiere las API Data y Analytics y un refresh token para youtube.upload, youtube.readonly e yt-analytics.readonly. Los envíos solicitan visibilidad pública. Si el proveedor restringe la publicación a privada, el panel pide revisión. Ante `invalid_grant`, renová el permiso y actualizá el token desde Cuentas. Verificá el canal original y revisá el envío antes de reintentar.
 - TikTok usa la API REST v2 de Zernio. Conectá TikTok en tu perfil de Zernio y pegá la clave en **Cuentas → TikTok → Configurar**. Si la clave permite ver varias cuentas de TikTok, ingresá el ID de la que querés usar. El estudio sube el MP4 al enviar el borrador y confirma su entrega en la bandeja de TikTok. Completá la publicación en la app y vinculá el ID público para sincronizar sus métricas mediante Zernio. Para datos de una cuenta vinculada antes del cambio, volvé a vincular el mismo video desde la cuenta verificada en Zernio.

@@ -11,9 +11,13 @@ from social_api import Client, NETWORKS, checked_upload, write_config
 class Fake:
     sent = []
     wrong = False
-    def __init__(self, config, net):
+    def __init__(self, path, net, config=None):
         self.net=net
-        self.c={}
+        self.c=config or {}
+    def check_publishing(self):
+        pass
+    def instagram_id(self):
+        return self.net
     def missing(self):
         return []
     def account(self):
@@ -137,7 +141,7 @@ class LocalTests(unittest.TestCase):
         write_config(cfg,{'INSTAGRAM_USER_ID':'123','INSTAGRAM_ACCESS_TOKEN':'secret','INSTAGRAM_LOGIN':'facebook',
                           'FACEBOOK_PAGE_ID':'456','META_ACCESS_TOKEN':'secret'})
         responses={
-            'instagram':[{'id':'123'},{'success':True},{'status_code':'FINISHED'},{'id':'987'}],
+            'instagram':[{'id':'456','instagram_business_account':{'id':'123'}},{'id':'123'},{'success':True},{'status_code':'FINISHED'},{'id':'987'}],
             'facebook':[{'video_id':'123','upload_url':'https://rupload.facebook.com/u'},{},{'success':True},
                         {'status':{'publishing_phase':{'publish_status':'published'}}}],
             'youtube':['https://www.googleapis.com/upload',{'id':'123'},
@@ -150,7 +154,7 @@ class LocalTests(unittest.TestCase):
                 self.assertNotEqual(phase,'live')
                 self.assertEqual(c.poll(phase,ident,lambda *_:None)[0],'live')
                 if n=='instagram':
-                    self.assertEqual(call.call_args_list[0].kwargs['form']['upload_type'],'resumable')
+                    self.assertEqual(call.call_args_list[1].kwargs['form']['upload_type'],'resumable')
         self.assertRaises(Problem,checked_upload,'https://googleapis.com.example.com/a',('googleapis.com',))
 
     def test_zernio_tiktok_delivers_only_a_draft(self):
@@ -197,22 +201,21 @@ class LocalTests(unittest.TestCase):
             self.assertEqual(c.recent()[0]['id'], '123')
             self.assertEqual(c.metrics('123'), {'likes':0,'views':10})
 
-    def test_instagram_facebook_login_distinguishes_page_and_profile(self):
+    def test_instagram_facebook_login_accepts_page_or_profile(self):
         config = dict(INSTAGRAM_USER_ID='100', INSTAGRAM_ACCESS_TOKEN='mock', INSTAGRAM_LOGIN='facebook')
         write_config(self.s.cfg, config)
         client = Client(self.s.cfg, 'instagram')
         page = {'id':'100', 'connected_instagram_account':{'id':'200'}}
-        with patch('social_api.call', return_value=page) as request:
-            with self.assertRaisesRegex(Problem, 'pegá 200'):
-                client.account()
-            request.assert_called_once()
+        with patch('social_api.call', side_effect=[page, {'id':'200','username':'test_ig'}]) as request:
+            self.assertEqual(client.account(), ('200','test_ig'))
+            self.assertTrue(request.call_args_list[-1].args[0].endswith('/200'))
         self.assertEqual(client.c['INSTAGRAM_USER_ID'], '100')
-        client.c['INSTAGRAM_USER_ID'] = '200'
+        client = Client(self.s.cfg,'instagram',config=dict(config,INSTAGRAM_USER_ID='200'))
         with patch('social_api.call', side_effect=[page, {'id':'200', 'username':'test_ig'}]):
             self.assertEqual(client.account(), ('200', 'test_ig'))
         with patch('social_api.call', return_value={'id':'100'}):
-            with self.assertRaisesRegex(Problem, 'no mostró un Instagram vinculado'):
-                client.account()
+            with self.assertRaisesRegex(Problem, 'no mostró la cuenta profesional'):
+                Client(self.s.cfg,'instagram').account()
 
     def test_insights(self):
         c=Client(self.data/'missing','instagram')
@@ -265,3 +268,190 @@ class LocalTests(unittest.TestCase):
         self.s.client=lambda n:Client(self.s.cfg,n)
         self.assertEqual(self.s.client('instagram').missing(),['INSTAGRAM_PUBLIC_BASE'])
         self.assertRaises(Problem,self.s.action,self.job)
+
+    def test_meta_token_handling_and_rejections(self):
+        import json
+        import urllib.error
+        from social_api import call, AccessDenied, GrantExpired
+        for path,code,sub,expected,match in [
+            ('me',190,463,GrantExpired,'Venció el token'),
+            ('123/content_publishing_limit',10,0,AccessDenied,'instagram_content_publish'),
+            ('123/video_reels',200,0,AccessDenied,'pages_manage_posts'),
+            ('123/insights',10,0,AccessDenied,'instagram_manage_insights')]:
+            endpoint = 'https://graph.facebook.com/v26.0/'+path
+            body = {'error':{'message':'private-token', 'code':code, 'error_subcode':sub}}
+            failure = urllib.error.HTTPError(endpoint,400,'',{},io.BytesIO(json.dumps(body).encode()))
+            with patch('urllib.request.OpenerDirector.open',side_effect=failure) as req:
+                with self.assertRaisesRegex(expected,match) as caught:
+                    call(endpoint,token='private-token')
+                self.assertNotIn('private-token',str(caught.exception))
+                self.assertEqual(req.call_count,1)
+
+    def test_retry_only_safe_reads(self):
+        import socket
+        import urllib.error
+        from social_api import call, TransportError
+        url = 'https://example.org/id'
+        with patch('time.sleep'), patch('urllib.request.OpenerDirector.open',
+                side_effect=[urllib.error.URLError(socket.gaierror()),io.BytesIO(b'{"id":"123"}')]) as req:
+            self.assertEqual(call(url),{'id':'123'})
+            self.assertEqual(req.call_count,2)
+        for issue, description in [(TimeoutError(),'tardó'),(socket.gaierror(),'DNS'),
+                                   (ConnectionError(),'interrumpió')]:
+            with patch('urllib.request.OpenerDirector.open',side_effect=issue) as req:
+                with self.assertRaisesRegex(TransportError,description):
+                    call(url,form={'value':'private'})
+                self.assertEqual(req.call_count,1)
+        with patch('urllib.request.OpenerDirector.open',return_value=io.BytesIO(b'<html>private</html>')) as req:
+            with self.assertRaisesRegex(TransportError,'ilegible') as err:
+                call(url,body={'caption':'One'})
+            self.assertEqual(req.call_count,1)
+            self.assertNotIn('private',str(err.exception))
+        with patch('urllib.request.OpenerDirector.open') as req:
+            with self.assertRaisesRegex(Problem,'espacios'):
+                call(url, token='bad value')
+            req.assert_not_called()
+
+    def test_candidate_does_not_erase_verified_account(self):
+        from social_api import GrantExpired, AccessDenied
+        config = dict(INSTAGRAM_USER_ID='123',INSTAGRAM_LOGIN='facebook',INSTAGRAM_ACCESS_TOKEN='previous')
+        write_config(self.s.cfg,config)
+        payload = dict(op='connect',net='instagram',values={**config,'INSTAGRAM_ACCESS_TOKEN':'candidate'})
+        with patch.object(Fake,'account',side_effect=GrantExpired('Venció el token')):
+            with self.assertRaisesRegex(Problem,'Venció'):
+                self.s.action(payload)
+        self.assertEqual(self.s.account('instagram')['uid'],'instagram')
+        self.assertEqual(Client(self.s.cfg,'instagram').c,config)
+        with patch.object(Fake,'check_publishing',side_effect=AccessDenied('Falta instagram_content_publish')):
+            result = self.s.action(payload)
+        self.assertEqual(result['uid'],'instagram')
+        self.assertIn('instagram_content_publish',result['publishing'])
+        self.assertEqual(Client(self.s.cfg,'instagram').c['INSTAGRAM_ACCESS_TOKEN'],'candidate')
+        self.assertNotIn('candidate',str(self.s.snapshot()))
+        self.assertEqual(self.s.action(dict(op='probe',net='instagram'))['publishing'],'')
+
+    def test_instagram_page_id_is_resolved_for_all_operations(self):
+        config = dict(INSTAGRAM_USER_ID='111',INSTAGRAM_ACCESS_TOKEN='secret',INSTAGRAM_LOGIN='facebook')
+        write_config(self.s.cfg,config)
+        page = {'id':'111','instagram_business_account':{'id':'222'}}
+        responses=[page,{'id':'222','username':'test'}, {'data':[{'quota_usage':0}]},
+                   {'data':[]}, {'id':'container'}, {'success':True}, {'status_code':'FINISHED'},
+                   page, {'id':'published'}]
+        with patch('social_api.call',side_effect=responses) as calls:
+            c=Client(self.s.cfg,'instagram')
+            self.assertEqual(c.account(),('222','test'))
+            c.check_publishing()
+            self.assertEqual(c.recent(),[])
+            phase,remote=c.publish(self.s.media('ice')[2],'a','b',lambda *args:None)
+            self.assertEqual(Client(self.s.cfg,'instagram').poll(phase,remote,lambda *args:None),('live','published'))
+        paths=[req.args[0] for req in calls.call_args_list]
+        self.assertFalse(any('/111/' in path for path in paths))
+        self.assertTrue(paths[-1].endswith('/222/media_publish'))
+        self.assertEqual(c.c['INSTAGRAM_USER_ID'],'111')
+
+    def test_latest_uses_only_linked_reel(self):
+        reel = {'id':'123','when':'2026-01-01','reel':True}
+        with patch.object(Fake,'recent',return_value=[{'id':'999','reel':False},reel],create=True):
+            latest = dict(op='latest',net='instagram')
+            result = self.s.action(latest)
+            self.assertEqual(result['reel'],reel)
+            self.assertIsNone(result['key'])
+            self.assertEqual(self.s.snapshot()['samples'],[])
+            self.s.action(self.link)
+            result = self.s.action(latest)
+            self.assertEqual(result['key'],'ice')
+            self.assertEqual(self.s.snapshot()['samples'][0]['metrics']['skip'],42.5)
+
+    def test_reset_only_confirmed_inbox(self):
+        self.s.action(dict(self.job,nets=['tiktok'],inbox=True))
+        reset = dict(op='reset_inbox',net='tiktok',key='ice',checked=True,remote='draft-1')
+        self.assertRaises(Problem,self.s.action,reset)
+        self.s.sql("UPDATE posts SET phase='inbox', remote='draft-1'")
+        for bad in [dict(checked=False),dict(remote='draft-2'),dict(net='instagram')]:
+            self.assertRaises(Problem,self.s.action,dict(reset,**bad))
+        self.s.action(reset)
+        self.assertFalse(self.s.post('ice','tiktok'))
+        self.assertFalse(Fake.sent)
+        self.s.action(dict(self.link,net='tiktok',remote='draft-1'))
+        self.assertRaises(Problem,self.s.action,reset)
+
+    def test_version_lock(self):
+        change=dict(op='edition',key='ice',version='short')
+        self.assertRaises(Problem,self.s.action,change)
+        alt=self.data/'ready/ice/v08'
+        alt.mkdir()
+        for path in control.paths(alt,'ice'):
+            path.write_bytes(b'new')
+        self.s.action(change)
+        self.assertEqual(self.s.media('ice')[2].read_bytes(),b'new')
+        self.assertEqual(self.s.media('ice','base')[2].read_bytes(),b'file')
+        self.assertRaises(Problem,self.s.action,self.job)
+        self.s.action(dict(self.job,version='short'))
+        self.assertRaises(Problem,self.s.action,dict(change,version='base'))
+        self.s.tick()
+        self.s.sql("UPDATE posts SET updated=0")
+        self.s.tick()
+        self.assertEqual(self.s.media('ice')[2].parent,self.data/'published/ice/v08')
+
+    def test_instrumental_preview_and_selection(self):
+        import json
+        alt = self.data/'ready/ice/instrumental'
+        alt.mkdir()
+        for folder, voice in [(alt.parent,'kokoro-v1-heart'),(alt,'off')]:
+            for path in control.paths(folder,'ice'):
+                path.write_bytes(b'test')
+            control.paths(folder,'ice')[0].write_text(json.dumps(dict(edition=8,lines=['Question'],voice=voice)))
+        formats=self.s.snapshot('publicaciones')['cards']['ice']
+        self.assertTrue(formats['voice'])
+        self.assertEqual(set(formats['versions']),{'base','instrumental'})
+        self.s.action(dict(op='edition',key='ice',version='instrumental'))
+        self.assertFalse(self.s.snapshot('publicaciones')['cards']['ice']['voice'])
+        self.assertEqual(self.s.media('ice')[0].parent,alt)
+        self.assertRaises(Problem,self.s.action,self.job)
+        self.s.action(dict(self.job,version='instrumental'))
+        self.assertRaises(Problem,self.s.action,dict(op='edition',key='ice',version='base'))
+        self.assertRaises(Problem,self.s.media,'ice','../../')
+
+    def test_incomplete_provider_reply_is_private(self):
+        from social import message
+        for err in [KeyError('token value'), IndexError('secret')]:
+            self.assertIn('Faltan datos',message(err))
+            self.assertNotIn(type(err).__name__,message(err))
+            self.assertNotIn(str(err),message(err))
+
+    def test_separate_endpoints(self):
+        import json
+        class Wire:
+            out=b''
+            def makefile(self,*args,**kwargs):return io.BytesIO(self.req)
+            def sendall(self,buf):self.out+=bytes(buf)
+        def req(path,action=None,key='test',origin='http://127.0.0.1:8767'):
+            wire=Wire()
+            body=json.dumps(action).encode() if action else b''
+            method='POST' if action else 'GET'
+            wire.req=(f'{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:8767\r\nX-Studio: {key}\r\n'
+                      f'Origin: {origin}\r\nContent-Type: application/json\r\nContent-Length: {len(body)}\r\n\r\n').encode()+body
+            handler(self.s,'test')(wire,('127.0.0.1',1234),None)
+            headers,data=wire.out.split(b'\r\n\r\n')
+            return int(headers.split()[1]),data
+        for section in ('metricas','publicaciones','cuentas'):
+            self.assertEqual(req('/'+section)[0],200)
+            path='/api/'+section
+            self.assertEqual(req(path,key='bad')[0],403)
+            status,reply=req(path)
+            self.assertEqual(status,200)
+            data=json.loads(reply)
+            self.assertEqual('samples' in data,section=='metricas')
+            self.assertEqual('inventory' in data,section=='publicaciones')
+            self.assertEqual('posts' in data,section!='cuentas')
+            self.assertEqual('publishing' in data['accounts']['instagram'], section=='cuentas')
+            self.assertEqual('missing' in data['accounts']['instagram'], section!='metricas')
+        for path in ('/api/cuentas','/api/metricas'):
+            self.assertEqual(req(path,dict(op='pause',value=True))[0],400)
+        self.assertEqual(req('/api/publicaciones',dict(op='pause',value=True),origin='https://example.org')[0],403)
+        self.assertFalse(self.s.snapshot()['paused'])
+        self.assertEqual(req('/api/publicaciones',dict(op='pause',value=True))[0],200)
+        self.assertTrue(self.s.snapshot()['paused'])
+        self.assertEqual(req('/api/metricas',dict(op='sync'))[0],200)
+        self.assertEqual(req('/api/cuentas',dict(op='probe',net='instagram'))[0],200)
+        self.assertEqual(req('/api/extra')[0],404)

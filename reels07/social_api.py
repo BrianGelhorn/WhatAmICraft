@@ -1,6 +1,9 @@
 """Small HTTPS adapters. Never log provider payloads, request URLs or credentials."""
 import json
+import http.client as wire
 import re
+import socket
+import ssl
 import time
 import urllib.error
 import urllib.parse as url
@@ -30,6 +33,63 @@ class GrantExpired(Problem):
     pass
 
 
+class TransportError(Problem):
+    """A transient read can be repeated. A write may already have succeeded."""
+
+
+class AccessDenied(Problem):
+    pass
+
+
+def rejection(endpoint, status, reply):
+    """Map only known codes to display text. Error bodies can echo secrets."""
+    address = url.urlsplit(endpoint)
+    error = reply.get('error') if isinstance(reply, dict) else None
+    info = error if isinstance(error, dict) else {}
+    code = str(info.get('code', error) or '')
+    if code == 'invalid_grant' and address.hostname == 'oauth2.googleapis.com':
+        return GrantExpired('YouTube rechazó el permiso (invalid_grant). Renová el acceso en Cuentas y verificá el canal.')
+    if address.hostname in ('graph.facebook.com', 'graph.instagram.com', 'rupload.facebook.com'):
+        sub = str(info.get('error_subcode') or '')
+        ref = code + ('/' + sub if re.fullmatch(r'\d{1,8}', sub) else '')
+        if code in ('190', '102'):
+            reason = 'Venció el token' if sub == '463' else 'El token dejó de ser válido'
+            return GrantExpired(f'Meta {ref} · {reason}. En Cuentas → Configurar, pegá un token nuevo y verificá la cuenta.')
+        if code == '10' or re.fullmatch(r'2\d\d', code):
+            resource = address.path.rsplit('/', 1)[-1]
+            direct = address.hostname == 'graph.instagram.com'
+            if resource in ('media_publish', 'content_publishing_limit') or (resource == 'media' and not address.query):
+                scope = 'instagram_business_content_publish' if direct else 'instagram_content_publish'
+            elif resource == 'video_reels' and not address.query:
+                scope = 'pages_manage_posts y la tarea CREATE_CONTENT de la página'
+            elif resource == 'insights':
+                scope = 'instagram_business_manage_insights' if direct else 'instagram_manage_insights'
+            elif resource == 'video_insights':
+                scope = 'read_insights'
+            else:
+                scope = 'el acceso a la cuenta y los permisos de lectura'
+            return AccessDenied(f'Meta {ref} · Acceso denegado. Revisá {scope} en tu app y renová el token en Cuentas.')
+        if code in ('4', '17', '32', '613'):
+            return Problem(f'Meta {ref} · Límite de consultas alcanzado. Esperá antes de volver a verificar.')
+    if status == 429:
+        return Problem('HTTP 429 · El proveedor limitó las consultas. Volvé a verificar más tarde.')
+    if status in (502, 503, 504):
+        return TransportError(f'HTTP {status} · El servicio no está disponible. Volvé a verificar en unos minutos.')
+    detail = ' · código '+code if re.fullmatch(r'\d{1,8}', code) else ''
+    return Problem(f'HTTP {status}{detail} · El proveedor rechazó la solicitud. Revisá la cuenta y sus permisos.')
+
+
+def transport_problem(exc):
+    cause = getattr(exc, 'reason', exc)
+    if isinstance(cause, socket.gaierror):
+        return TransportError('Error de DNS en la Noblex. Revisá su conexión a internet y volvé a verificar.')
+    if isinstance(cause, TimeoutError):
+        return TransportError('El proveedor tardó demasiado en responder. Revisá la red de la Noblex.')
+    if isinstance(cause, ssl.SSLError):
+        return Problem('No se pudo validar la conexión HTTPS. Revisá la fecha y los certificados de la Noblex.')
+    return TransportError('Se interrumpió la conexión con el proveedor. Revisá la red de la Noblex.')
+
+
 def identifier(v):
     if not re.fullmatch(r'[A-Za-z0-9_-]{1,128}', str(v or '')):
         raise Problem('ID inválido o ausente')
@@ -53,32 +113,38 @@ def call(endpoint, *, token=None, form=None, body=None, raw=None,
     if body is not None:
         raw = json.dumps(body).encode()
         h['Content-Type'] = 'application/json'
+    if 'Authorization' in h and not re.fullmatch(r'(?:Bearer|OAuth) [!-~]+', h['Authorization']):
+        raise Problem('El token contiene espacios o caracteres extraños. Pegá solo el valor, sin comillas ni prefijos.')
     req = http.Request(endpoint, data=raw, headers=h, method=method)
-    try:
-        with http.build_opener(NoRedirect).open(req, timeout=75) as r:
-            if location:
-                return r.headers.get('Location', '')
-            if method=='PUT' and not token:
-                return {}
-            result = json.loads(r.read(4*1024*1024) or b'{}')
-    except http.HTTPError as exc:
+    read = req.get_method() == 'GET' and raw is None
+    for attempt in range(2):
         try:
-            e = json.loads(exc.read(16384)).get('error', {})
-            code = e.get('code') if isinstance(e, dict) else e
-        except Exception:
-            code = ''
-        code = str(code) if re.fullmatch('[a-zA-Z0-9_-]{1,48}', str(code or '')) else ''
-        if code == 'invalid_grant' and endpoint == 'https://oauth2.googleapis.com/token':
-            raise GrantExpired('YouTube rechazó el permiso (invalid_grant). Renová el acceso en Cuentas y verificá el canal.') from None
-        raise Problem(f'HTTP {exc.code} {code} · revisá permisos, vigencia y cuota') from None
-    except (OSError, ValueError):
-        raise Problem('No se pudo confirmar la respuesta del proveedor') from None
-    error = result.get('error') if isinstance(result, dict) else None
-    if isinstance(error, dict):
-        error = error.get('code')
-    if not isinstance(result, dict) or error not in (None, 'ok'):
-        raise Problem('Respuesta rechazada por el proveedor')
-    return result
+            with http.build_opener(NoRedirect).open(req, timeout=15 if read else 75) as r:
+                if location:
+                    return r.headers.get('Location', '')
+                if method=='PUT' and not token:
+                    return {}
+                result = json.loads(r.read(4*1024*1024))
+                if not isinstance(result, dict):
+                    raise ValueError
+                if result.get('error') not in (None, 'ok') and not (
+                        isinstance(result['error'], dict) and result['error'].get('code') == 'ok'):
+                    raise rejection(endpoint, r.status, result)
+                return result
+        except http.HTTPError as exc:
+            with exc:
+                try:
+                    reply = json.loads(exc.read(16384))
+                except (ValueError, OSError, wire.HTTPException):
+                    reply = {}
+            error = rejection(endpoint, exc.code, reply)
+        except (OSError, wire.HTTPException) as exc:
+            error = transport_problem(exc)
+        except ValueError:
+            error = TransportError('Respuesta vacía o ilegible del proveedor. Verificá el estado en la plataforma.')
+        if not read or attempt or not isinstance(error, TransportError):
+            raise error from None
+        time.sleep(.5)
 
 
 def checked_upload(endpoint, domains):
@@ -111,15 +177,24 @@ def legacy_config(root):
 
 
 def insight_rows(reply):
-    return {m['name']: m['values'][-1]['value'] for m in reply.get('data', []) if m.get('values')}
+    out = {}
+    for m in reply.get('data') or []:
+        if not isinstance(m, dict) or not m.get('name'):
+            continue
+        latest = m['values'][-1] if m.get('values') else m.get('total_value')
+        if isinstance(latest, dict) and latest.get('value') is not None:
+            out[m['name']] = latest['value']
+    return out
 
 
 class Client:
-    def __init__(self, path, net):
+    def __init__(self, path, net, config=None):
         self.path, self.net = path, net
-        self.c = json.loads(path.read_text()) if path.is_file() else {}
+        self.c = config if config is not None else (json.loads(path.read_text()) if path.is_file() else {})
         self.token = None
         self._zernio_account = None
+        self._instagram_id = None
+        self.can_post = None
         self.version = self.c.get('META_GRAPH_VERSION', 'v26.0')
         if not re.fullmatch(r'v\d+\.\d+', self.version):
             raise Problem('Versión Graph inválida')
@@ -217,6 +292,22 @@ class Client:
             raise Problem('Zernio devolvió un estado desconocido. Revisá el envío en Zernio antes de reintentar.')
         return phase, remote
 
+    def instagram_id(self):
+        """Resolve a Page ID once per operation without rewriting the input."""
+        if self._instagram_id:
+            return self._instagram_id
+        uid = identifier(self.c.get('INSTAGRAM_USER_ID'))
+        if self.ig_business:
+            page = call(self.graph+'me', token=self.auth(), query={
+                'fields':'id,instagram_business_account{id},connected_instagram_account{id}'})
+            if uid == str(page.get('id')):
+                linked = page.get('instagram_business_account') or page.get('connected_instagram_account')
+                if not isinstance(linked, dict) or not linked.get('id'):
+                    raise Problem('Meta no mostró la cuenta profesional vinculada. Revisá el vínculo con la página y el permiso instagram_basic.')
+                uid = identifier(linked['id'])
+        self._instagram_id = uid
+        return uid
+
     def account(self):
         token = self.auth()
         if self.net == 'youtube':
@@ -225,34 +316,42 @@ class Client:
         if self.net == 'tiktok':
             return self.zernio_account()
         ig = self.net == 'instagram'
-        uid = identifier(self.c[NETWORKS[self.net][0]])
-        if ig and self.ig_business:
-            page = call(self.graph+'me', token=token, query={
-                'fields':'id,instagram_business_account{id},connected_instagram_account{id}'})
-            linked = page.get('instagram_business_account') or page.get('connected_instagram_account')
-            if not isinstance(linked, dict) or not linked.get('id'):
-                raise Problem('Meta no mostró un Instagram vinculado. Revisá la página del token, el vínculo con tu cuenta profesional y el permiso instagram_basic.')
-            linked_id = identifier(linked['id'])
-            if uid == str(page.get('id')):
-                raise Problem(f'Ingresaste el ID de la página de Facebook. En ID de la cuenta de Instagram pegá {linked_id} y volvé a verificar.')
-            if uid != linked_id:
-                raise Problem(f'El ID ingresado difiere del Instagram vinculado al token ({linked_id}). Revisá que sea la página de Facebook que querés conectar.')
+        uid = self.instagram_id() if ig else identifier(self.c['FACEBOOK_PAGE_ID'])
         field = 'username' if ig else 'name'
-        row = call(self.graph+uid, token=token, query={'fields':'id,'+field})
+        if ig:
+            row = call(self.graph+uid, token=token, query={'fields':'id,username'})
+        else:
+            row = call(self.graph+'me', token=token, query={'fields':'id,name,can_post'})
+            if str(row.get('id')) != uid:
+                raise Problem('El token no corresponde a la página indicada. Usá el ID y el token de la misma página en me/accounts.')
+            self.can_post = row.get('can_post')
         if not row.get('id') or not row.get(field):
             if ig:
                 raise Problem('Meta no devolvió el usuario de Instagram. Revisá el ID de la cuenta profesional, el tipo de acceso y los permisos del token.')
             raise Problem('Meta no devolvió el nombre de la página. Revisá el ID de la página y los permisos del token.')
         return row['id'],row[field]
 
+    def check_publishing(self):
+        """Check only read-only signals. Facebook can still deny the upload."""
+        if self.net == 'instagram':
+            uid = self.instagram_id()
+            reply = call(self.graph+uid+'/content_publishing_limit', token=self.auth(),
+                         query={'fields':'quota_usage'})
+            if not (reply.get('data') and isinstance(reply['data'][0], dict)
+                    and reply['data'][0].get('quota_usage') is not None):
+                raise Problem('Instagram no devolvió la cuota de publicación. Verificá los permisos en Cuentas.')
+        if self.net == 'facebook' and self.can_post is False:
+            raise AccessDenied('Facebook no permite publicar en esta página. Revisá pages_manage_posts y la tarea CREATE_CONTENT.')
+
     def recent(self):
         token = self.auth()
         if self.net == 'instagram':
-            uid = identifier(self.c['INSTAGRAM_USER_ID'])
+            uid = self.instagram_id()
             rows = call(self.graph+uid+'/media',token=token,query=dict(
-                fields='id,caption,permalink,timestamp,media_type',limit=25))['data']
-            return [dict(id=m['id'], title=m.get('caption','')[:90], when=m['timestamp'],
-                         url=m.get('permalink','')) for m in rows if m['media_type']=='VIDEO']
+                fields='id,caption,permalink,timestamp,media_type,media_product_type',limit=25)).get('data', [])
+            return [dict(id=identifier(m['id']), title=(m.get('caption') or '')[:90], when=m['timestamp'],
+                         url=m.get('permalink') or '', reel=m.get('media_product_type')=='REELS')
+                    for m in rows if m.get('media_type')=='VIDEO' and m.get('id') and m.get('timestamp')]
         if self.net == 'facebook':
             uid = identifier(self.c['FACEBOOK_PAGE_ID'])
             rows = call(self.graph+uid+'/video_reels',token=token,
@@ -306,13 +405,19 @@ class Client:
                 return insight_rows(call(self.graph+mid+'/insights',token=token,query={'metric':','.join(fields)}))
             try:
                 values = read(keys)
+            except (GrantExpired, TransportError, AccessDenied):
+                raise
             except Problem:
                 values = read(keys[:-2])
                 for k in keys[-2:]:
                     try:
                         values.update(read([k]))
+                    except (GrantExpired, TransportError):
+                        raise
                     except Problem:
                         values['partial'] = 'Insights parciales'
+            if not values:
+                raise Problem('Instagram todavía no devolvió estadísticas para este reel. Volvé a consultar más tarde.')
             values['skip'] = values.pop('reels_skip_rate',None)
             avg = values.pop('ig_reels_avg_watch_time',None)
             values['avg'] = avg/1000 if avg is not None else None
@@ -351,7 +456,7 @@ class Client:
             return 'processing',identifier(item['id'])
         if self.net == 'tiktok':
             return self.send_tiktok_draft(video, caption, checkpoint)
-        uid = identifier(self.c[NETWORKS[self.net][0]])
+        uid = self.instagram_id() if self.net == 'instagram' else identifier(self.c['FACEBOOK_PAGE_ID'])
         headers.update({'Content-Type':'application/octet-stream','Authorization':'OAuth '+token,
                         'offset':'0','file_size':str(size)})
         if self.net == 'facebook':
@@ -388,7 +493,7 @@ class Client:
             code = call(self.graph+identifier(remote),token=token,query={'fields':'status_code'})['status_code']
             if code == 'FINISHED':
                 checkpoint('finishing',remote)
-                uid = identifier(self.c['INSTAGRAM_USER_ID'])
+                uid = self.instagram_id()
                 res = call(self.graph+uid+'/media_publish',token=token,form={'creation_id':remote})
                 return 'live',identifier(res['id'])
             if code != 'IN_PROGRESS':
