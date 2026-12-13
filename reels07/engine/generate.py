@@ -90,7 +90,7 @@ def select(keys, blocks, amount, seed):
         previous=choice
     return result
 
-def run(cards, chosen, out, draft, workers, *, classic=False, voice='auto'):
+def run(cards, chosen, out, draft, workers, *, classic=False, voice='auto', v09=None):
     out.mkdir(parents=True,exist_ok=True)
     suffixes=('.mp4','.png','.json')
     jobs=[]
@@ -103,7 +103,11 @@ def run(cards, chosen, out, draft, workers, *, classic=False, voice='auto'):
                 raise ValueError(f'Ya existe {p}. Cambiá --out.')
         if classic and voice=='kokoro':
             raise ValueError('La voz se usa con el formato de 9 segundos.')
-        compiled, edition = (compile_episode(card), {}) if classic else compile_short(card,voice)
+        if v09:
+            from formats09 import compile09
+            compiled, edition = compile09(card, voice, v09)
+        else:
+            compiled, edition = (compile_episode(card), {}) if classic else compile_short(card,voice)
         jobs.append((base,card,compiled,edition))
     for base,card,compiled,edition in jobs:
         start=time.monotonic()
@@ -130,7 +134,7 @@ def run(cards, chosen, out, draft, workers, *, classic=False, voice='auto'):
             print(f'{base}  {seconds} s  {out.resolve()}',flush=True)
 
 def main():
-    p=argparse.ArgumentParser(description="WhatAmICraft 08 · producción local de Reels")
+    p=argparse.ArgumentParser(description="WhatAmICraft 08/09 · producción local de Reels")
     modes=p.add_mutually_exclusive_group(required=True)
     modes.add_argument('--list',action='store_true',help='Ver catálogo')
     modes.add_argument('--block',nargs='+',metavar='ID',help='Uno o varios IDs del catálogo')
@@ -143,7 +147,9 @@ def main():
     p.add_argument('--seed',type=int)
     p.add_argument('--workers',type=int,default=3,choices=range(1,9))
     p.add_argument('--draft',action='store_true',help='540 × 960 en vez de 1080 × 1920')
-    p.add_argument('--classic',action='store_true',help='Formato original de 14 segundos')
+    editions=p.add_mutually_exclusive_group()
+    editions.add_argument('--v09',nargs='?',const='macro',choices=('macro','dive','duel'),help='Motor 09: macro o pilotos de Magma')
+    editions.add_argument('--classic',action='store_true',help='Formato original de 14 segundos')
     p.add_argument('--voice',choices=('auto','kokoro','off'),default='auto',
                    help='Usar voz local si está disponible, exigirla o desactivarla')
     p.add_argument('--out',type=Path,default=Path('renders'))
@@ -168,7 +174,7 @@ def main():
         if args.plan:
             print(json.dumps({key:cards[key] for key in chosen},indent=2))
             return
-        run(cards,chosen,args.out,args.draft,args.workers,classic=args.classic,voice=args.voice)
+        run(cards,chosen,args.out,args.draft,args.workers,classic=args.classic,voice=args.voice,v09=args.v09)
     except (OSError,ValueError,KeyError) as err:
         p.error(str(err))
 

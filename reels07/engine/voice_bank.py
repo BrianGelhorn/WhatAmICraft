@@ -73,13 +73,19 @@ def main():
     parser.add_argument('--export', type=Path, help='Copiar solo las líneas del plan a una carpeta nueva')
     parser.add_argument('--out', type=Path, default=BANK)
     parser.add_argument('--threads', type=int, default=3)
+    parser.add_argument('--v09', choices=('macro','dive','duel'))
     args = parser.parse_args()
     cards = json.load(sys.stdin)
     if not args.check:
         args.out.mkdir(parents=True, exist_ok=True)
     lines = {}
     for card in cards.values():
-        for line, window in zip(script(card)[1], WINDOWS, strict=True):
+        if args.v09:
+            from formats09 import setup
+            text = setup(card, args.v09)[1]
+        else:
+            text = script(card)[1]
+        for line, window in zip(text, WINDOWS, strict=True):
             lines[line] = min(lines.get(line, window), window)
     model = None
     failures = []

@@ -1,4 +1,24 @@
-# WhatAmICraft · motor 08 y estudio en dos equipos
+# WhatAmICraft · producción manual en escritorio
+
+El flujo actual no usa servidor ni la Noblex. No ejecutar los comandos de instalación, sincronización o programación históricos de abajo. La salida es local: revisar y subir a mano una única edición, verificando antes el historial por red. El motor 08 sigue por defecto; `--classic` conserva 14 s. No se modifica el inventario.
+
+## Motor 09 optativo
+
+Desde `reels07`, definir `WAC_VOICES` apuntando a un banco de laboratorio separado. Para prepararlo, usar el Python del entorno Kokoro con el modelo local (`PY_TTS` y `MODEL`); la generación de video usa el Python del sistema con Cairo. Usar un directorio de salida nuevo por toma.
+
+```bash
+export WAC_VOICES="$HOME/.local/share/whatamicraft09-lab/voices"
+python3 engine/generate.py --all --plan | "$PY_TTS" engine/voice_bank.py --model "$MODEL" --v09 macro
+python3 engine/generate.py --all --plan | python3 engine/voice_bank.py --check --v09 macro
+python3 engine/generate.py --block magma_block --v09 macro --voice kokoro --out /tmp/wac09-macro
+python3 engine/generate.py --block magma_block --voice off --out /tmp/wac08-control
+```
+
+Para los pilotos `dive` y `duel`, reemplazar `--all` por `--block magma_block` y `macro` por el modo elegido en los comandos 09. Sin voz, usar `--voice off`. `--plan` emite fichas de origen, no guiones finales. No mezclar ediciones en una carpeta: los nombres se mantienen por compatibilidad.
+
+`engine/formats09.py` compila escenas, guion y metadatos de 9 s. Macro muestra textura, después dos pistas comprobadas de la ficha y la respuesta a los 6,8 s. Duel confronta dos opciones y Dive abre en primera persona. Estos dos últimos tienen guiones específicos de Magma; se rechazan otros bloques. `short_audio.py` adapta música y efectos al formato; se reutilizan render, verificación, Kokoro y caché de voces. La ficha JSON acompaña al MP4 y la portada. No se habilita ingesta automática ni despliegue.
+
+## Referencia histórica: motor 08 y estudio en dos equipos
 
 La Noblex guarda el inventario y sirve el panel. El escritorio renderiza en cuanto la cantidad de candidatos baja de siete. Si el inventario se vacía y el escritorio lleva más de cinco minutos sin contactar, falla o vence su reserva, la Noblex puede producir un episodio de respaldo con un proceso de dibujo y un hilo de codificación. Los dos equipos usan la misma resolución y las mismas voces. Las reservas son exclusivas. El objetivo se ajusta en `TARGET` de `control.py`.
 

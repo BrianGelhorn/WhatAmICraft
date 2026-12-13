@@ -48,7 +48,7 @@ def speech(path, window):
     return np.interp(np.arange(len(x)*2)/2, np.arange(len(x)), x)
 
 
-def soundtrack(path, *, card, rows, voices):
+def soundtrack(path, *, card, rows, voices, style=None):
     n_samples = SR * LENGTH
     clock = np.arange(n_samples)/SR
     music = np.zeros((n_samples,2))
@@ -83,6 +83,7 @@ def soundtrack(path, *, card, rows, voices):
             continue
         at = j/2
         bass = (73.42, 98, 87.31, 110, 73.42)[j//4]
+        bass *= {"duel": 1.12246, "macro": .8909}.get(style, 1)
         add(music,at,(osc(bass*t)+.35*osc(2*bass*t))*np.exp(-6*t)*attack,.185)
         if j%2 == 0:
             add(music,at,osc(54*t+2.68*(1-np.exp(-44*t)))*np.exp(-12*t),.405)
@@ -95,7 +96,14 @@ def soundtrack(path, *, card, rows, voices):
             add(music,at+.25,tick,.064,(-1)**j*.34)
         add(music,at+.25,np.diff(rng.normal(size=len(t)+1))*np.exp(-65*t),.023,-.23)
 
-    for at, kind, index in cues(card, rows):
+    timeline = cues(card, rows)
+    if style == 'duel':
+        timeline = [(0,'splash',0),(2,'plink',1),(2.65,'plink',4),(4,'impact',0),
+                    (5,'plink',2),(5.5,'plink',4),(6,'plink',6),(6.8,'down',0)]
+    elif style == 'macro':
+        timeline = [(0,'swish',1),(.55,'plink',3),(1.15,'plink',6),(1.92,'swish',0)] + [
+            (at+2,kind,i) for at,kind,i in timeline if at<4]
+    for at, kind, index in timeline:
         if kind.startswith('note_'):
             f = 293.665 * 2**(index/12)
             harmonics = {'note_bit':(1,3,5,7,9),'note_strings':(.5,1,1.5,2),
