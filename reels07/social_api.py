@@ -6,19 +6,19 @@ import urllib.error
 import urllib.parse as url
 import urllib.request as http
 from datetime import date
+from uuid import uuid4
 from pathlib import Path
 
 NETWORKS = {
     "instagram": ["INSTAGRAM_USER_ID", "INSTAGRAM_ACCESS_TOKEN"],
     "facebook": ["FACEBOOK_PAGE_ID", "META_ACCESS_TOKEN"],
     "youtube": ["YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET", "YOUTUBE_REFRESH_TOKEN"],
-    "tiktok": ["TIKTOK_ACCESS_TOKEN"],
+    "tiktok": ["ZERNIO_API_KEY"],
 }
 OPTIONAL = ["INSTAGRAM_LOGIN", "INSTAGRAM_PUBLIC_BASE", "META_GRAPH_VERSION",
-            "TIKTOK_CLIENT_KEY", "TIKTOK_CLIENT_SECRET", "TIKTOK_REFRESH_TOKEN",
-            "TIKTOK_ACCESS_EXPIRES_AT"]
+            "ZERNIO_TIKTOK_ACCOUNT_ID"]
 KEYS = set(sum(NETWORKS.values(), []) + OPTIONAL)
-TT = 'https://open.tiktokapis.com/v2/'
+ZERNIO = 'https://api.zernio.com/v2/'
 YT = 'https://www.googleapis.com/youtube/v3/'
 
 
@@ -73,7 +73,10 @@ def call(endpoint, *, token=None, form=None, body=None, raw=None,
         raise Problem(f'HTTP {exc.code} {code} · revisá permisos, vigencia y cuota') from None
     except (OSError, ValueError):
         raise Problem('No se pudo confirmar la respuesta del proveedor') from None
-    if not isinstance(result, dict) or result.get('error', {}).get('code') not in (None, 'ok'):
+    error = result.get('error') if isinstance(result, dict) else None
+    if isinstance(error, dict):
+        error = error.get('code')
+    if not isinstance(result, dict) or error not in (None, 'ok'):
         raise Problem('Respuesta rechazada por el proveedor')
     return result
 
@@ -116,6 +119,7 @@ class Client:
         self.path, self.net = path, net
         self.c = json.loads(path.read_text()) if path.is_file() else {}
         self.token = None
+        self._zernio_account = None
         self.version = self.c.get('META_GRAPH_VERSION', 'v26.0')
         if not re.fullmatch(r'v\d+\.\d+', self.version):
             raise Problem('Versión Graph inválida')
@@ -142,20 +146,76 @@ class Client:
                 client_id=c['YOUTUBE_CLIENT_ID'], client_secret=c['YOUTUBE_CLIENT_SECRET'],
                 refresh_token=c['YOUTUBE_REFRESH_TOKEN'], grant_type='refresh_token'))['access_token']
         elif self.net == 'tiktok':
-            expires = int(c.get('TIKTOK_ACCESS_EXPIRES_AT') or 0)
-            if expires and expires < time.time()+300:
-                if not all(c.get(k) for k in ('TIKTOK_CLIENT_KEY','TIKTOK_CLIENT_SECRET','TIKTOK_REFRESH_TOKEN')):
-                    raise Problem('Renová el acceso de TikTok')
-                r = call(TT+'oauth/token/', form=dict(client_key=c['TIKTOK_CLIENT_KEY'],
-                    client_secret=c['TIKTOK_CLIENT_SECRET'], grant_type='refresh_token',
-                    refresh_token=c['TIKTOK_REFRESH_TOKEN']))
-                c.update(TIKTOK_ACCESS_TOKEN=r['access_token'], TIKTOK_REFRESH_TOKEN=r['refresh_token'],
-                         TIKTOK_ACCESS_EXPIRES_AT=str(int(time.time())+int(r['expires_in'])))
-                write_config(self.path,c)
-            self.token = c['TIKTOK_ACCESS_TOKEN']
+            self.token = c['ZERNIO_API_KEY']
         else:
             self.token = c[NETWORKS[self.net][1]]
         return self.token
+
+    def zernio(self, path, **kwargs):
+        return call(ZERNIO+path, token=self.auth(), **kwargs)
+
+    def zernio_account(self):
+        if self._zernio_account is not None:
+            return self._zernio_account
+        configured = self.c.get('ZERNIO_TIKTOK_ACCOUNT_ID')
+        if configured:
+            account = self.zernio('accounts/'+identifier(configured))
+            if account.get('id') != configured or account.get('platform') != 'tiktok':
+                raise Problem('Ese ID de Zernio no corresponde a una cuenta de TikTok.')
+        else:
+            response = self.zernio('accounts', query={'platform':'tiktok', 'limit':2})
+            accounts = [item for item in response.get('data', []) if item.get('platform')=='tiktok']
+            if len(accounts)>1 or response.get('pagination', {}).get('hasMore'):
+                candidates = ', '.join(identifier(item.get('id')) for item in accounts[:2])
+                raise Problem(f'Hay varias cuentas de TikTok en Zernio. Ingresá el ID de la que querés usar. IDs encontrados: {candidates}')
+            if not accounts:
+                raise Problem('Conectá tu cuenta de TikTok en Zernio y verificá que la clave API tenga acceso a ese perfil.')
+            account = accounts[0]
+        if account.get('status') != 'connected' or account.get('isEnabled') is False:
+            raise Problem('La cuenta de TikTok está desactivada o desconectada. Reconectala en Zernio.')
+        name = account.get('username') or account.get('displayName')
+        if not name:
+            raise Problem('Zernio no devolvió el nombre de la cuenta de TikTok.')
+        self._zernio_account = (identifier(account.get('id')), name)
+        return self._zernio_account
+
+    def send_tiktok_draft(self, video, caption, checkpoint):
+        account_id, _ = self.zernio_account()
+        content_type = 'video/mp4'
+        upload = self.zernio('media/uploads', headers={'Idempotency-Key':str(uuid4())},
+            body={'filename':video.name, 'contentType':content_type, 'size':video.stat().st_size})
+        upload_url = checked_upload(upload.get('uploadUrl',''), ('r2.cloudflarestorage.com', 'zernio.com'))
+        upload_id = identifier(upload.get('id'))
+        call(upload_url, method='PUT', headers={'Content-Type':content_type}, raw=video.read_bytes())
+        completed = self.zernio(f'media/uploads/{upload_id}/complete', method='POST')
+        media_url = checked_upload(completed.get('url',''), ('media.zernio.com',))
+        checkpoint('finishing','')
+        post = self.zernio('posts', headers={'Idempotency-Key':str(uuid4())}, body={
+            'publishNow':True, 'content':caption,
+            'mediaItems':[{'type':'video', 'url':media_url}],
+            'platforms':[{'platform':'tiktok', 'accountId':account_id, 'platformOptions':{
+                'draft':True, 'contentPreviewConfirmed':True, 'expressConsentGiven':True
+            }}]
+        })
+        return 'processing', identifier(post.get('id'))
+
+    def poll_tiktok_draft(self, phase, remote):
+        if phase == 'inbox':
+            return phase, remote
+        account_id, _ = self.zernio_account()
+        post = self.zernio('posts/'+identifier(remote))
+        targets = [item for item in post.get('platforms', [])
+                   if item.get('platform')=='tiktok' and item.get('accountId')==account_id]
+        if len(targets)!=1:
+            raise Problem('Zernio no devolvió el envío para esta cuenta de TikTok.')
+        status = targets[0].get('status')
+        if status == 'published':
+            return 'inbox', remote
+        if status in ('failed','cancelled'):
+            raise Problem('Zernio no entregó el borrador. Consultá el detalle del envío en Zernio antes de reintentar.')
+        if status not in ('pending','processing','uploading'):
+            raise Problem('Zernio devolvió un estado desconocido. Revisá el envío en Zernio antes de reintentar.')
+        return phase, remote
 
     def account(self):
         token = self.auth()
@@ -163,8 +223,7 @@ class Client:
             item = call(YT+'channels',token=token,query=dict(part='snippet',mine='true'))['items'][0]
             return item['id'], item['snippet']['title']
         if self.net == 'tiktok':
-            item = call(TT+'user/info/',token=token,query=dict(fields='open_id,display_name'))['data']['user']
-            return item['open_id'],item['display_name']
+            return self.zernio_account()
         ig = self.net == 'instagram'
         uid = identifier(self.c[NETWORKS[self.net][0]])
         if ig and self.ig_business:
@@ -201,9 +260,11 @@ class Client:
             return [dict(id=m['id'],title=m.get('description','')[:90],when=m['created_time'],
                          url='https://www.facebook.com/reel/'+m['id']) for m in rows]
         if self.net == 'tiktok':
-            rows = call(TT+'video/list/',token=token,query=dict(fields='id,title,create_time,share_url'),
-                        body={'max_count':20})['data']['videos']
-            return [dict(id=m['id'],title=m.get('title','')[:90],when=m['create_time'],url=m['share_url']) for m in rows]
+            account_id, _ = self.zernio_account()
+            rows = self.zernio(f'accounts/{account_id}/posts', query={'limit':25}).get('data', [])
+            return [dict(id=identifier(item['id']), title=(item.get('title') or item.get('message') or '')[:90],
+                         when=item['createdTime'], url=item.get('permalink') or '') for item in rows
+                    if item.get('platform')=='tiktok' and item.get('id') and item.get('createdTime')]
         channel = call(YT+'channels',token=token,query=dict(part='contentDetails',mine='true'))['items'][0]
         playlist = channel['contentDetails']['relatedPlaylists']['uploads']
         rows = call(YT+'playlistItems',token=token,query=dict(part='snippet,contentDetails',
@@ -215,11 +276,17 @@ class Client:
     def metrics(self, post_id):
         mid, token = identifier(post_id), self.auth()
         if self.net == 'tiktok':
-            data = call(TT+'video/query/',token=token,
-                query=dict(fields='id,view_count,like_count,comment_count,share_count'),
-                body={'filters':{'video_ids':[mid]}})['data']['videos'][0]
-            return dict(views=data.get('view_count'),likes=data.get('like_count'),
-                        comments=data.get('comment_count'),shares=data.get('share_count'))
+            account_id, _ = self.zernio_account()
+            fields = ('views','likes','comments','shares')
+            result = self.zernio('metrics/posts', query={
+                'platformPostId':mid, 'metrics':','.join(fields)})
+            for row in result.get('data', []):
+                if row.get('accountId')==account_id and row.get('platformPostId')==mid and row.get('platform')=='tiktok':
+                    values = row.get('metrics') or {}
+                    metrics = {key:values[key] for key in fields if values.get(key) is not None}
+                    if metrics:
+                        return metrics
+            raise Problem('Zernio todavía no tiene métricas para este video de TikTok.')
         if self.net == 'youtube':
             data = call(YT+'videos',token=token,query=dict(part='statistics',id=mid))['items'][0]['statistics']
             out = {key:int(data[field]) for key,field in [('views','viewCount'),('likes','likeCount'),
@@ -283,13 +350,7 @@ class Client:
             item = call(endpoint,token=token,method='PUT',headers=headers,raw=video.read_bytes())
             return 'processing',identifier(item['id'])
         if self.net == 'tiktok':
-            res = call(TT+'post/publish/inbox/video/init/',token=token,body={'source_info':{
-                'source':'FILE_UPLOAD','video_size':size,'chunk_size':size,'total_chunk_count':1}})['data']
-            endpoint = checked_upload(res['upload_url'],('tiktokapis.com','tiktok.com'))
-            checkpoint('uploading',res['publish_id'])
-            headers['Content-Range'] = f'bytes 0-{size-1}/{size}'
-            call(endpoint,method='PUT',headers=headers,raw=video.read_bytes())
-            return 'inbox',res['publish_id']
+            return self.send_tiktok_draft(video, caption, checkpoint)
         uid = identifier(self.c[NETWORKS[self.net][0]])
         headers.update({'Content-Type':'application/octet-stream','Authorization':'OAuth '+token,
                         'offset':'0','file_size':str(size)})
@@ -346,10 +407,5 @@ class Client:
             if row.get('uploadStatus')=='processed':
                 return 'live',remote
         else:
-            row = call(TT+'post/publish/status/fetch/',token=token,body={'publish_id':remote})['data']
-            ids = row.get('publicaly_available_post_id') or row.get('publicly_available_post_id')
-            if ids and row.get('status')=='PUBLISH_COMPLETE':
-                return 'live',identifier(ids[0])
-            if row.get('status')=='FAILED':
-                raise Problem('TikTok rechazó el envío')
+            return self.poll_tiktok_draft(phase, remote)
         return phase,remote

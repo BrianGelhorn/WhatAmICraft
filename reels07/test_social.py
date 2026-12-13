@@ -135,15 +135,13 @@ class LocalTests(unittest.TestCase):
         f.write_bytes(b'media')
         cfg=self.data/'config.json'
         write_config(cfg,{'INSTAGRAM_USER_ID':'123','INSTAGRAM_ACCESS_TOKEN':'secret','INSTAGRAM_LOGIN':'facebook',
-                          'FACEBOOK_PAGE_ID':'456','META_ACCESS_TOKEN':'secret','TIKTOK_ACCESS_TOKEN':'x'})
+                          'FACEBOOK_PAGE_ID':'456','META_ACCESS_TOKEN':'secret'})
         responses={
             'instagram':[{'id':'123'},{'success':True},{'status_code':'FINISHED'},{'id':'987'}],
             'facebook':[{'video_id':'123','upload_url':'https://rupload.facebook.com/u'},{},{'success':True},
                         {'status':{'publishing_phase':{'publish_status':'published'}}}],
             'youtube':['https://www.googleapis.com/upload',{'id':'123'},
-                       {'items':[{'status':{'privacyStatus':'public','uploadStatus':'processed'}}]}],
-            'tiktok':[{'data':{'publish_id':'token~1','upload_url':'https://open-upload.tiktokapis.com/upload'}},{},
-                      {'data':{'status':'PUBLISH_COMPLETE','publicaly_available_post_id':['999']}}]}
+                       {'items':[{'status':{'privacyStatus':'public','uploadStatus':'processed'}}]}]}
         for n,items in responses.items():
             c=Client(cfg,n)
             c.token='mock'
@@ -151,11 +149,53 @@ class LocalTests(unittest.TestCase):
                 phase,ident=c.publish(f,'title','caption',lambda *_:None)
                 self.assertNotEqual(phase,'live')
                 self.assertEqual(c.poll(phase,ident,lambda *_:None)[0],'live')
-                if n=='tiktok':
-                    self.assertIn('/inbox/',call.call_args_list[0].args[0])
                 if n=='instagram':
                     self.assertEqual(call.call_args_list[0].kwargs['form']['upload_type'],'resumable')
         self.assertRaises(Problem,checked_upload,'https://googleapis.com.example.com/a',('googleapis.com',))
+
+    def test_zernio_tiktok_delivers_only_a_draft(self):
+        f = self.data/'clip.mp4'
+        f.write_bytes(b'media')
+        write_config(self.s.cfg, {'ZERNIO_API_KEY':'mock'})
+        c = Client(self.s.cfg, 'tiktok')
+        account = dict(id='tt1', platform='tiktok', status='connected', username='test')
+        upload = 'https://bucket.r2.cloudflarestorage.com/signed'
+        media = 'https://media.zernio.com/temp/clip.mp4'
+        target = dict(platform='tiktok', accountId='tt1', status='published')
+        responses = [{'data':[account]}, {'id':'up1','uploadUrl':upload}, {},
+                     {'url':media}, {'id':'post1'}, {'platforms':[target]}]
+        with patch('social_api.call', side_effect=responses) as api:
+            self.assertEqual(c.account(), ('tt1','test'))
+            checkpoint = []
+            phase, remote = c.publish(f, 'Título', 'Descripción', lambda *args:checkpoint.append(args))
+            self.assertEqual((phase,remote), ('processing','post1'))
+            self.assertEqual(checkpoint, [('finishing','')])
+            self.assertEqual(c.poll(phase, remote, None), ('inbox','post1'))
+            self.assertEqual(c.poll('inbox', remote, None), ('inbox','post1'))
+            self.assertEqual(api.call_count, 6)
+            put = api.call_args_list[2]
+            self.assertEqual(put.args, (upload,))
+            self.assertNotIn('token', put.kwargs)
+            post = api.call_args_list[4]
+            self.assertEqual(post.args, ('https://api.zernio.com/v2/posts',))
+            self.assertTrue(post.kwargs['headers']['Idempotency-Key'])
+            self.assertTrue(post.kwargs['body']['platforms'][0]['platformOptions']['draft'])
+            self.assertEqual(post.kwargs['body']['mediaItems'], [{'type':'video','url':media}])
+
+    def test_zernio_tiktok_account_and_metrics_use_the_selected_destination(self):
+        account = dict(id='tt1', platform='tiktok', status='connected', username='test')
+        write_config(self.s.cfg, {'ZERNIO_API_KEY':'mock'})
+        c = Client(self.s.cfg, 'tiktok')
+        with patch('social_api.call', return_value={'data':[account,dict(account,id='tt2')]}):
+            self.assertRaisesRegex(Problem, 'varias cuentas', c.account)
+        c.c['ZERNIO_TIKTOK_ACCOUNT_ID'] = 'tt1'
+        post = dict(accountId='tt1', platform='tiktok', platformPostId='123', metrics={'likes':0,'views':10})
+        recent = dict(id='123', platform='tiktok', message='Video', createdTime='2026-12-13T00:00:00Z')
+        with patch('social_api.call', side_effect=[
+            account, {'data':[recent]}, {'data':[dict(post,accountId='tt2'),post]},
+        ]):
+            self.assertEqual(c.recent()[0]['id'], '123')
+            self.assertEqual(c.metrics('123'), {'likes':0,'views':10})
 
     def test_instagram_facebook_login_distinguishes_page_and_profile(self):
         config = dict(INSTAGRAM_USER_ID='100', INSTAGRAM_ACCESS_TOKEN='mock', INSTAGRAM_LOGIN='facebook')

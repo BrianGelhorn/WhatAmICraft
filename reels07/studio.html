@@ -142,7 +142,7 @@ function schedule(k){
  show('Programar un reel',form('schedule','<div class="two"><div class="list">'+pick(k,true)+'<video id="player" controls playsinline></video></div><div class="list">'+field('Hora de Argentina','due',due.toISOString().slice(0,16),'datetime-local','required')+
  field('Título','title','Can you guess this Minecraft block in 3 clues?','text','required maxlength="100"')+
  '<label>Descripción<textarea name="caption" rows="5" maxlength="2200" required>Which clue gave it away? 👀 Comment 1, 2 or 3!\n\n#minecraft #minecraftquiz #guesstheblock</textarea></label><div id="targets" class="list"></div></div></div>'+
- '<small>Instagram, Facebook y YouTube se solicitan como públicos. TikTok recibe el video sin texto en tu bandeja. Completá la publicación en la app y vinculá su ID.</small><label class="check" id="consent"><input type="checkbox" name="inbox">Autorizo subir este borrador a TikTok.</label><label class="check"><input type="checkbox" name="approve" required>Revisé el video y autorizo estos envíos en la fecha elegida.</label>','Confirmar programación'))
+ '<small>Instagram, Facebook y YouTube se solicitan como públicos. Zernio entrega el video como borrador en TikTok. Completá el texto y la publicación en la app y vinculá el ID del video publicado.</small><label class="check" id="consent"><input type="checkbox" name="inbox">Autorizo enviar este borrador a TikTok mediante Zernio.</label><label class="check"><input type="checkbox" name="approve" required>Revisé el video y autorizo estos envíos en la fecha elegida.</label>','Confirmar programación'))
  const f=$('editor');f.elements.key.onchange=async()=>{
   const id=f.elements.key.value;
   $('targets').innerHTML=Object.keys(nets).map(n=>{let a=data.accounts[n],already=data.posts.some(p=>p.net===n&&p.key===id);return '<label class="check"><input type="checkbox" name="nets" value="'+n+'" '+(!a.uid||a.missing?.length||already?'disabled':'')+'>'+net(n)+' · '+e(already?'Ya registrado':a.missing?.length?'Configuración incompleta':a.name||'Falta verificar')+'</label>'}).join('');
@@ -168,11 +168,8 @@ const configs={
   ['YOUTUBE_REFRESH_TOKEN','Refresh token']
  ],
  tiktok:[
-  ['TIKTOK_CLIENT_KEY','Client Key'],
-  ['TIKTOK_CLIENT_SECRET','Client Secret'],
-  ['TIKTOK_ACCESS_TOKEN','Access token'],
-  ['TIKTOK_REFRESH_TOKEN','Refresh token (para renovar el acceso)'],
-  ['TIKTOK_ACCESS_EXPIRES_AT','Vencimiento Unix (para renovar el acceso)']
+  ['ZERNIO_API_KEY','Clave API de Zernio'],
+  ['ZERNIO_TIKTOK_ACCOUNT_ID','ID de la cuenta en Zernio (si tenés varias)']
  ]
 };
 const docs={
@@ -186,9 +183,9 @@ const docs={
  youtubeData:'https://console.cloud.google.com/apis/library/youtube.googleapis.com',
  youtubeAnalytics:'https://console.cloud.google.com/apis/library/youtubeanalytics.googleapis.com',
  playground:'https://developers.google.com/oauthplayground/',
- tiktokApps:'https://developers.tiktok.com/portal/apps',
- tiktokLogin:'https://developers.tiktok.com/docs/en/login-kit-web',
- tiktokToken:'https://developers.tiktok.com/docs/en/oauth-get-a-user-access-token'
+ zernio:'https://zernio.com/dashboard',
+ zernioKeys:'https://zernio.com/dashboard/api-keys',
+ zernioDrafts:'https://docs.zernio.com/platforms/tiktok/posts#draft-delivery'
 };
 function externalLink(url,label){
  return '<a href="'+e(url)+'" target="_blank" rel="noopener noreferrer">'+e(label)+'</a>';
@@ -209,51 +206,11 @@ const youtubeScopes=[
  'https://www.googleapis.com/auth/youtube.readonly',
  'https://www.googleapis.com/auth/yt-analytics.readonly'
 ].join(' ');
-const tiktokTokenCommand=String.raw`python3 - <<'PY'
-import json, secrets, time
-from getpass import getpass
-from urllib.error import HTTPError
-from urllib.parse import parse_qs, urlencode, urlsplit
-from urllib.request import urlopen
-
-with open('/dev/tty') as terminal:
-    def read(prompt):
-        print(prompt, end='', flush=True)
-        return terminal.readline().strip()
-
-    client_key = read('Client Key: ')
-    redirect_uri = read('Redirect URI HTTPS registrada en Login Kit: ')
-    redirect = urlsplit(redirect_uri)
-    if redirect.scheme != 'https' or not redirect.hostname or redirect.query or redirect.fragment:
-        raise SystemExit('Ingresá la URI HTTPS registrada, sin parámetros ni fragmento.')
-
-    state = secrets.token_urlsafe(24)
-    params = dict(client_key=client_key, redirect_uri=redirect_uri,
-                  response_type='code', state=state,
-                  scope='user.info.basic,video.list,video.upload')
-    print('\nAbrí este enlace en tu navegador y autorizá tu cuenta de TikTok:')
-    print('https://www.tiktok.com/v2/auth/authorize/?' + urlencode(params))
-    response = urlsplit(read('\nPegá la URL final de la barra de direcciones: '))
-    query = parse_qs(response.query)
-    if (response.scheme, response.netloc, response.path) != (redirect.scheme, redirect.netloc, redirect.path):
-        raise SystemExit('La URL no coincide con la redirección registrada.')
-    if query.get('state') != [state] or not query.get('code'):
-        raise SystemExit('TikTok no devolvió un código válido para este intento.')
-    form = dict(client_key=client_key, client_secret=getpass('Client Secret: '),
-                code=query['code'][0], redirect_uri=redirect_uri, grant_type='authorization_code')
-
-try:
-    with urlopen('https://open.tiktokapis.com/v2/oauth/token/', urlencode(form).encode(), timeout=20) as response:
-        tokens = json.load(response)
-except HTTPError as error:
-    tokens = json.load(error)
-if 'access_token' not in tokens:
-    raise SystemExit('TikTok rechazó el canje. Código de error: ' + str(tokens.get('error', 'desconocido')))
-print('Permisos concedidos:', tokens.get('scope', ''))
-print('Access token:', tokens['access_token'])
-print('Refresh token:', tokens['refresh_token'])
-print('Vencimiento Unix:', int(time.time()) + int(tokens['expires_in']))
-PY`;
+const zernioAccountsCommand=String.raw`read -r -s -p 'Pegá la clave API de Zernio y presioná Enter: ' wac_zernio_key
+printf '\n'
+printf 'Authorization: Bearer %s\n' "$wac_zernio_key" |
+  curl -sS --header @- 'https://api.zernio.com/v2/accounts?platform=tiktok'
+unset wac_zernio_key`;
 function instagramHelp(){
  const apps=externalLink(docs.metaApps,'Apps de Meta');
  const explorer=externalLink(docs.explorer,'Graph API Explorer');
@@ -288,12 +245,11 @@ function connectionSteps(net){
   'En el paso 2, pulsá <strong>Exchange authorization code for tokens</strong>. Copiá el campo <strong>Refresh token</strong> y pegalo en el campo del mismo nombre de este formulario.'
  )+'<p>Si tu proyecto es externo y sigue en modo de prueba, Google emite un refresh token de YouTube que vence en siete días. '+externalLink('https://developers.google.com/identity/protocols/oauth2#expiration','Ver cuándo vence el permiso')+'.</p>';
  return steps(
-  'En '+externalLink(docs.tiktokApps,'Apps de TikTok')+', abrí tu app. En <strong>Credentials</strong>, copiá <strong>Client Key</strong> y <strong>Client Secret</strong> en los campos del mismo nombre.',
-  'En la app, configurá <strong>Login Kit</strong> y <strong>Content Posting API</strong>. Habilitá <code>user.info.basic</code>, <code>video.list</code> y <code>video.upload</code>. En Login Kit, registrá una URL HTTPS bajo tu control para recibir el código. Para seguir el comando de abajo, usá una página que conserve el código en la barra de direcciones y que no lo canjee por su cuenta. '+externalLink(docs.tiktokLogin,'Ver dónde se configura la URL en Login Kit')+'.',
-  'Con esos datos, ejecutá el comando de abajo en una terminal con Python 3. Abrí el enlace que imprime, autorizá tu cuenta y pegá en la terminal la URL final del navegador. La terminal te va a pedir el <strong>Client Secret</strong> y te va a mostrar los valores para el formulario.',
-  'Pegá <strong>Access token</strong>, <strong>Refresh token</strong> y <strong>Vencimiento Unix</strong> en los campos del mismo nombre. El estudio usa los dos últimos, junto con las credenciales de la app, para renovar el acceso.'
- )+example('Comando para autorizar la cuenta y obtener los tokens',tiktokTokenCommand)+
- '<p>'+externalLink(docs.tiktokToken,'Ver cómo TikTok devuelve los tokens')+'</p>';
+  'En el '+externalLink(docs.zernio,'panel de Zernio')+', abrí tu perfil, elegí conectar una cuenta y seleccioná <strong>TikTok</strong>. Iniciá sesión en la cuenta que querés usar y aceptá el permiso para publicar.',
+  'En '+externalLink(docs.zernioKeys,'API keys de Zernio')+', pulsá <strong>Create API key</strong>. Si limitás la clave a un perfil, elegí el que contiene tu cuenta de TikTok. Copiá la clave y pegala en <strong>Clave API de Zernio</strong>.',
+  'Si la clave tiene acceso a una sola cuenta de TikTok, dejá el ID vacío y pulsá <strong>Guardar y verificar</strong>. Si tenés varias, ejecutá el comando de abajo, buscá tu <code>username</code> y copiá su <code>id</code> en <strong>ID de la cuenta en Zernio</strong>.'
+ )+example('Comando para ver los IDs de tus cuentas de TikTok',zernioAccountsCommand)+
+ '<p>Los envíos llegan a tu bandeja de TikTok como borradores. El video se hace público cuando lo publicás desde la app. '+externalLink(docs.zernioDrafts,'Cómo se entregan los borradores')+'.</p>';
 }
 function configure(net){
  selectedNet=net;
@@ -302,8 +258,8 @@ function configure(net){
     option('facebook','Facebook Login · MP4 en la Noblex')+option('instagram','Instagram Login · MP4 en una URL pública'))
   : '';
  const inputs=configs[net].map(([key,label])=>
-  field(label,key,'',/TOKEN|SECRET/.test(key)?'password':'text','autocomplete="off"')).join('');
- show('Conectar '+nets[net],form('connect',instagramOptions+
+  field(label,key,'',/TOKEN|SECRET|API_KEY/.test(key)?'password':'text','autocomplete="off"')).join('');
+ show(net==='tiktok'?'Conectar TikTok con Zernio':'Conectar '+nets[net],form('connect',instagramOptions+
   '<div class="notice connection-help"><strong>Cómo completar este formulario</strong>'+connectionSteps(net)+'</div>'+
   inputs+'<p class="muted">Dejá en blanco los datos que ya guardaste y querés conservar. Al pulsar Guardar y verificar, el estudio comprueba la cuenta.</p>',
   'Guardar y verificar'));

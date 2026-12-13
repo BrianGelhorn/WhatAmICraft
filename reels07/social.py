@@ -18,7 +18,7 @@ from zoneinfo import ZoneInfo
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import control
-from social_api import Client, NETWORKS, KEYS, Problem, GrantExpired, identifier, legacy_config, write_config
+from social_api import Client, NETWORKS, Problem, GrantExpired, identifier, legacy_config, write_config
 
 HERE = Path(__file__).resolve().parent
 TZ = ZoneInfo('America/Argentina/Buenos_Aires')
@@ -251,7 +251,7 @@ class Studio:
                         if net=='instagram':
                             allowed.update(['INSTAGRAM_PUBLIC_BASE','INSTAGRAM_LOGIN'])
                         if net=='tiktok':
-                            allowed.update(k for k in KEYS if k.startswith('TIKTOK_'))
+                            allowed.add('ZERNIO_TIKTOK_ACCOUNT_ID')
                         c=self.client(net).c
                         for k,v in d['values'].items():
                             if k in allowed and v.strip():
@@ -298,7 +298,7 @@ class Studio:
                 if row['phase']=='container' and now()-row['due']>3600:
                     raise Problem('Contenedor vencido. Verificá la red antes de reprogramar.')
                 phase,remote=client.poll(row['phase'],row['remote'],checkpoint)
-                if phase==row['phase'] and now()-row['due']> (48*3600 if phase=='inbox' else 3600):
+                if net!='tiktok' and phase==row['phase'] and now()-row['due']>3600:
                     raise Problem('Confirmación pendiente. Revisá la red y vinculá el ID.')
             if phase=='live':
                 with self.lock:
@@ -330,7 +330,7 @@ class Studio:
                 self.setflag('err','')
                 if self.flag('paused')!='1':
                     row=self.sql("""SELECT * FROM posts WHERE (phase='queued' AND due<=?)
-                       OR (phase IN ('container','processing','inbox') AND updated<=?)
+                       OR (phase IN ('container','processing') AND updated<=?)
                        ORDER BY CASE WHEN phase='queued' THEN 0 ELSE 1 END,updated LIMIT 1""",
                        (now(),now()-30)).fetchone()
                     if row:
