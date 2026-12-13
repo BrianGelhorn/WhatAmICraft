@@ -11,6 +11,12 @@ Sistema de producción del quiz definitivo de Minecraft. Existe una sola plantil
 - Videos: `out/episodes/*.mp4`
 - Miniaturas: `out/thumbnails/<tipo>/<variante>/*.jpg` (por ejemplo, `out/thumbnails/food/default/`)
 
+Para el inventario distribuido y el estudio de reels, consultá [la guía de reels07](reels07/README.md). El estudio y el dashboard de Docker administran agendas independientes.
+
+### Renovación de YouTube en Docker
+
+Si aparece `invalid_grant`, pausá la agenda y usá **Conectar / renovar YouTube** en el dashboard privado. El publicador da prioridad a las credenciales de YouTube guardadas por el dashboard sobre las variables de entorno heredadas. Conserva en `out/health/youtube-invalid-grant` una huella del permiso rechazado para evitar repetir la solicitud a Google hasta que cambie. Los errores transitorios siguen el ciclo normal de reintentos. Antes de reanudar, verificá el canal, la cola y el próximo horario.
+
 ## Comandos
 
 ```powershell

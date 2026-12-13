@@ -4,19 +4,56 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import sys
+import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from publishing.common import PublishRequest  # noqa: E402
-from publishing import youtube  # noqa: E402
+from publishing import settings, youtube  # noqa: E402
 import publish  # noqa: E402
 
 
+def check_grant_recovery() -> None:
+    with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
+        "YOUTUBE_CLIENT_ID": "test-channel", "YOUTUBE_CLIENT_SECRET": "test-secret",
+        "YOUTUBE_REFRESH_TOKEN": "expired-test-token",
+    }), patch.object(settings, "SECRETS_PATH", Path(tmp) / "test.json"), \
+            patch.object(youtube, "REJECTED_GRANT", Path(tmp) / "health/rejected"), \
+            patch.object(youtube, "json_request") as request:
+        request.side_effect = [RuntimeError('HTTP 400: {"error":"invalid_grant"}'),
+                               ({"access_token": "test-access"}, {})]
+        for _ in range(2):
+            try:
+                youtube._access_token()
+            except RuntimeError as exc:
+                assert str(exc) == youtube.RECONNECT
+            else:
+                raise AssertionError("A rejected token must block the upload")
+        assert request.call_count == 1
+        assert "expired-test-token" not in youtube.REJECTED_GRANT.read_text()
+        settings.SECRETS_PATH.write_text(json.dumps({"YOUTUBE_REFRESH_TOKEN": "renewed-test-token"}))
+        settings.apply_runtime(settings.DEFAULT_CONFIG)
+        assert youtube._access_token() == "test-access"
+        assert request.call_args.kwargs["form"]["refresh_token"] == "renewed-test-token"
+        assert not youtube.REJECTED_GRANT.exists()
+        request.side_effect = [RuntimeError("HTTP 503"), ({"access_token": "retry"}, {})]
+        try:
+            youtube._access_token()
+        except RuntimeError as exc:
+            assert str(exc) == "HTTP 503"
+        else:
+            raise AssertionError("Transient failures must propagate")
+        assert youtube._access_token() == "retry"
+
+
 def main() -> None:
+    check_grant_recovery()
     fixture = ROOT / "out" / "test-youtube-publishing"
     shutil.rmtree(fixture, ignore_errors=True)
     try:

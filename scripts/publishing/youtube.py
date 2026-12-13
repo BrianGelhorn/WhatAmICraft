@@ -1,22 +1,37 @@
+import hashlib
 import json
 import os
+from pathlib import Path
 
 from .common import PublishRequest, json_request, request, secret
 
 MAX_THUMBNAIL_BYTES = 2 * 1024 * 1024
 
 
+REJECTED_GRANT = Path(__file__).resolve().parents[2] / "out/health/youtube-invalid-grant"
+RECONNECT = "invalid_grant: renová el acceso a YouTube en el dashboard antes de reintentar"
+
+
 def _access_token() -> str:
-    token, _ = json_request(
-        "https://oauth2.googleapis.com/token",
-        method="POST",
-        form={
-            "client_id": secret("YOUTUBE_CLIENT_ID"),
-            "client_secret": secret("YOUTUBE_CLIENT_SECRET"),
-            "refresh_token": secret("YOUTUBE_REFRESH_TOKEN"),
-            "grant_type": "refresh_token",
-        },
-    )
+    form = {
+        "client_id": secret("YOUTUBE_CLIENT_ID"),
+        "client_secret": secret("YOUTUBE_CLIENT_SECRET"),
+        "refresh_token": secret("YOUTUBE_REFRESH_TOKEN"),
+        "grant_type": "refresh_token",
+    }
+    # Persist only a digest. Never resubmit a rejected grant on a scheduler tick.
+    digest = hashlib.sha256(json.dumps(form, sort_keys=True).encode()).hexdigest()
+    if REJECTED_GRANT.is_file() and REJECTED_GRANT.read_text() == digest:
+        raise RuntimeError(RECONNECT)
+    try:
+        token, _ = json_request("https://oauth2.googleapis.com/token", method="POST", form=form)
+    except RuntimeError as error:
+        if "invalid_grant" not in str(error):
+            raise
+        REJECTED_GRANT.parent.mkdir(parents=True, exist_ok=True)
+        REJECTED_GRANT.write_text(digest)
+        raise RuntimeError(RECONNECT) from None
+    REJECTED_GRANT.unlink(missing_ok=True)
     return token["access_token"]
 
 

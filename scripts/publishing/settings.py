@@ -265,9 +265,18 @@ def save_secrets(values: dict) -> None:
         pass
 
 
+def _prefer_saved(key: str, saved: dict) -> bool:
+    # A long-lived worker passes its old environment to every publish subprocess.
+    # OAuth renewal in the dashboard updates the shared file, not those processes.
+    return bool(saved.get(key)) and key in REQUIREMENTS["youtube"]
+
+
 def stored_secrets() -> dict:
     saved = _read(SECRETS_PATH, {})
-    return {key: os.getenv(key) or saved.get(key) for key in SECRET_KEYS}
+    return {
+        key: saved[key] if _prefer_saved(key, saved) else os.getenv(key) or saved.get(key)
+        for key in SECRET_KEYS
+    }
 
 
 def delete_secrets(keys: set[str]) -> None:
@@ -289,8 +298,9 @@ def tiktok_account() -> dict:
 
 def apply_runtime(config: dict | None = None) -> None:
     config = config or load_config()
-    for key, value in _read(SECRETS_PATH, {}).items():
-        if key in SECRET_KEYS and value and not os.getenv(key):
+    saved = _read(SECRETS_PATH, {})
+    for key, value in saved.items():
+        if key in SECRET_KEYS and value and (_prefer_saved(key, saved) or not os.getenv(key)):
             os.environ[key] = str(value)
     youtube = config["platforms"]["youtube"]
     tiktok = config["platforms"]["tiktok"]
