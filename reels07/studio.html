@@ -40,6 +40,7 @@ a{color:var(--lime)}#msg{position:fixed;bottom:20px;left:50%;transform:translate
 .bar i{background:#98c876;min-height:2px;max-width:46px;border-radius:4px 4px 0 0;flex:1}.net{padding:18px 16px}.net h2{font-size:16px}
 @media(max-width:900px){.grid{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}header{gap:14px}nav{order:3;width:100%}.filters .right{margin:0}header .right{font-size:11px}.card{padding:15px}}
 @media(max-width:520px){header,main{padding:14px}.grid{gap:8px}.metric b{font-size:27px}.metric{padding:12px}.metric small{font-size:11px}nav button,.tabs button{font-size:13px;padding:7px 9px}.row{gap:8px}.right{margin-left:0}.fields{grid-template-columns:1fr}header strong{font-size:18px}.top{margin:8px 0 16px}.net{grid-column:span 2}}
+#narration{overflow-wrap:anywhere}#narration>button{justify-self:start}#narration input,#narration select{width:100%}#narration details{margin:0}#narration label,#narration .fields{min-width:0}#voiceMsg:empty{display:none}
 </style>
 <header><div class="logo"><svg width="34" height="38" viewBox="0 0 34 38" aria-hidden="true"><path fill="#d2fb95" d="M1 10 17 1 33 10 17 19Z"/><path fill="#8ec657" d="M1 10 17 19V37L1 28Z"/><path fill="#507d3a" d="m17 19 16-9v18l-16 9Z"/><path fill="#18221d" d="m8 8 8-4 8 4-4 2-4-2-4 2zm6 5 4-2 4 2-4 2z"/></svg><strong>WhatAmI<span>Craft</span></strong></div>
 <nav id="nav"></nav><div id="health" class="right"></div></header>
@@ -56,14 +57,15 @@ const dt=t=>t?new Date(t*1000).toLocaleString('es-AR',{timeZone:'America/Argenti
 const local=t=>t?new Date(t*1000-10800000).toISOString().slice(0,16):'';
 const net=n=>'<span><i class="dot" style="--c:'+colors[n]+'"></i>'+nets[n]+'</span>', item=(p,k)=>p.key+'|'+p.net;
 const routes=['/metricas','/publicaciones','/cuentas'];
-const currentSection=()=>preview?0:Math.max(0,routes.indexOf(location.pathname));
+const offline=location.protocol==='file:';
+const currentSection=()=>offline?0:location.pathname==='/cuentas/elevenlabs'?2:Math.max(0,routes.indexOf(location.pathname));
 const endpoint=op=>'/api'+routes[['sync','latest'].includes(op)?0:['probe','connect','recent'].includes(op)?2:1];
 let tab=currentSection(),filter='all',horizon=0,data,urls={},messageTimer,videoURL,request=0;
 const token=location.hash.slice(1)||(!preview&&sessionStorage.getItem('wac'));
 if(!preview){if(location.hash)sessionStorage.setItem('wac',token);history.replaceState(null,'',routes[tab])}
 function toast(t){$('msg').textContent=t;clearTimeout(messageTimer);messageTimer=setTimeout(()=>$('msg').textContent='',5500)}
 async function api(path,d){
- if(preview)throw Error('Abrí el panel de la Noblex para operar.');
+ if(preview)throw Error('Esta captura es de solo lectura.');
  let r=await fetch(path,{headers:{'X-Studio':token||'','Content-Type':'application/json'},...(d?{method:'POST',body:JSON.stringify(d)}:{})});
  if(r.status===403)throw Error('Acceso vencido. Volvé a abrir el panel desde el escritorio.');
  let result=await r.json();if(!r.ok)throw Error(result.error||'Error de conexión');return result
@@ -72,10 +74,10 @@ async function media(kind,key){if(preview)return preview.images[key];let r=await
 async function reload(next=tab,navigate=false){
  const seq=++request, fresh=preview||await api('/api'+routes[next]);
  if(seq!==request)return;
- if(navigate&&!preview&&location.pathname!==routes[next])history.pushState(null,'',routes[next]);
+ if(navigate&&!offline&&location.pathname!==routes[next])history.pushState(null,'',routes[next]);
  tab=next;data=fresh;render()
 }
-if(!preview)window.onpopstate=()=>{$('modal').close();reload(currentSection()).catch(fail)};
+if(!offline)window.onpopstate=()=>{$('modal').close();reload(currentSection()).catch(fail)};
 function fail(err){if($('modal').open)$('form-error').textContent=err.message;else toast(err.message)}
 function btn(text,act,id='',primary=false){return '<button type="button" data-act="'+act+'" data-id="'+e(id)+'" class="'+(primary?'primary':'')+'">'+e(text)+'</button>'}
 function option(k,v,selected){return '<option value="'+e(k)+'" '+(selected===k?'selected':'')+'>'+e(v)+'</option>'}
@@ -128,14 +130,40 @@ function plan(){
  const ps=data.posts.filter(p=>p.key===k);return ['<div class="row">'+cover(k)+'<div>'+e(name(k))+'<small>'+e(formatTag(k))+'</small></div></div>',e(data.cards[k]?.clue),ps.map(p=>net(p.net)).join(' · ')||'—',preview?'':btn('Ver','watch',k)+' '+btn('Programar','schedule',k)+' '+btn('Vincular','link',k)+(ps.length&&ps.every(p=>p.phase==='live')?' '+btn('Archivar','retire',k):'')]
  }),'Sin candidatos disponibles.')+'</section>'
 }
-function connections(){return (preview?'':'<div class="card list"><h2>ElevenLabs · Narración</h2><a href="/cuentas/elevenlabs">Configurar clave, modelo y voz →</a></div>')+'<div class="grid">'+Object.keys(nets).map(k=>{
- let a=data.accounts[k]||{};return '<div class="card net list"><h2>'+net(k)+'</h2><div>'+badge(a.name||'Sin verificar',a.uid?'good':'')+'</div><small>'+e(a.error||(a.missing?.length?'Falta configurar '+a.missing.join(', '):a.checked?dt(a.checked):'Requiere verificación'))+'</small>'+(a.uid&&a.publishing?'<small class="error">Publicación · '+e(a.publishing)+'</small>':'')+(preview?'':btn('Configurar','config',k)+btn('Verificar cuenta','probe',k)+(a.uid?btn('Ver publicaciones','recent',k):''))+'</div>'}).join('')+'</div><div class="notice gap">Las claves se guardan en la Noblex, fuera del repositorio. El estudio valida la identidad, el ID y los permisos de lectura, publicación y métricas antes de guardar o marcar una cuenta como verificada.</div>'}
+function narrationPanel(){
+ if(location.protocol==='file:')return '<section class="card list" style="margin-bottom:18px"><h2>ElevenLabs · Narración</h2><a href="http://127.0.0.1:8767/cuentas">Abrir Cuentas en el Estudio local para guardar la clave</a></section>';
+ return `<section class="card list" id="narration" style="margin-bottom:18px">
+ <div class="row"><div><div class="kicker">Producción / Voz en inglés</div><h2>ElevenLabs</h2></div>
+ <div class="right pill" id="status">Consultando configuración…</div></div>
+<details class="connection-help" id="guide"><summary>Cómo crear la clave</summary><ol><li>Abrí <a href="https://elevenlabs.io/app/developers/api-keys" rel="noopener noreferrer" target="_blank">ElevenLabs → Developers → API Keys ↗</a> y elegí <b>Create Key</b>. Usá un nombre como WhatAmICraft.</li><li>Activá <b>Restrict Key</b>. Para verificar y elegir voz, habilitá <b>Voices → Read</b>. Para generar más adelante, <b>Text to Speech → Access</b>. Dejá el resto desactivado.</li><li>Definí un límite de créditos. Copiá la clave y pegala abajo, no en el chat.</li></ol></details>
+<label for="key">API key</label><input id="key" type="password" autocomplete="new-password" spellcheck="false" maxlength="512" placeholder="sk_…" disabled>
+<small>La clave se guarda en un archivo local privado, no cifrado. No se muestra al volver a abrir esta página.</small>
+<button type="button" id="check" disabled>Verificar y cargar voces</button><div role="status" aria-live="polite" id="voiceMsg"></div>
+<div class="fields"><label>Modelo<select id="model"><option value="eleven_v3">Eleven v3 · Expresivo</option><option value="eleven_multilingual_v2">Multilingual v2 · Estable</option></select></label><label>Voz<select id="voice" disabled><option value="">Verificá la clave primero</option></select></label></div>
+<button class="primary" type="button" id="save" disabled>Guardar configuración</button><small>Solo consulta el catálogo de voces. No genera audio, no consume créditos de síntesis y no activa publicaciones. La síntesis se autoriza por separado.</small>
+ </section>`;
+}
+function mountNarration(root){
+const $=id=>root.querySelector('#'+id), key=$('key'),voice=$('voice'),model=$('model'),save=$('save'),check=$('check');
+let configured=false,verified=false;
+function note(text,bad=false){$('voiceMsg').textContent=text;$('voiceMsg').className=bad?'error':'accent'}
+function statusOf(s){configured=s.configured;$('status').textContent=configured?'Guardada · '+s.name+' · '+s.model:'Sin configurar';key.placeholder=configured?'Vacío para conservar la clave':'sk_…';$('guide').open=!configured;model.value=s.model}
+function busy(v){key.disabled=check.disabled=model.disabled=v;voice.disabled=v||!verified;save.disabled=v||!verified||!voice.value}
+async function api(body){const res=await fetch('/api/elevenlabs',{method:body?'POST':'GET',headers:{'Content-Type':'application/json','X-Studio':token||'','X-Voice-Panel':'1'},body:body?JSON.stringify(body):undefined});const data=await res.json();if(!res.ok)throw Error(data.error||'Acceso no disponible. Volvé a abrir Cuentas.');return data}
+key.oninput=()=>{verified=false;voice.replaceChildren(new Option('Verificá la clave primero',''));busy(false);note('')};voice.onchange=()=>busy(false);
+check.onclick=async()=>{verified=false;busy(true);note('Consultando voces…');try{const s=await api({op:'check',key:key.value});voice.replaceChildren(new Option('Elegí una voz',''));for(const [id,name] of Object.entries(s.voices))voice.add(new Option(name+' · '+id.slice(-5),id));voice.value=s.voice||'';verified=true;note('Catálogo accesible. Elegí una voz y guardá. No se probó la síntesis.')}catch(e){note(e.message,true)}finally{busy(false)}};
+save.onclick=async()=>{const replace=configured&&!!key.value.trim();if(replace&&!confirm('¿Reemplazar la clave guardada en esta PC?'))return;busy(true);try{const s=await api({op:'save',key:key.value,voice:voice.value,model:model.value,replace});key.value='';statusOf(s);note('Guardado en esta PC. No se generó audio.')}catch(e){note(e.message,true)}finally{busy(false)}};
+api().then(s=>{statusOf(s);busy(false)}).catch(e=>note(e.message,true));
+}
+function connections(){return narrationPanel()+'<div class="grid">'+Object.keys(nets).map(k=>{
+ let a=data.accounts[k]||{};return '<div class="card net list"><h2>'+net(k)+'</h2><div>'+badge(a.name||'Sin verificar',a.uid?'good':'')+'</div><small>'+e(a.error||(a.missing?.length?'Falta configurar '+a.missing.join(', '):a.checked?dt(a.checked):'Requiere verificación'))+'</small>'+(a.uid&&a.publishing?'<small class="error">Publicación · '+e(a.publishing)+'</small>':'')+(preview?'':btn('Configurar','config',k)+btn('Verificar cuenta','probe',k)+(a.uid?btn('Ver publicaciones','recent',k):''))+'</div>'}).join('')+'</div><div class="notice gap">'+(preview?'Las redes sociales se muestran como referencia histórica. Publicación manual desde esta PC.':'Las claves sociales se guardan fuera del repositorio. El estudio verifica identidad y permisos.')+'</div>'}
 function render(){
- $('health').innerHTML=preview?badge('Vista local · sin conexión'):badge(data.paused?'Envíos en pausa':Date.now()/1000-data.heartbeat<240?'Noblex activa':'Revisar servicio',!data.paused&&Date.now()/1000-data.heartbeat<240?'good':'warn')
+ $('health').innerHTML=preview?badge(offline?'Vista sin conexión':'Escritorio · Publicación manual','good'):badge(data.paused?'Envíos en pausa':Date.now()/1000-data.heartbeat<240?'Noblex activa':'Revisar servicio',!data.paused&&Date.now()/1000-data.heartbeat<240?'good':'warn')
  $('nav').innerHTML=['Métricas','Publicaciones','Cuentas'].map((t,i)=>'<button data-act="tab" data-id="'+i+'" class="'+(i===tab?'active':'')+'">'+t+'</button>').join('');
  $('app').innerHTML='<div class="top row"><div><div class="kicker">WhatAmICraft / Estudio</div><h1>'+['Rendimiento','Programación','Conexiones'][tab]+'</h1></div><div class="right">'+(!preview&&tab===0?btn('Registrar publicación','link'):'')+'</div></div>'+
- (preview?'<div class="notice" style="margin-bottom:18px">Vista de prueba con la captura del 12 de diciembre y los archivos locales. La cantidad disponible en la Noblex puede variar.</div>':'')+
+ (preview&&tab!==2?'<div class="notice" style="margin-bottom:18px">Captura histórica del Estudio. Estos datos no están sincronizados.</div>':'')+
  (data.err?'<p class="error">'+e(data.err)+'</p>':'')+[dashboard,plan,connections][tab]();
+ if(tab===2&&$('narration'))mountNarration($('narration'));
  document.querySelectorAll('[data-cover]').forEach(async img=>{let k=img.dataset.cover,cache=k+'/'+(data.cards[k]?.version||'base');try{let src=urls[cache]||=await media('cover',preview?k:cache);if(src)img.src=src;else img.remove()}catch{img.remove()}})
 }
 function show(t,html){$('mt').textContent=t;$('form-error').textContent='';$('body').innerHTML=html;$('modal').showModal()}
@@ -393,5 +421,5 @@ async function watch(key,version){
   (buttons&&locked?'<small>Hay envíos registrados. Solo podés comparar las versiones.</small>':'');
 }
 reload().catch(err=>$('app').textContent=err.message);
-if(!preview)setInterval(()=>{if(!$('modal').open)reload().catch(fail)},45000);
+if(!preview)setInterval(()=>{if(tab!==2&&!$('modal').open)reload().catch(fail)},45000);
 </script></html>

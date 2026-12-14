@@ -4,7 +4,7 @@ El flujo actual no usa servidor ni la Noblex. No ejecutar los comandos de instal
 
 ## ElevenLabs · configuración local sin publicación
 
-Desde `reels07`, ejecutá `python3 social.py voice-only` y abrí `http://127.0.0.1:8767/cuentas/elevenlabs` en esta PC. No inicia workers, colas, temporizadores, túneles ni redes sociales. Usa el mismo puerto que el estudio completo: no arrancar ambos. El modo local está pensado para una PC personal, no requiere iniciar sesión y no debe exponerse por proxy o túnel. En el estudio completo, entrá por Cuentas → ElevenLabs con tu sesión.
+Desde `reels07`, ejecutá `python3 social.py desktop` y abrí `http://127.0.0.1:8767/cuentas` en esta PC. El formulario está integrado en Cuentas. Para consultar también una captura histórica local, pasá la ruta de `WhatAmICraft-Estudio.html` como último argumento (solo exportaciones propias, sin secretos). No inicia workers, colas, temporizadores, túneles ni redes sociales. Usa el mismo puerto que el estudio completo: no arrancar ambos. El modo local está pensado para una PC personal, no requiere iniciar sesión y no debe exponerse por proxy o túnel. En el estudio completo, entrá por Cuentas → ElevenLabs con tu sesión.
 
 La consulta manual usa `GET /v2/voices` con Voices: Read. Guarda modelo, voz y clave en `$WAC_DATA/narration/elevenlabs.json` (por defecto `~/.local/share/whatamicraft07/narration/`, carpeta 0700, archivo 0600 sin cifrar). Al cambiar valores se conserva una copia privada `previous-*`. Las claves rotadas deben revocarse en el proveedor. No subir estos archivos ni compartirlos. La verificación no comprueba permisos de síntesis ni usa TTS. El motor local sigue sin generar cargos.
 

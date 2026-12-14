@@ -62,7 +62,14 @@ class VoiceSettingsTests(unittest.TestCase):
                 self.assertNotIn(self.key.encode(),raw)
                 return response.status
             try:
-                self.assertEqual(req('/cuentas'),200)
+                for route in ('/', '/cuentas', '/metricas', '/publicaciones'):
+                    self.assertEqual(req(route),200)
+                self.assertEqual(req('/cuentas/elevenlabs'),302)
+                html = social.desktop_page().decode()
+                self.assertIn('WhatAmICraft · Estudio', html)
+                self.assertIn('id="narration"', html)
+                self.assertIn('type="password"', html)
+                self.assertNotIn('href="/cuentas/elevenlabs"', html)
                 self.assertEqual(req('/api/publicaciones'),404)
                 self.assertEqual(req('/action',self.payload),403)
                 self.assertEqual(req('/api/elevenlabs',self.payload,'https://invalid.example'),403)

@@ -503,7 +503,17 @@ def run_worker(studio):
         time.sleep(12)
 
 
-def handler(studio, secret):
+def desktop_page(snapshot=None):
+    # Only reuse the original preview data, never execute scripts from an export.
+    data = dict(accounts={},cards={},images={},posts=[],samples=[],inventory={'ready':[]})
+    if snapshot:
+        text = Path(snapshot).read_text().split('const preview=',1)[1]
+        data, _ = json.JSONDecoder().raw_decode(text)
+    encoded = json.dumps(data).replace('<', r'\u003c')
+    return (HERE/'studio.html').read_text().replace('/*PREVIEW*/null',encoded).encode()
+
+
+def handler(studio, secret, page=None):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*args):
             pass
@@ -548,8 +558,13 @@ def handler(studio, secret):
         def do_GET(self):
             if not self.allowed():
                 return self.reply({},code=403)
-            if self.path=='/cuentas/elevenlabs' or (studio is None and self.path in ('/', '/cuentas')):
-                return self.reply((HERE/'eleven.html').read_bytes(),'text/html; charset=utf-8')
+            if self.path=='/cuentas/elevenlabs':
+                self.send_response(302)
+                self.send_header('Location','/cuentas')
+                self.end_headers()
+                return
+            if studio is None and (self.path=='/' or self.path in ('/'+slug for slug in SECTIONS)):
+                return self.reply(page or desktop_page(),'text/html; charset=utf-8')
             if studio is None:
                 if self.path=='/api/elevenlabs':
                     return self.narration()
@@ -604,12 +619,12 @@ def handler(studio, secret):
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument('mode',choices=['voice-only','serve','token','import-config','seed'])
+    parser.add_argument('mode',choices=['desktop','voice-only','serve','token','import-config','seed'])
     parser.add_argument('folder',nargs='?')
     args=parser.parse_args()
     os.umask(0o077)
-    if args.mode=='voice-only':
-        with ThreadingHTTPServer(('127.0.0.1',PORT),handler(None,None)) as server:
+    if args.mode in ('desktop','voice-only'):
+        with ThreadingHTTPServer(('127.0.0.1',PORT),handler(None,None,desktop_page(args.folder))) as server:
             server.serve_forever()
         return
     data=control.DATA
