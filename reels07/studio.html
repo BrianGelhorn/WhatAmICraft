@@ -128,7 +128,7 @@ function plan(){
  const ps=data.posts.filter(p=>p.key===k);return ['<div class="row">'+cover(k)+'<div>'+e(name(k))+'<small>'+e(formatTag(k))+'</small></div></div>',e(data.cards[k]?.clue),ps.map(p=>net(p.net)).join(' · ')||'—',preview?'':btn('Ver','watch',k)+' '+btn('Programar','schedule',k)+' '+btn('Vincular','link',k)+(ps.length&&ps.every(p=>p.phase==='live')?' '+btn('Archivar','retire',k):'')]
  }),'Sin candidatos disponibles.')+'</section>'
 }
-function connections(){return '<div class="grid">'+Object.keys(nets).map(k=>{
+function connections(){return (preview?'':'<div class="card list"><h2>ElevenLabs · Narración</h2><a href="/cuentas/elevenlabs">Configurar clave, modelo y voz →</a></div>')+'<div class="grid">'+Object.keys(nets).map(k=>{
  let a=data.accounts[k]||{};return '<div class="card net list"><h2>'+net(k)+'</h2><div>'+badge(a.name||'Sin verificar',a.uid?'good':'')+'</div><small>'+e(a.error||(a.missing?.length?'Falta configurar '+a.missing.join(', '):a.checked?dt(a.checked):'Requiere verificación'))+'</small>'+(a.uid&&a.publishing?'<small class="error">Publicación · '+e(a.publishing)+'</small>':'')+(preview?'':btn('Configurar','config',k)+btn('Verificar cuenta','probe',k)+(a.uid?btn('Ver publicaciones','recent',k):''))+'</div>'}).join('')+'</div><div class="notice gap">Las claves se guardan en la Noblex, fuera del repositorio. El estudio valida la identidad, el ID y los permisos de lectura, publicación y métricas antes de guardar o marcar una cuenta como verificada.</div>'}
 function render(){
  $('health').innerHTML=preview?badge('Vista local · sin conexión'):badge(data.paused?'Envíos en pausa':Date.now()/1000-data.heartbeat<240?'Noblex activa':'Revisar servicio',!data.paused&&Date.now()/1000-data.heartbeat<240?'good':'warn')

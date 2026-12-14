@@ -2,6 +2,12 @@
 
 El flujo actual no usa servidor ni la Noblex. No ejecutar los comandos de instalación, sincronización o programación históricos de abajo. La salida es local: revisar y subir a mano una única edición, verificando antes el historial por red. El motor 08 sigue por defecto; `--classic` conserva 14 s. No se modifica el inventario.
 
+## ElevenLabs · configuración local sin publicación
+
+Desde `reels07`, ejecutá `python3 social.py voice-only` y abrí `http://127.0.0.1:8767/cuentas/elevenlabs` en esta PC. No inicia workers, colas, temporizadores, túneles ni redes sociales. Usa el mismo puerto que el estudio completo: no arrancar ambos. El modo local está pensado para una PC personal, no requiere iniciar sesión y no debe exponerse por proxy o túnel. En el estudio completo, entrá por Cuentas → ElevenLabs con tu sesión.
+
+La consulta manual usa `GET /v2/voices` con Voices: Read. Guarda modelo, voz y clave en `$WAC_DATA/narration/elevenlabs.json` (por defecto `~/.local/share/whatamicraft07/narration/`, carpeta 0700, archivo 0600 sin cifrar). Al cambiar valores se conserva una copia privada `previous-*`. Las claves rotadas deben revocarse en el proveedor. No subir estos archivos ni compartirlos. La verificación no comprueba permisos de síntesis ni usa TTS. El motor local sigue sin generar cargos.
+
 ## Motor 09 optativo
 
 Desde `reels07`, definir `WAC_VOICES` apuntando a un banco de laboratorio separado. Para prepararlo, usar el Python del entorno Kokoro con el modelo local (`PY_TTS` y `MODEL`); la generación de video usa el Python del sistema con Cairo. Usar un directorio de salida nuevo por toma.

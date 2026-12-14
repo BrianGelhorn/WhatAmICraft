@@ -1,0 +1,76 @@
+import json
+import tempfile
+import threading
+import unittest
+from http.client import HTTPConnection
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from unittest.mock import patch, Mock
+
+import eleven_config as el
+import social
+
+
+class VoiceSettingsTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.key = 'fictional-key-not-valid'
+        self.payload = dict(op='save', key=self.key, model='eleven_v3', voice='demo')
+
+    @patch('eleven_config.voices', return_value={'demo':'Example'})
+    def test_private_and_explicit_replacement(self, provider):
+        result = el.settings(self.root, self.payload)
+        self.assertTrue(result['configured'])
+        self.assertNotIn(self.key, json.dumps(el.settings(self.root)))
+        path = self.root/'narration/elevenlabs.json'
+        self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(path.parent.stat().st_mode & 0o777, 0o700)
+        with self.assertRaises(el.SettingsError):
+            el.settings(self.root, dict(self.payload, key='another-fictional-key'))
+        el.settings(self.root, dict(self.payload, key='',model='eleven_multilingual_v2'))
+        self.assertEqual(json.loads(path.read_text())['key'],self.key)
+        self.assertEqual(len(list(path.parent.glob('previous-*'))),1)
+        with self.assertRaises(el.SettingsError):
+            el.settings(self.root, dict(self.payload, voice='unknown'))
+
+    @patch('eleven_config.http.client.HTTPSConnection')
+    def test_read_only_and_no_redirect(self, factory):
+        conn=factory.return_value
+        conn.getresponse.return_value=Mock(status=200,read=lambda n:b'{"voices":[{"name":"Demo","voice_id":"demo"}]}')
+        self.assertEqual(el.voices(self.key),{'demo':'Demo'})
+        self.assertEqual(conn.request.call_args.args,('GET','/v2/voices?page_size=100'))
+        for code in (301,401,403,429,500):
+            conn.getresponse.return_value=Mock(status=code)
+            with self.assertRaises(el.SettingsError) as err:
+                el.voices(self.key)
+            self.assertNotIn(self.key, str(err.exception))
+
+    @patch('eleven_config.voices', return_value={'demo':'Example'})
+    def test_local_http(self, provider):
+        with ThreadingHTTPServer(('127.0.0.1',0),social.handler(None,None)) as server, \
+                patch.object(social,'PORT',server.server_port), patch.object(social.control,'DATA',self.root):
+            thread=threading.Thread(target=server.serve_forever,daemon=True)
+            thread.start()
+            def req(path, body=None, origin=None):
+                conn=HTTPConnection('127.0.0.1',server.server_port,timeout=3)
+                conn.request('GET' if body is None else 'POST',path,json.dumps(body) if body else None,
+                             headers={'Origin':origin or f'http://127.0.0.1:{server.server_port}',
+                                      'Content-Type':'application/json','X-Voice-Panel':'1'})
+                response=conn.getresponse();raw=response.read();conn.close()
+                self.assertNotIn(self.key.encode(),raw)
+                return response.status
+            try:
+                self.assertEqual(req('/cuentas'),200)
+                self.assertEqual(req('/api/publicaciones'),404)
+                self.assertEqual(req('/action',self.payload),403)
+                self.assertEqual(req('/api/elevenlabs',self.payload,'https://invalid.example'),403)
+                self.assertEqual(req('/api/elevenlabs',dict(self.payload,op='check')),200)
+                self.assertFalse((self.root/'narration').exists())
+                self.assertEqual(req('/api/elevenlabs',self.payload),200)
+                self.assertEqual(req('/api/elevenlabs'),200)
+                provider.side_effect=RuntimeError(self.key)
+                self.assertEqual(req('/api/elevenlabs',self.payload),502)
+            finally:
+                server.shutdown();thread.join()

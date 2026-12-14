@@ -525,15 +525,43 @@ def handler(studio, secret):
             return (self.headers.get('Host')==f'127.0.0.1:{PORT}' and
                     self.headers.get('Sec-Fetch-Site') in (None,'same-origin','none'))
 
+        def narration(self, post=False):
+            from eleven_config import settings, SettingsError
+            if self.headers.get('X-Voice-Panel') != '1':
+                return self.reply({},code=403)
+            try:
+                request = None
+                if post:
+                    n = int(self.headers.get('Content-Length','0'))
+                    if not 0 < n <= 4096:
+                        raise SettingsError('Tamaño inválido.')
+                    request = json.loads(self.rfile.read(n))
+                    if not isinstance(request,dict):
+                        raise SettingsError('Solicitud inválida.')
+                result = settings(studio.data if studio is not None else control.DATA, request)
+            except SettingsError as exc:
+                return self.reply({'error':str(exc)},code=400)
+            except Exception:
+                return self.reply({'error':'No se pudo completar la operación. Revisá la conexión y el almacenamiento local.'},code=502)
+            self.reply(result)
+
         def do_GET(self):
             if not self.allowed():
                 return self.reply({},code=403)
+            if self.path=='/cuentas/elevenlabs' or (studio is None and self.path in ('/', '/cuentas')):
+                return self.reply((HERE/'eleven.html').read_bytes(),'text/html; charset=utf-8')
+            if studio is None:
+                if self.path=='/api/elevenlabs':
+                    return self.narration()
+                return self.reply({},code=404)
             if self.path=='/hello':
                 return self.reply(hashlib.sha256(secret.encode()).hexdigest().encode(),'text/plain')
             if self.path=='/' or self.path in ('/'+slug for slug in SECTIONS):
                 return self.reply((HERE/'studio.html').read_bytes(),'text/html; charset=utf-8')
             if not hmac.compare_digest(self.headers.get('X-Studio',''),secret):
                 return self.reply({},code=403)
+            if self.path=='/api/elevenlabs':
+                return self.narration(self.command=='POST')
             section = self.path.removeprefix('/api/')
             if self.path.startswith('/api/') and section in SECTIONS:
                 return self.reply(studio.snapshot(section))
@@ -551,9 +579,12 @@ def handler(studio, secret):
 
         def do_POST(self):
             if (not self.allowed() or self.headers.get('Origin')!=f'http://127.0.0.1:{PORT}'
-                    or not hmac.compare_digest(self.headers.get('X-Studio',''),secret)
+                    or (studio is not None and not hmac.compare_digest(self.headers.get('X-Studio',''),secret))
+                    or (studio is None and self.path!='/api/elevenlabs')
                     or self.headers.get('Content-Type')!='application/json'):
                 return self.reply({},code=403)
+            if self.path=='/api/elevenlabs':
+                return self.narration(self.command=='POST')
             section = self.path.removeprefix('/api/')
             if self.path!='/action' and (not self.path.startswith('/api/') or section not in SECTIONS):
                 return self.reply({},code=404)
@@ -573,10 +604,14 @@ def handler(studio, secret):
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument('mode',choices=['serve','token','import-config','seed'])
+    parser.add_argument('mode',choices=['voice-only','serve','token','import-config','seed'])
     parser.add_argument('folder',nargs='?')
     args=parser.parse_args()
     os.umask(0o077)
+    if args.mode=='voice-only':
+        with ThreadingHTTPServer(('127.0.0.1',PORT),handler(None,None)) as server:
+            server.serve_forever()
+        return
     data=control.DATA
     data.mkdir(parents=True,exist_ok=True)
     token=data/'studio.key'
