@@ -8,7 +8,7 @@ import sys
 import tempfile
 import wave
 
-from short_script import BANK, WINDOWS, clip, script, spoken
+from script_writer import BANK, WINDOWS, clip, script, spoken
 
 
 def load_model(root, threads):

@@ -3,7 +3,7 @@ from functools import partial
 from math import sin,cos,pi,exp
 import cairo as ca
 from art import View, title, label, sparkle, glow, rect, WHITE, grad, landscape, poly
-from score import REVEAL, ease, sat
+from timeline import REVEAL, ease, sat
 from scene import transition
 from music import burst
 from actions import ACTIONS,stand

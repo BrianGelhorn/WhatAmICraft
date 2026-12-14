@@ -9,8 +9,9 @@ import wave
 import numpy as np
 
 from generate import load_cards
-from short_script import (CUTS, LENGTH, REVEAL, STARTS, WINDOWS, assets, clip,
-                          compile_short, script, spoken)
+from script_writer import (CUTS, LENGTH, REVEAL, STARTS, WINDOWS, assets, clip,
+                           script, spoken)
+from formats09 import compile_short
 from short_audio import SR, cues, speech
 from short_scene import split_caption
 from pipeline import stream
@@ -101,6 +102,15 @@ class ShortTests(unittest.TestCase):
             stream(frame,144,LENGTH,1,workers,dest)
             tracks.append(dest.getvalue())
         self.assertEqual(*tracks)
+
+    def test_snappy_style_preserves_funnel_order(self):
+        card = self.cards['magma_block']
+        rows, lines = script(card, style='snappy')
+        self.assertEqual([r['fact'] for r in rows], [r['fact'] for r in card['clues']])
+        self.assertEqual(len(lines), 4)
+        self.assertIn('magma block', lines[-1].lower())
+        for line in lines[:3]:
+            self.assertNotIn('magma block', line.lower())
 
 
 if __name__=='__main__':

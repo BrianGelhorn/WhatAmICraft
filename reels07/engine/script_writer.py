@@ -1,19 +1,16 @@
-"""Nine-second edition. Keep the verified card intact, including each clue's evidence."""
+"""Spoken script builder, pronunciation normalizer and local voice bank resolver.
+Pure text/script logic — never imports scene drawing or audio synthesis (zero cycles)."""
 from hashlib import sha256
-from pathlib import Path
 import os
+from pathlib import Path
 
-LENGTH = 9
-CUTS = (0., 2., 4., 6.4)
-REVEAL = 6.8
-REPRISE = ('timbre','boat','bounce','wall','bubbles','fire','buoy','pyramid')
-STARTS = (.045, 2.065, 4.075, REVEAL + .09)
-WINDOWS = (1.84, 1.84, 2.09, 1.78)
+from block_catalog import snappy_copy
+from timeline import CUTS, REPRISE, SHORT_LENGTH as LENGTH, SHORT_REVEAL as REVEAL, STARTS, WINDOWS
+
 VOICE = 'kokoro-v1-heart'
-BANK = Path(os.environ.get('WAC_VOICES', Path.home()/'.local/share/whatamicraft07/voices'))
+BANK = Path(os.environ.get('WAC_VOICES', Path.home() / '.local/share/whatamicraft07/voices'))
 
-# Put the effect people can immediately see or hear first. Each custom opener
-# is attached to a specific action, so alternate takes never inherit the wrong line.
+# Legacy 9 s openers: move the immediate sensory hook first for v08/v09.
 OPENERS = {
     'emerald_block': ('timbre', 'Which block makes this sound?'),
     'gold_block': ('timbre', 'Which block sounds like a bell?'),
@@ -65,20 +62,37 @@ SHORT = {
     'I come in 16 colors.': 'I come in sixteen colors.',
     'Fire can burn on me forever.': 'Fire never goes out.',
     'Take my floor away. I fall.': 'No floor? I fall!',
-    'I push but don\'t pull back.': 'I push, but never pull.',
+    "I push but don't pull back.": 'I push, but never pull.',
     'I can push up to 12 blocks.': 'It pushes twelve blocks.',
     'More sun, more power.': 'Sunlight gives me power.',
     'Eight of me make a furnace.': 'Eight make a furnace.',
 }
 
-def script(card):
+
+def reveal_line(card):
+    answer = ' '.join(card['answer']).lower()
+    article = 'an ' if answer[0] in 'aeiou' else 'a '
+    intro = 'It’s ' + article if answer.endswith((' block', 'piston', 'detector')) else 'It’s '
+    return (intro if len(answer) < 16 and answer != 'stone bricks' else '') + answer + '!'
+
+
+def script(card, *, style='short'):
+    """Build ordered clue rows and spoken lines.
+    - style='short': legacy 9 s v08/v09 lines (keeps existing tests & voice bank compatible).
+    - style='snappy': preserves the real 3->2->1 funnel order and uses Snappy copy from block_rules.json.
+    """
     rows = list(card['clues'])
+    if style == 'snappy':
+        lines = [snappy_copy(r) for r in rows]
+        lines.append(reveal_line(card))
+        return rows, lines
+
     opener = OPENERS.get(card['id'])
     if card.get('family') == 'fabric':
         opener = ('timbre', 'What makes this guitar sound?')
     if card.get('family') == 'ore':
-        host = next(r['target'] for r in rows if r['action']=='strata')
-        opener = ('strata', 'Which ore hides in '+host+'?')
+        host = next(r['target'] for r in rows if r['action'] == 'strata')
+        opener = ('strata', 'Which ore hides in ' + host + '?')
     hook = ''
     if opener:
         for index, row in enumerate(rows):
@@ -89,15 +103,12 @@ def script(card):
     lines = [SHORT.get(r['caption'], r['caption']) for r in rows]
     if hook:
         lines[0] = hook
-    answer = ' '.join(card['answer']).lower()
-    article = 'an ' if answer[0] in 'aeiou' else 'a '
-    intro = 'It’s '+article if answer.endswith((' block','piston','detector')) else 'It’s '
-    lines.append((intro if len(answer) < 16 and answer!='stone bricks' else '') + answer + '!')
+    lines.append(reveal_line(card))
     return rows, lines
 
 
 def spoken(line):
-    # Keep the on-screen spelling. The local phonemizer needs word boundaries.
+    # Keep the on-screen spelling. Local phonemizers need word boundaries.
     for a, b in [('’', "'"), ('deepslate', 'deep slate'), ('netherite', 'nether ite'),
                  ('redstone', 'red stone'), ('netherrack', 'nether rack'), ('8-bit', 'eight bit')]:
         line = line.replace(a, b)
@@ -105,8 +116,8 @@ def spoken(line):
 
 
 def clip(line, folder=BANK):
-    cache_key = sha256((VOICE+'|'+spoken(line)).encode()).hexdigest()[:32]
-    return folder / (cache_key+'.wav')
+    cache_key = sha256((VOICE + '|' + spoken(line)).encode()).hexdigest()[:32]
+    return folder / (cache_key + '.wav')
 
 
 def assets(card, voice, folder=BANK):
@@ -116,18 +127,5 @@ def assets(card, voice, folder=BANK):
     if all(path.is_file() for path in paths):
         return paths
     if voice == 'kokoro':
-        raise ValueError('Falta la narración de '+card['id']+'. Prepará las voces con voice_bank.py.')
+        raise ValueError('Falta la narración de ' + card['id'] + '. Prepará las voces con voice_bank.py.')
     return ()
-
-
-def compile_short(card, voice):
-    from functools import partial
-    from difficulty import check
-    from short_scene import frame
-    from short_audio import soundtrack
-    rows, lines = script(check(card))
-    clips = assets(card, voice)
-    meta = dict(edition=8, seconds=LENGTH, reveal=REVEAL, voice=VOICE if clips else 'off',
-                lines=lines, shots=[row['fact'] for row in rows])
-    return (partial(frame,card=card,rows=rows,lines=lines),
-            partial(soundtrack,card=card,rows=rows,voices=clips)), meta

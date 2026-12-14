@@ -166,7 +166,7 @@ class Studio:
         return dict(row) if row else {}
 
     def card_summary(self, key):
-        from short_script import LENGTH
+        from timeline import SHORT_LENGTH as LENGTH
         card = self.q.cards[key]
         current = self.flag('edition:'+key,'base')
         versions = {}
@@ -177,11 +177,15 @@ class Studio:
                 continue
             if not isinstance(meta,dict):
                 continue
-            short = meta.get('edition') == 8
-            versions[version] = dict(seconds=LENGTH if short else 14,
-                                     voice=short and meta.get('voice') not in ('off',None))
-            if version==current and short and meta.get('lines'):
-                versions[version]['clue'] = meta['lines'][0]
+            ed = meta.get('edition')
+            short = ed == 8
+            snappy = ed == 10
+            versions[version] = dict(
+                seconds=meta.get('seconds', LENGTH if short else 14) if snappy else (LENGTH if short else 14),
+                voice=(short or snappy) and meta.get('voice') not in ('off', None),
+            )
+            if version == current and (short or snappy) and meta.get('lines'):
+                versions[version]['clue'] = meta['lines'][1 if snappy and len(meta['lines']) > 1 else 0]
         result = dict(name=title_for(key), clue=card['clues'][0]['caption'],
                       version=current, versions=versions)
         result.update(versions.get(current,{}))
@@ -555,9 +559,71 @@ def handler(studio, secret, page=None):
                 return self.reply({'error':'No se pudo completar la operación. Revisá la conexión y el almacenamiento local.'},code=502)
             self.reply(result)
 
+        def reply_media(self, path, mime):
+            raw = path.read_bytes()
+            total = len(raw)
+            rng = self.headers.get('Range', '')
+            m = re.fullmatch(r'bytes=(\d*)-(\d*)', rng.strip()) if rng else None
+            if m and (m[1] or m[2]):
+                start = int(m[1]) if m[1] else max(0, total - int(m[2]))
+                end = int(m[2]) if m[2] else total - 1
+                if start >= total or end < start:
+                    self.send_response(416)
+                    self.send_header('Content-Range', f'bytes */{total}')
+                    self.end_headers()
+                    return
+                end = min(end, total - 1)
+                chunk = raw[start:end + 1]
+                self.send_response(206)
+                self.send_header('Content-Range', f'bytes {start}-{end}/{total}')
+            else:
+                chunk = raw
+                self.send_response(200)
+            self.send_header('Content-Type', mime)
+            self.send_header('Accept-Ranges', 'bytes')
+            self.send_header('Content-Length', str(len(chunk)))
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('X-Content-Type-Options', 'nosniff')
+            self.send_header('Referrer-Policy', 'no-referrer')
+            self.end_headers()
+            self.wfile.write(chunk)
+
+        def architecture(self, probe=False, simulate_block=None, render_block=None):
+            try:
+                if render_block is not None:
+                    from architecture_probe import render_media as run_media
+                    result, status = run_media(render_block)
+                elif simulate_block is not None:
+                    from architecture_probe import simulate as run_sim
+                    result, status = run_sim(simulate_block)
+                elif probe:
+                    from architecture_probe import probe as run_probe
+                    result, status = run_probe()
+                else:
+                    from architecture import scan
+                    result, status = scan(with_history=True), 200
+            except Exception:
+                result, status = {'error':'No se pudo auditar el motor. Revisá el código y la referencia.'}, 500
+            self.reply(result, code=status)
+
         def do_GET(self):
             if not self.allowed():
                 return self.reply({},code=403)
+            if studio is None:
+                clean_path = self.path.split('?', 1)[0]
+                if clean_path == '/arquitectura':
+                    return self.reply(page or desktop_page(),'text/html; charset=utf-8')
+                if clean_path == '/architecture.js':
+                    return self.reply((HERE/'architecture.js').read_bytes(),'text/javascript; charset=utf-8')
+                if clean_path == '/api/arquitectura':
+                    return self.architecture()
+                mm = re.fullmatch(r'/api/arquitectura/media/([a-z0-9_]{1,48})/([a-z0-9_]+\.(?:mp4|wav))', clean_path)
+                if mm:
+                    from architecture_probe import media_file
+                    fpath, mime = media_file(mm[1], mm[2])
+                    if not fpath:
+                        return self.reply({}, code=404)
+                    return self.reply_media(fpath, mime)
             if self.path=='/cuentas/elevenlabs':
                 self.send_response(302)
                 self.send_header('Location','/cuentas')
@@ -595,9 +661,30 @@ def handler(studio, secret, page=None):
         def do_POST(self):
             if (not self.allowed() or self.headers.get('Origin')!=f'http://127.0.0.1:{PORT}'
                     or (studio is not None and not hmac.compare_digest(self.headers.get('X-Studio',''),secret))
-                    or (studio is None and self.path!='/api/elevenlabs')
+                    or (studio is None and self.path not in ('/api/elevenlabs','/api/arquitectura/probar','/api/arquitectura/simular','/api/arquitectura/videos'))
                     or self.headers.get('Content-Type')!='application/json'):
                 return self.reply({},code=403)
+            if studio is None and self.path == '/api/arquitectura/probar':
+                if (self.headers.get('X-Architecture') != '1' or self.headers.get('Content-Length') != '2'
+                        or self.headers.get('Transfer-Encoding') or self.rfile.read(2) != b'{}'):
+                    return self.reply({},code=400)
+                return self.architecture(probe=True)
+            if studio is None and self.path in ('/api/arquitectura/simular', '/api/arquitectura/videos'):
+                try:
+                    n = int(self.headers.get('Content-Length', '0'))
+                    if self.headers.get('X-Architecture') != '1' or self.headers.get('Transfer-Encoding') or not 2 <= n <= 128:
+                        raise ValueError()
+                    payload = json.loads(self.rfile.read(n))
+                    if not isinstance(payload, dict) or not set(payload).issubset({'block'}):
+                        raise ValueError()
+                    block = payload.get('block', 'magma_block')
+                    if not isinstance(block, str) or not re.fullmatch(r'[a-z0-9_]{1,48}', block):
+                        raise ValueError()
+                except (ValueError, UnicodeDecodeError):
+                    return self.reply({}, code=400)
+                if self.path == '/api/arquitectura/videos':
+                    return self.architecture(render_block=block)
+                return self.architecture(simulate_block=block)
             if self.path=='/api/elevenlabs':
                 return self.narration(self.command=='POST')
             section = self.path.removeprefix('/api/')

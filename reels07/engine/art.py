@@ -3,7 +3,7 @@ import cairo as ca
 from math import sin, cos, pi
 from random import Random
 from functools import lru_cache
-from score import sat
+from timeline import sat
 INK = '100e2b'
 WHITE = 'fffdec'
 # 5 x 7 display alphabet, with cut corners

@@ -20,6 +20,24 @@ class VoiceSettingsTests(unittest.TestCase):
         self.payload = dict(op='save', key=self.key, model='eleven_v3', voice='demo')
 
     @patch('eleven_config.voices', return_value={'demo':'Example'})
+    def test_only_key_checks_catalog(self, provider):
+        req = dict(op='save_key',key=self.key)
+        self.assertEqual(el.settings(self.root,req),{'configured':True,'voices':1})
+        path = self.root/'narration/elevenlabs.json'
+        self.assertEqual(json.loads(path.read_text()),{'key':self.key})
+        self.assertNotIn(self.key,json.dumps(el.settings(self.root)))
+        for bad in ('', 'another-fictional-key'):
+            with self.assertRaises(el.SettingsError):
+                el.settings(self.root,dict(req,key=bad))
+        provider.assert_called_with(self.key)
+
+    @patch('eleven_config.voices', side_effect=el.SettingsError('Clave inválida'))
+    def test_rejected_key_is_not_saved(self, provider):
+        with self.assertRaises(el.SettingsError):
+            el.settings(self.root,dict(op='save_key',key=self.key))
+        self.assertFalse((self.root/'narration/elevenlabs.json').exists())
+
+    @patch('eleven_config.voices', return_value={'demo':'Example'})
     def test_private_and_explicit_replacement(self, provider):
         result = el.settings(self.root, self.payload)
         self.assertTrue(result['configured'])

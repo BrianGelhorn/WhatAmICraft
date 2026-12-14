@@ -3,13 +3,62 @@ from functools import partial
 from math import sin, cos, pi, exp
 import cairo as ca
 from art import View, rect, glow, label, poly, WHITE
-from short_scene import draw_shot, heading, MINT, GOLD, reveal
-from short_script import script, clip, VOICE, REVEAL
+from short_scene import draw_shot, frame as short_frame, heading, MINT, GOLD, reveal
+from script_writer import VOICE, assets, clip, script
+from timeline import SHORT_LENGTH, SHORT_REVEAL as REVEAL, ease
 from short_audio import soundtrack
 from difficulty import check
-from score import ease
+import pacing_check as pc
+from snappy_audio import render_snappy_audio
+from snappy_cues import build_cues, load_cached_voice
+from snappy_layers import compose_frame as snappy_frame
+from frame_layers import (
+    STAGE_IDS,
+    compose_frame,
+    cube,
+    inspect_layers,
+    paint_stages,
+    stage_backdrop,
+    stage_fx,
+    stage_overlay,
+    stage_subject,
+)
 
 HOOK = 'Name this block up close!'
+
+
+def compile_snappy(card, voice='auto'):
+    """Production Edition 10: cognitive-paced Quiz Snappy (4 Cairo layers + 116 BPM ASMR audio)."""
+    checked = check(card)
+    voice_wav, voice_cues = (None, None) if voice == 'off' else load_cached_voice(checked['id'])
+    cues = build_cues(checked, voice_cues=voice_cues)
+    rep = pc.validate_cues(cues)
+    if not rep.ok:
+        raise ValueError('Falló el control de ritmo cognitivo: ' + '; '.join(rep.failures))
+    meta = dict(
+        edition=10,
+        style='snappy',
+        seconds=int(cues['total']),
+        bpm=int(cues['bpm']),
+        reveal=cues['reveal'],
+        voice='alex-cached' if voice_wav else 'off',
+        lines=[tc['text'] for tc in cues['text_cards']],
+        shots=[cl['fact'] for cl in cues['clues']],
+        cues=cues,
+    )
+    return (
+        partial(snappy_frame, card=checked, cues=cues),
+        partial(render_snappy_audio, cues=cues, voice_wav=voice_wav),
+    ), meta
+
+
+def compile_short(card, voice):
+    rows, lines = script(check(card))
+    clips = assets(card, voice)
+    meta = dict(edition=8, seconds=SHORT_LENGTH, reveal=REVEAL, voice=VOICE if clips else 'off',
+                lines=lines, shots=[row['fact'] for row in rows])
+    return (partial(short_frame, card=card, rows=rows, lines=lines),
+            partial(soundtrack, card=card, rows=rows, voices=clips)), meta
 
 def setup(card, mode):
     rows, lines = script(check(card))
@@ -109,36 +158,8 @@ def lens(c,t,card):
 
 
 def paint(c,t,card,mode,rows,lines):
-    backdrop(c,t,mode)
-    if mode=='duel':
-        duel(c,t,card)
-    elif t>=REVEAL:
-        reveal(c,t-REVEAL,card,rows)
-    elif mode=='macro' and t<2:
-        lens(c,t,card)
-    else:
-        i=min(2,int(t/2));age=t-2*i
-        k=i-int(mode=='macro')
-        c.save();c.translate(520,942)
-        z=1.04+(.12 if not i else .09)*exp(-3*age)+.05*sin(age*4)
-        c.scale(z,z);c.rotate(.085*exp(-2*age)*sin(8*age));c.translate(-520,-942)
-        draw_shot(c,2*k+min(1.99,age),k,card,rows[k]);c.restore()
-        heading(c,lines[i],age,(GOLD,MINT,'ffad88')[i])
-        label(c,('CLUE 2   /   GUESS NOW' if mode=='macro' else 'GUESS THE BLOCK') if i<2 else 'FINAL CLUE',512,1460,63,WHITE,780,12)
-    if t<REVEAL:
-        label(c,'WHATAMICRAFT',515,167,37,MINT,514,6)
-        rect(c,135,1552,762,12,'27324d');rect(c,135,1552,762*(1-t/REVEAL),12,GOLD)
-    if 6.35<t<REVEAL:
-        glow(c,514,920,765,'fff2b3',.5*ease((t-6.35)/.45))
+    paint_stages(c,t,card,mode,rows,lines)
 
 
-def frame(t,w=1080,*,card,mode,rows,lines):
-    canvas=ca.ImageSurface(ca.FORMAT_RGB24,w,w*16//9)
-    c=ca.Context(canvas);c.scale(w/1080,w/1080);c.set_line_join(ca.LINE_JOIN_ROUND)
-    if t >= 269 / 30:
-        t = 0
-    paint(c,t,card,mode,rows,lines)
-    if t>8.65:
-        c.arc(520,920,1230*ease((t-8.65)/.31),0,2*pi);c.clip()
-        paint(c,0,card,mode,rows,lines)
-    return canvas
+def frame(t,w=1080,*,card,mode,rows,lines,until=None):
+    return compose_frame(t,w,card=card,mode=mode,rows=rows,lines=lines,until=until)

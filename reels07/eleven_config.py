@@ -79,17 +79,23 @@ def settings(root, request=None):
                     'voice': conf.get('voice', ''), 'name': conf.get('name', '')}
         if request is None:
             return public(old)
-        if not isinstance(request, dict) or request.get('op') not in ('check', 'save'):
+        if not isinstance(request, dict) or request.get('op') not in ('check', 'save', 'save_key'):
             raise SettingsError('Operación no permitida.')
         raw = request.get('key', '')
         if not isinstance(raw, str):
             raise SettingsError('Revisá el formato de la clave.')
+        if request['op'] == 'save_key' and not raw.strip():
+            raise SettingsError('Pegá la clave antes de guardar.')
         key = raw.strip() or old.get('key', '')
         if not re.fullmatch(r'[!-~]{12,512}', key):
             raise SettingsError('Pegá la clave completa, sin espacios ni comillas.')
-        if request['op'] == 'save' and old and key != old['key'] and request.get('replace') is not True:
+        if request['op'] in ('save', 'save_key') and old and key != old['key'] and request.get('replace') is not True:
             raise SettingsError('Confirmá el reemplazo de la clave anterior.')
         available = voices(key)
+        if request['op'] == 'save_key':
+            if key != old.get('key'):
+                persist(path, {**old, 'key': key})
+            return {'configured': True, 'voices': len(available)}
         if request['op'] == 'check':
             return {**public(old), 'voices': available}
         voice, model = request.get('voice'), request.get('model')

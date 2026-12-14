@@ -35,3 +35,30 @@ class Difficulty(unittest.TestCase):
         self.assertIn('chime',[r['target'] for r in stock['packed_ice']['clues']])
         self.assertIn('wax',[r['action'] for r in stock['copper_block']['clues']])
         self.assertIn('desert',[r['target'] for r in stock['sand']['clues']])
+
+    def test_funnel_narrowing_and_snappy_copy(self):
+        stock = load_cards()
+        for key, card in stock.items():
+            f = card.get('funnel')
+            self.assertIsNotNone(f, f'Missing funnel on {key}')
+            rem = f['remaining']
+            self.assertEqual(len(rem), 3)
+            self.assertGreaterEqual(rem[0], rem[1])
+            self.assertGreaterEqual(rem[1], rem[2])
+            self.assertGreaterEqual(rem[2], 1)
+            self.assertIn(f['tier'], ('Fácil', 'Media', 'Difícil'))
+            for r in card['clues']:
+                self.assertTrue(r.get('snappy'), f'Missing snappy copy on {key}:{r}')
+                self.assertNotIn(key.replace('_', ' '), r['snappy'].lower())
+        # Verify real narrowing funnel on flagship blocks
+        magma = stock['magma_block']['funnel']
+        self.assertTrue(magma['unique'])
+        self.assertGreater(magma['remaining'][0], magma['remaining'][1])
+        self.assertGreater(magma['remaining'][1], magma['remaining'][2])
+        self.assertEqual(magma['remaining'][2], 1)
+        piston = stock['piston']['funnel']
+        self.assertTrue(piston['unique'])
+        self.assertEqual(piston['remaining'][2], 1)
+        emerald = stock['emerald_block']['funnel']
+        self.assertTrue(emerald['unique'])
+        self.assertEqual(emerald['remaining'][2], 1)

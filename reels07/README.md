@@ -6,7 +6,18 @@ El flujo actual no usa servidor ni la Noblex. No ejecutar los comandos de instal
 
 Desde `reels07`, ejecutá `python3 social.py desktop` y abrí `http://127.0.0.1:8767/cuentas` en esta PC. El formulario está integrado en Cuentas. Para consultar también una captura histórica local, pasá la ruta de `WhatAmICraft-Estudio.html` como último argumento (solo exportaciones propias, sin secretos). No inicia workers, colas, temporizadores, túneles ni redes sociales. Usa el mismo puerto que el estudio completo: no arrancar ambos. El modo local está pensado para una PC personal, no requiere iniciar sesión y no debe exponerse por proxy o túnel. En el estudio completo, entrá por Cuentas → ElevenLabs con tu sesión.
 
-La consulta manual usa `GET /v2/voices` con Voices: Read. Guarda modelo, voz y clave en `$WAC_DATA/narration/elevenlabs.json` (por defecto `~/.local/share/whatamicraft07/narration/`, carpeta 0700, archivo 0600 sin cifrar). Al cambiar valores se conserva una copia privada `previous-*`. Las claves rotadas deben revocarse en el proveedor. No subir estos archivos ni compartirlos. La verificación no comprueba permisos de síntesis ni usa TTS. El motor local sigue sin generar cargos.
+Guardar API key consulta `GET /v2/voices` para validar la clave y el permiso Voices: Read; si falla, no se guarda. No pide voz ni modelo y no usa créditos. Se conserva en `$WAC_DATA/narration/elevenlabs.json` (por defecto `~/.local/share/whatamicraft07/narration/`, carpeta 0700, archivo 0600 sin cifrar). Al cambiar valores se conserva una copia privada `previous-*`. Las claves rotadas deben revocarse en el proveedor. No subir estos archivos ni compartirlos. La verificación no comprueba permisos de síntesis ni usa TTS. El motor local sigue sin generar cargos.
+
+## Arquitectura · auditoría de escritorio
+
+En `python3 social.py desktop` abrí **Arquitectura** (`/arquitectura`). El archivo exportado contiene un enlace al servicio, no resultados estáticos. No se agrega ninguna operación al publicador. Mantené la página en loopback. La instalación histórica distribuida no es el entorno de este auditor.
+
+- `architecture.py` lee con AST los `.py` del primer nivel de `engine/`, no ejecuta sus módulos. Los roles y reglas están al comienzo del archivo. Las flechas significan «importa»; las líneas pertenecen al origen. Seleccioná un vecino para navegar. Incluye imports dentro de funciones y ramas condicionales: un ciclo es un acoplamiento posible, no necesariamente una falla de ejecución. Cada enlace de un ciclo se cuenta una vez. Los tests se muestran como referencias, no como cobertura.
+- Revisá **Volver a analizar** después de editar: la huella refleja archivos del motor, no los datos de Minecraft. Se señalan diferencias desde la lectura anterior de la pestaña. El historial muestra hasta tres revisiones por archivo entre los 60 commits recientes del motor, si Git está disponible. El informe JSON se descarga a pedido y no contiene las credenciales del Estudio.
+- Las reglas buscan rutas de imports explícitos (un camino mínimo por destino). No prueban ausencia de acoplamiento por datos, efectos secundarios, referencias dinámicas o programas externos; no incluyen el laboratorio `voice10`. Un archivo nuevo o un error de lectura se señala para revisión. No confundir `engine/studio.py` (dibujo) con el servidor `social.py`.
+- **Probar aislamiento** compara la composición de Magma y la revisión de dificultad con y sin Cairo. El validador recibe la ficha del control. También se prueba que la mezcla instrumental de la edición 08 no altere esa ficha, sus pistas o su guion. No se generaliza al catálogo. Requiere Linux, `/usr/bin/bwrap`, `/usr/bin/python3`, Cairo y NumPy. Son procesos separados, sin red, con el motor en solo lectura y `/tmp` efímero. No se genera video ni se usa TTS. Si el sistema no permite el aislamiento, no hay ejecución alternativa sin protección.
+- Desde `reels07`: `python3 architecture.py` falla por hallazgos nuevos; `python3 architecture.py --strict` también falla por los conocidos. `python3 ../scripts/test_reels07_architecture.py` forma parte del recorrido de CI existente. `python3 -m unittest test_architecture` prueba los límites HTTP y el manejo de errores. Los controles estáticos no sustituyen la prueba de Magma en esta PC.
+- `architecture_baseline.json` es una lista explícita de hallazgos preexistentes, no de excepciones válidas. Al corregir una dependencia, revisá la evidencia y quitá su entrada en el mismo cambio para evitar su reintroducción. No regenerar automáticamente la lista. El objetivo inicial es romper `composer → director → challenge → art → cairo` sin cambiar las pistas.
 
 ## Motor 09 optativo
 
@@ -121,7 +132,7 @@ systemctl --user disable --now "whatamicraft07-$rol.timer"
 
 ## Pruebas locales
 
-Se usan Python 3.11 o posterior, NumPy, Cairo, Lato, FFmpeg con libx264 y ffprobe. La generación y las pruebas de medios corren sin conexión. La base knowledge.json contiene relaciones de Java Edition 26.1.2. knowledge.py permite reconstruirla desde un cliente local. El dibujo y el sonido son procedurales.
+Se usan Python 3.11 o posterior, NumPy, Cairo, Lato, FFmpeg con libx264 y ffprobe. La generación y las pruebas de medios corren sin conexión. La base knowledge.json contiene relaciones extraídas de la última versión oficial (release) de Minecraft Java Edition y puede actualizarse automáticamente con `python3 engine/knowledge.py --sync` (usando `version_manifest_v2.json` de Mojang, sin snapshots). El dibujo y el sonido son procedurales.
 
 ```bash
 python3 -m unittest -v test_control test_social

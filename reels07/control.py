@@ -48,15 +48,19 @@ def complete(folder, key):
 def validate(folder, key, cards):
     import cairo
     from verify import verify
-    from short_script import LENGTH as SHORT_LENGTH, REVEAL, VOICE, script
-    from score import LENGTH
+    from script_writer import VOICE, script
+    from timeline import LENGTH, SHORT_LENGTH, SHORT_REVEAL as REVEAL
     meta, cover, video = paths(folder, key)
     if not complete(folder, key):
         raise ValueError("Trío incompleto")
     info = json.loads(meta.read_bytes())
     if info["draft"] is not False or info["card"] != json.loads(json.dumps(cards[key])):
         raise ValueError("Ficha distinta de la versión de producción")
-    if info.get("edition") == 8:
+    if info.get("edition") == 10:
+        if (not isinstance(info.get("seconds"), int) or not 15 <= info["seconds"] <= 30
+                or info.get("style") != "snappy" or not info.get("lines") or not info.get("shots")):
+            raise ValueError("La ficha no corresponde al formato Quiz Snappy")
+    elif info.get("edition") == 8:
         rows, lines = script(cards[key])
         if (info.get("seconds") != SHORT_LENGTH or info.get("reveal") != REVEAL
                 or info.get("voice") not in (VOICE, "off") or info.get("lines") != lines
@@ -71,14 +75,15 @@ def validate(folder, key, cards):
                                     "-show_entries", "stream=width,height", "-of", "csv=p=0", video])
     if size.strip() != b"1080,1920":
         raise ValueError("Resolución incorrecta")
+    expected_len = info["seconds"] if info.get("edition") == 10 else (SHORT_LENGTH if info.get('edition')==8 else LENGTH)
     with redirect_stdout(sys.stderr):
-        verify(video, SHORT_LENGTH if info.get('edition')==8 else LENGTH)
+        verify(video, expected_len)
     return info
 
 
 def instrumental(source, destination, key, cards, info):
     """Reuse a validated picture track. Only the music and effects are remixed."""
-    from short_script import VOICE, script
+    from script_writer import VOICE, script
     from short_audio import soundtrack
     if info.get("edition") != 8 or info.get("voice") != VOICE:
         return
@@ -231,10 +236,7 @@ class Inventory:
 
 
 def render(folder, key, workers):
-    from short_script import BANK
-    # A configured voice bank should never silently produce a different format.
-    voice = "kokoro" if BANK.is_dir() else "auto"
-    subprocess.run([sys.executable, ENGINE / "generate.py", "--block", key, "--voice", voice,
+    subprocess.run([sys.executable, ENGINE / "generate.py", "--block", key, "--voice", "auto",
                     "--out", folder, "--workers", str(workers)], check=True, stdout=sys.stderr)
 
 

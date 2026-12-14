@@ -1,5 +1,5 @@
 """Reference solutions to the three prompts in jobs.py, clock in seconds."""
-from score import ease
+from timeline import ease
 def torch(t):
     near=ease((t-.1)/1.)-ease((t-2)/.9)
     return 0,near,0,0

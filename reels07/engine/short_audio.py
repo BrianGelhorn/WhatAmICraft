@@ -5,12 +5,12 @@ import numpy as np
 
 from audio import SR
 from cues04 import events
-from short_script import CUTS, LENGTH, REVEAL, REPRISE, STARTS, WINDOWS
+from timeline import CUTS, REPRISE, SHORT_LENGTH as LENGTH, SHORT_REVEAL as REVEAL, STARTS, WINDOWS
 
 
 def cues(card, rows):
     if card['material'] == 'speaker':
-        from score import SOLOS
+        from timeline import SOLOS
         for i, beats in enumerate(SOLOS):
             for beat in beats:
                 yield CUTS[i]+beat*(CUTS[i+1]-CUTS[i])/3, ('impact','note_strings','note_bell')[i], 0

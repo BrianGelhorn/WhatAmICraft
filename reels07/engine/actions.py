@@ -1,7 +1,7 @@
 """Reusable three-second shots. Geometry uses the same projected camera as the pilots."""
 from math import sin,cos,pi,exp
 from art import View, WHITE, INK, rect, poly, label, glow, sparkle, grad
-from score import sat, ease
+from timeline import sat, ease
 from scene import duck, jump, raise_blocks
 from solar import flame
 from music import burst

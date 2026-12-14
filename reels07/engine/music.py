@@ -3,7 +3,7 @@ from math import sin, cos, pi, exp
 from random import Random
 import cairo as ca
 from art import INK, WHITE, View, landscape, source, title, label, rect, glow, sparkle, poly
-from score import ACCENTS, BASES, SOUNDS, REVEAL, HITS, ago, sat, ease, hit
+from timeline import ACCENTS, BASES, SOUNDS, REVEAL, HITS, ago, sat, ease, hit
 
 
 def header(c, t, answer):

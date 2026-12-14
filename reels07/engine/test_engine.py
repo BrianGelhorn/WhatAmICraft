@@ -6,7 +6,7 @@ from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from library04 import ROOT, catalog, compile_card, FACTS
+from block_catalog import ROOT, catalog, compile_card, FACTS
 from actions import ACTIONS
 from cues04 import events
 from studio import compile_episode

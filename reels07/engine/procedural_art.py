@@ -1,8 +1,8 @@
 """Illustrations for inferred facts. All shapes, motifs and colors are original."""
 from math import sin,cos,pi,exp
 from art import WHITE, INK, grad, rect, poly, glow, label, sparkle, View
-from director import GEMS, PIGMENTS
-from score import ease, sat
+from block_catalog import GEMS, PIGMENTS
+from timeline import ease, sat
 from music import burst
 from actions import stand, spray
 

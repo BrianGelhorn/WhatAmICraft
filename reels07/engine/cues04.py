@@ -1,7 +1,6 @@
 """Deterministic effects for the action catalog. Time is shared with animation."""
 from actions import LAND, HEAT, SPLASH
-from plan import BOUNDS, LIFTS
-from score import REVEAL
+from timeline import BOUNDS, LIFTS, REVEAL
 
 def events(card):
     for index,row in enumerate(card['clues']):

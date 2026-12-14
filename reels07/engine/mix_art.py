@@ -1,12 +1,12 @@
 """Hand-designed palette and original parametric illustrations for composed clues."""
 from math import sin,cos,pi,exp
 from art import INK,WHITE,View,poly,rect,glow,sparkle,grad,label
-from score import ease,sat
+from timeline import ease,sat
 from music import burst
 from actions import stand,spray
 from scene import duck
 from procedural_art import gem
-from director import GEMS
+from block_catalog import GEMS
 
 # Bright ridge, body, shaded crevice
 PAIRS={
@@ -146,13 +146,22 @@ def bubbles(c,u,row,mat):
         rect(c,a-d,b-d,2*d,2*d,'98ffff',.81)
         rect(c,a-d+3,b-d+3,2*d-6,2*d-6,'267bce',.84)
         rect(c,a-d,b-d,d,4,WHITE)
-    for j in range(3):
-        c.save()
-        c.translate(743,775+j*94+(-1 if up else 1)*24*sin(6*u))
-        if not up:c.rotate(pi)
-        poly(c,[(-42,6),(0,-27),(42,6),(42,30),(0,-3),(-42,30)],
-             '97fff1' if up else 'ffca5d',INK,7)
-        c.restore()
+    arrow_alpha = 1.0
+    if row.get('fade_arrows'):
+        arrow_alpha = max(0.0, min(1.0, 1.0 - (u - 0.70) / 0.45))
+    if arrow_alpha > 0.01:
+        if arrow_alpha < 0.999:
+            c.push_group()
+        for j in range(3):
+            c.save()
+            c.translate(743,775+j*94+(-1 if up else 1)*24*sin(6*u))
+            if not up:c.rotate(pi)
+            poly(c,[(-42,6),(0,-27),(42,6),(42,30),(0,-3),(-42,30)],
+                 '97fff1' if up else 'ffca5d',INK,7)
+            c.restore()
+        if arrow_alpha < 0.999:
+            c.pop_group_to_source()
+            c.paint_with_alpha(arrow_alpha)
 
 def fire(c,u,row,mat):
     blue=row['target']=='blue'

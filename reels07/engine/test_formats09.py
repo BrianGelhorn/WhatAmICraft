@@ -1,7 +1,6 @@
 import unittest
 from generate import load_cards
-from formats09 import compile09
-from short_script import compile_short
+from formats09 import compile09, compile_short
 
 
 class FormatTests(unittest.TestCase):

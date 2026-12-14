@@ -1,7 +1,7 @@
 """Original stereo score and effect synthesis. No samples or network access."""
 import numpy as np
 import wave
-from score import LENGTH, HITS, REVEAL
+from timeline import LENGTH, HITS, REVEAL
 SR = 48000
 
 
@@ -70,7 +70,7 @@ def soundtrack(path, plan=None, controls=None):
             if j<6:
                 add(b+.25,osc(587.33,t)*np.exp(-14*t)*np.minimum(1,350*t),.13)
     elif plan is not None:
-        from plan import cues
+        from timeline import cues
         # Program the sparse bass groove separately from the sound of the machine.
         for j in range(27):
             if j in (18, 19, 20):

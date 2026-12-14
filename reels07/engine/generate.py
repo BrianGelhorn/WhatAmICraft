@@ -6,15 +6,14 @@ import random
 import sys
 import time
 from tempfile import TemporaryDirectory
-from library04 import ROOT, catalog
+from block_catalog import ROOT, catalog
 from render import render
 from studio import compile_episode
-from short_script import compile_short
-from score import LENGTH
+from formats09 import compile_short, compile_snappy
+from timeline import LENGTH
 from verify import verify
-from director import automatic, check_manual
 from knowledge import read, DB
-from composer import compose, variety, diversify
+from composer import compose, automatic, check_manual, variety, diversify
 
 def load_cards(source='all',path=ROOT/'catalog.json',db_path=DB,take=0):
     data=read(db_path)
@@ -90,7 +89,7 @@ def select(keys, blocks, amount, seed):
         previous=choice
     return result
 
-def run(cards, chosen, out, draft, workers, *, classic=False, voice='auto', v09=None):
+def run(cards, chosen, out, draft, workers, *, classic=False, short=False, voice='auto', v09=None):
     out.mkdir(parents=True,exist_ok=True)
     suffixes=('.mp4','.png','.json')
     jobs=[]
@@ -102,12 +101,16 @@ def run(cards, chosen, out, draft, workers, *, classic=False, voice='auto', v09=
             if p.exists() or p.is_symlink():
                 raise ValueError(f'Ya existe {p}. Cambiá --out.')
         if classic and voice=='kokoro':
-            raise ValueError('La voz se usa con el formato de 9 segundos.')
+            raise ValueError('La voz se usa con el formato corto.')
         if v09:
             from formats09 import compile09
             compiled, edition = compile09(card, voice, v09)
+        elif classic:
+            compiled, edition = compile_episode(card), {}
+        elif short:
+            compiled, edition = compile_short(card, voice)
         else:
-            compiled, edition = (compile_episode(card), {}) if classic else compile_short(card,voice)
+            compiled, edition = compile_snappy(card, voice)
         jobs.append((base,card,compiled,edition))
     for base,card,compiled,edition in jobs:
         start=time.monotonic()
@@ -115,11 +118,13 @@ def run(cards, chosen, out, draft, workers, *, classic=False, voice='auto', v09=
             folder=Path(scratch)
             path=folder/(base+'.mp4')
             length = edition.get('seconds', LENGTH)
+            cover_t = card['cover'] if classic else (0.70 if edition.get('edition') == 10 else .78)
             render(path,540 if draft else 1080,card['id'],workers,compiled=compiled,
-                   cover_time=card['cover'] if classic else .78,length=length)
+                   cover_time=cover_t,length=length)
             seconds=round(time.monotonic()-start,2)
-            verify(path, length)
-            meta=dict(card=card,render_seconds=seconds,draft=draft,workers_requested=workers,**edition)
+            verify(path, length, cues=edition.get('cues'))
+            meta_edition = {k: v for k, v in edition.items() if k != 'cues'}
+            meta=dict(card=card,render_seconds=seconds,draft=draft,workers_requested=workers,**meta_edition)
             path.with_suffix('.json').write_text(json.dumps(meta,indent=2)+'\n')
             created=[]
             try:
@@ -148,6 +153,8 @@ def main():
     p.add_argument('--workers',type=int,default=3,choices=range(1,9))
     p.add_argument('--draft',action='store_true',help='540 × 960 en vez de 1080 × 1920')
     editions=p.add_mutually_exclusive_group()
+    editions.add_argument('--snappy',action='store_true',help='Formato Quiz Snappy (predeterminado, 19s+ ASMR)')
+    editions.add_argument('--short',action='store_true',help='Formato corto legado de 9 segundos (edición 8)')
     editions.add_argument('--v09',nargs='?',const='macro',choices=('macro','dive','duel'),help='Motor 09: macro o pilotos de Magma')
     editions.add_argument('--classic',action='store_true',help='Formato original de 14 segundos')
     p.add_argument('--voice',choices=('auto','kokoro','off'),default='auto',
@@ -174,7 +181,7 @@ def main():
         if args.plan:
             print(json.dumps({key:cards[key] for key in chosen},indent=2))
             return
-        run(cards,chosen,args.out,args.draft,args.workers,classic=args.classic,voice=args.voice,v09=args.v09)
+        run(cards,chosen,args.out,args.draft,args.workers,classic=args.classic,short=args.short,voice=args.voice,v09=args.v09)
     except (OSError,ValueError,KeyError) as err:
         p.error(str(err))
 

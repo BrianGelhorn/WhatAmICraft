@@ -5,11 +5,10 @@ import subprocess
 import sys
 import numpy as np
 
-from score import LENGTH, FPS
-from short_script import LENGTH as SHORT_LENGTH
+from timeline import FPS, LENGTH, SHORT_LENGTH
 
 
-def verify(path, expected=None):
+def verify(path, expected=None, *, cues=None):
     meta = json.loads(subprocess.check_output([
         "ffprobe", "-v", "error", "-show_streams", "-of", "json", str(path)
     ]))
@@ -18,7 +17,10 @@ def verify(path, expected=None):
     assert video["width"] in (540, 1080) and video["height"] * 9 == video["width"] * 16
     frames_count = int(video["nb_frames"])
     length = frames_count // FPS
-    assert length in (LENGTH, SHORT_LENGTH) and (expected is None or length == expected)
+    if expected is not None:
+        assert length == expected and 9 <= length <= 30
+    else:
+        assert length in (LENGTH, SHORT_LENGTH) or 15 <= length <= 30
     assert video["avg_frame_rate"] == f"{FPS}/1" and frames_count == FPS * length
     assert audio["codec_name"] == "aac" and audio["channels"] == 2
     assert abs(float(audio["duration"]) - length) < 1 / FPS
@@ -33,6 +35,11 @@ def verify(path, expected=None):
     frames = np.frombuffer(data, np.uint8).reshape(length, FPS, -1)
     assert np.min(frames.mean(axis=2)) > 4
     assert np.all(frames.std(axis=1).mean(axis=1) > 1)
+    if cues is not None:
+        import pacing_check as pc
+        c_rep = pc.validate_cues(cues)
+        a_rep = pc.validate_pcm_continuity(pcm.reshape(-1, 2), 48000, cues)
+        assert c_rep.ok and a_rep.ok, c_rep.failures + a_rep.failures
     print(f"OK   {video['width']} × {video['height']}   {length}s   {frames_count} frames   AAC stereo")
 
 

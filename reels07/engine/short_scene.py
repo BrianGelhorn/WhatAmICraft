@@ -4,8 +4,7 @@ import cairo as ca
 
 from art import glow, INK, label, poly, rect, sparkle, title, View, WHITE
 from music import burst
-from score import ease, sat
-from short_script import CUTS, LENGTH, REVEAL, REPRISE
+from timeline import CUTS, REPRISE, SHORT_LENGTH as LENGTH, SHORT_REVEAL as REVEAL, ease, sat
 from studio import atmosphere, SHOTS
 
 MINT = '71ffe0'

@@ -3,8 +3,7 @@ from math import sin, cos, pi, exp
 import cairo as ca
 from art import INK, WHITE, View, landscape, title, label, rect, glow, sparkle, poly, grad
 from music import burst
-from score import REVEAL, ease, sat
-from plan import LIFTS, BOUNDS, HEIGHT
+from timeline import BOUNDS, HEIGHT, LIFTS, REVEAL, ease, sat
 
 
 def scenery(c, t):

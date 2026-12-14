@@ -3,7 +3,7 @@ import argparse
 from pathlib import Path
 import subprocess
 import tempfile
-from score import FPS, LENGTH
+from timeline import FPS, LENGTH
 from episode import episode
 from pipeline import stream
 

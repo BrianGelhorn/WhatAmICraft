@@ -3,21 +3,12 @@ from math import pi,sin,cos,exp
 from art import WHITE,INK,View,rect,poly,glow,sparkle,label,grad
 from music import burst,note
 from actions import stand,spray
-from score import ease,sat
+from timeline import ease,sat
 from scene import duck
+from block_catalog import METAL, NOTE_SOURCE
 
 NOTES=(.09,.41,.73,.89,1.21,1.69,2.01,2.33)
 PITCH=(0,4,7,12,9,7,4,0)
-NOTE_SOURCE='https://minecraft.wiki/w/Note_Block#Instruments'
-# Last clues for visually similar mineral blocks. Item IDs are only used for
-# the final illustration. No visible ingredient or crafting grid is generated.
-METAL={
- 'emerald_block':('timbre','bit','I make note blocks go 8-bit.',NOTE_SOURCE),
- 'iron_block':('timbre','vibes','I give notes a metallic ring.','https://minecraft.wiki/w/Note_Block#Instruments'),
- 'gold_block':('timbre','bell','I give note blocks a bell tone.',NOTE_SOURCE),
- 'diamond_block':('vault','mansion','Mansions can hide me like this.','https://minecraft.wiki/w/Woodland_mansion'),
- 'netherite_block':('buoy','lava','Drop me in lava. I float.','https://www.minecraft.net/en-us/article/nether-update-java')
-}
 def timbre(c,u,row,mat):
     which=row['target']
     tint=row['color']
@@ -87,7 +78,7 @@ def buoy(c,u,row,mat):
         rect(c,524+237*sin(i*73),999-302*q,11,14,'ffb62d',.97-q*.95)
 
 def swatch(c,u,row,mat):
-    from director import PIGMENTS
+    from block_catalog import PIGMENTS
     stand(c,u,mat,k=216)
     dye=row['target']
     for j,(key,col) in enumerate(PIGMENTS.items()):
