@@ -1,0 +1,16 @@
+[Unit]
+Description=WhatAmICraft Local Studio & Auto-Publisher
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/WhatAmICraft
+Environment=PYTHONPATH=%h/WhatAmICraft
+ExecStart=/usr/bin/env bash %h/WhatAmICraft/deploy/runtime.sh /usr/bin/python3 -m whatamicraft.studio.server serve
+Restart=on-failure
+RestartSec=5
+Nice=5
+
+[Install]
+WantedBy=default.target
