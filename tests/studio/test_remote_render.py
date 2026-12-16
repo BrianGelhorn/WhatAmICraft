@@ -7,7 +7,7 @@ import types
 import unittest
 from unittest.mock import patch
 
-STUDIO = Path(__file__).resolve().parent
+STUDIO = Path(__file__).resolve().parents[2] / 'whatamicraft' / 'studio'
 ENGINE = STUDIO.parent / 'engine'
 for _p in (str(STUDIO), str(ENGINE)):
     if _p not in sys.path:

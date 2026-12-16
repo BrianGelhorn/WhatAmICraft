@@ -124,6 +124,14 @@ def scan(root=ENGINE, baseline=BASELINE, with_history=False):
             issue('scope', [name], 'Revisar responsabilidad del archivo nuevo')
         if row['dynamic']:
             issue('dynamic', [name], 'Import dinámico sin resolver: ' + ', '.join(map(str, row['dynamic'])))
+    if root.resolve() == ENGINE.resolve():
+        ext_tests = HERE.parents[1] / 'tests' / 'engine'
+        if ext_tests.is_dir():
+            for tpath in sorted(ext_tests.glob('test_*.py')):
+                try:
+                    tests[tpath.stem] = parse(tpath)
+                except (SyntaxError, ValueError, OSError):
+                    pass
     if not nodes:
         issue('scope', [], 'No se encontró código del motor')
     for folder in sorted(root.iterdir()):

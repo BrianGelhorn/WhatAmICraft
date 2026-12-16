@@ -13,7 +13,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[2] / 'whatamicraft' / 'studio'
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 

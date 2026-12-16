@@ -1,4 +1,9 @@
 """Unit tests for cognitive pacing rules and PCM continuity in engine/pacing_check.py."""
+from pathlib import Path as _Path
+import sys as _sys
+_ENG = str(_Path(__file__).resolve().parents[2] / 'whatamicraft' / 'engine')
+if _ENG not in _sys.path:
+    _sys.path.insert(0, _ENG)
 import unittest
 import numpy as np
 

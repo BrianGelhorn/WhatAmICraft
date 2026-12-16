@@ -12,6 +12,9 @@ WhatAmICraft/
 │   │                          # capas Cairo (quiz_layers), audio ASMR (quiz_audio), miniaturas y remates
 │   └── studio/                # Estudio web local (server.py), inventario (inventory.py), APIs sociales,
 │                              # ElevenLabs (elevenlabs.py), arquitectura y plan
+├── tests/                     # Toda la suite de pruebas separada del código de producción
+│   ├── engine/                # Pruebas del motor
+│   └── studio/                # Pruebas del Estudio, bot de Telegram y contrato de arquitectura
 ├── deploy/                    # Scripts de dependencias y runtime para Linux / mini PC
 ├── local/                     # Assets locales ignorados por Git (videos, voces, prototipos, investigación)
 └── pyproject.toml
@@ -35,11 +38,12 @@ PYTHONPATH=whatamicraft/engine python3 whatamicraft/engine/generate.py --block m
 
 ### Correr pruebas y auditoría de arquitectura
 ```bash
-# Tests del motor
-cd whatamicraft/engine && python3 -m unittest discover
+# Toda la suite (motor + Estudio, 196 pruebas)
+python3 -m unittest discover -s tests -t .
 
-# Tests del Estudio y contrato de arquitectura
-cd whatamicraft/studio && python3 -m unittest discover
+# Solo motor o solo Estudio
+python3 -m unittest discover -s tests/engine
+python3 -m unittest discover -s tests/studio
 
 # Auditoría estática de fronteras (0 cruces a Cairo, 0 hallazgos nuevos)
 python3 whatamicraft/studio/architecture.py

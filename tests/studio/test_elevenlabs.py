@@ -1,3 +1,9 @@
+from pathlib import Path as _Path
+import sys as _sys
+for _d in ('studio', 'engine'):
+    _p = str(_Path(__file__).resolve().parents[2] / 'whatamicraft' / _d)
+    if _p not in _sys.path:
+        _sys.path.insert(0, _p)
 import json
 import tempfile
 import threading

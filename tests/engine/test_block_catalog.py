@@ -1,4 +1,9 @@
 """Tests for the 3-layer general block animation detector and JSON-driven catalog."""
+from pathlib import Path as _Path
+import sys as _sys
+_ENG = str(_Path(__file__).resolve().parents[2] / 'whatamicraft' / 'engine')
+if _ENG not in _sys.path:
+    _sys.path.insert(0, _ENG)
 from copy import deepcopy
 import json
 from pathlib import Path

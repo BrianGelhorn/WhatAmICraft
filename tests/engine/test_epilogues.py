@@ -1,4 +1,9 @@
 """Contract tests for the plug-in epilogue registry, gestures, reusable actions, and declarative SFX."""
+from pathlib import Path as _Path
+import sys as _sys
+_ENG = str(_Path(__file__).resolve().parents[2] / 'whatamicraft' / 'engine')
+if _ENG not in _sys.path:
+    _sys.path.insert(0, _ENG)
 from pathlib import Path
 import subprocess
 import sys
@@ -45,7 +50,7 @@ class EpilogueContractTests(unittest.TestCase):
         )
         res = subprocess.run(
             [sys.executable, '-B', '-c', code],
-            cwd=str(Path(__file__).resolve().parent),
+            cwd=str(Path(__file__).resolve().parents[2] / 'whatamicraft' / 'engine'),
             capture_output=True, text=True, check=False,
         )
         self.assertEqual(res.returncode, 0, res.stderr)

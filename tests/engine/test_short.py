@@ -1,4 +1,9 @@
 """Offline coverage for new editions and the legacy renderer."""
+from pathlib import Path as _Path
+import sys as _sys
+_ENG = str(_Path(__file__).resolve().parents[2] / 'whatamicraft' / 'engine')
+if _ENG not in _sys.path:
+    _sys.path.insert(0, _ENG)
 from copy import deepcopy
 import io
 from pathlib import Path
