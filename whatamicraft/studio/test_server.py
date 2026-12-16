@@ -225,6 +225,25 @@ class LocalTests(unittest.TestCase):
             with self.assertRaisesRegex(Problem, 'no coincide'):
                 Client(self.s.cfg,'instagram',config=dict(config,INSTAGRAM_USER_ID='999')).account()
 
+    def test_experiment_labels_do_not_change_posts(self):
+        d=dict(op='experiment',key='ice',hook='Acción',format='Pulso')
+        with self.assertRaises(Problem): self.s.action(d)
+        self.s.action(self.link)
+        before=self.s.snapshot('metricas')['posts']
+        self.s.action(d)
+        state=self.s.snapshot('metricas')
+        self.assertEqual(state['posts'],before)
+        self.assertEqual(state['experiments']['ice']['hook'],'Acción')
+        with self.assertRaises(Problem): self.s.action(dict(d,hook='a'*65))
+
+    def test_retention_optional(self):
+        from server import valid_metrics
+        m=valid_metrics(dict(views=12,followers=0,retention_seconds=[[3,.5],[0,1]],retention_ratio=[[3,2]]))
+        self.assertEqual(m['retention_seconds'],[[0,1],[3,.5]])
+        self.assertNotIn('retention_ratio',m)
+        self.assertEqual(m['followers'],0)
+        self.assertNotIn('followers',valid_metrics(dict(views=5)))
+
     def test_insights(self):
         c=Client(self.data/'missing','instagram')
         c.token='mock'
@@ -847,14 +866,14 @@ class LocalTests(unittest.TestCase):
         self.assertEqual(req('/api/thumbnails/ice',key='bad')[0],403)
         self.assertEqual(req('/thumbnail/ice/split_peek',key='bad')[0],403)
 
-        # Lists 4 viral styles + original backup and detects current='original'
+        # Lists 6 viral styles + original backup and detects current='original'
         status,body = req('/api/thumbnails/ice')
         self.assertEqual(status,200)
         info = json.loads(body)
         self.assertEqual(info['current'],'original')
         self.assertTrue(info['editable'])
         ids = [v['id'] for v in info['variants']]
-        self.assertEqual(ids,['split_peek','macro_zoom','versus_bait','danger_clue','original'])
+        self.assertEqual(ids,['split_peek','macro_zoom','versus_bait','danger_clue','close_up','case_file','original'])
 
         # Serves PNG bytes for each variant and 404 for unknown style
         status,png_bytes = req('/thumbnail/ice/versus_bait')
@@ -925,3 +944,31 @@ class LocalTests(unittest.TestCase):
         self.assertEqual(final['errors'], 1)
         self.assertIsNone(final['current'])
         self.assertGreater(final['finished'], 0)
+
+class CreativeTests(unittest.TestCase):
+    def test_freeze_per_upload_and_manual_override(self):
+        import json
+        with tempfile.TemporaryDirectory() as folder:
+            data=Path(folder);s=Studio(data,{'ice':{'clues':[{'caption':'Guess'}]}},Fake)
+            self.addCleanup(s.db.close);Fake.wrong=False
+            s.action(dict(op='pause',value=False));path=data/'ready/ice';path.mkdir()
+            meta,cover,video=inventory.paths(path,'ice');video.write_bytes(b'video')
+            meta.write_text(json.dumps(dict(edition=10,intro_id='spring_stars_up',intro_seconds=4.8,thumbnail_style='close_up')))
+            cover.write_bytes(b'cover');s.probe('instagram');s.probe('youtube')
+            for net in ('instagram','youtube'):
+                s.action(dict(op='schedule',key='ice',due=now(),nets=[net],accounts={net:net},title='Quiz',caption='Quiz',approve=True))
+            with patch('inventory.validate'):
+                s.tick();first=s.sql("SELECT net FROM posts WHERE phase='processing'").fetchone()[0]
+                (path/'thumbnails').mkdir();(path/'thumbnails/case_file.png').write_bytes(b'case');cover.write_bytes(b'case');s.setflag('thumb:ice','case_file');s.tick()
+            rows={net:json.loads(s.flag('creative:ice:'+net)) for net in ('instagram','youtube')}
+            self.assertEqual(rows[first]['thumb'],'close_up');self.assertEqual(rows[first]['concept'],'fall')
+            self.assertEqual(rows['youtube' if first=='instagram' else 'instagram']['thumb'],'case_file')
+            s.sql("UPDATE posts SET phase='live'");self.assertTrue(all(p['creative']['source']=='submission' for p in s.snapshot('metricas')['posts']))
+            self.assertEqual(s.creative('ice',archived=True)['source'],'archive')
+
+    def test_ctr_validated_not_estimated_from_views(self):
+        from server import valid_metrics
+        self.assertRaises(Problem,valid_metrics,dict(cover_clicks=3))
+        self.assertRaises(Problem,valid_metrics,dict(cover_impressions=2,cover_clicks=3))
+        self.assertNotIn('cover_clicks',valid_metrics(dict(views=500)))
+        self.assertEqual(valid_metrics(dict(cover_impressions=5,cover_clicks=0))['cover_clicks'],0)

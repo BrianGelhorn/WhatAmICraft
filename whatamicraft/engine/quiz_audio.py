@@ -10,6 +10,7 @@ from math import pi
 from pathlib import Path
 import wave
 import numpy as np
+from sfx_library import Foley
 from epilogue_specs import DEFAULT_EPILOGUE, clue_sfx, epilogue_sfx
 
 SR = 48000
@@ -36,7 +37,7 @@ def _load_voice_48k(voice_wav: Path, n_tot: int) -> np.ndarray:
     return voice
 
 
-def render_quiz_audio(wav_out: Path, cues: dict, *, voice_wav: Path = None, return_pcm: bool = False):
+def render_quiz_audio(wav_out: Path, cues: dict, *, voice_wav: Path = None, return_pcm: bool = False, sfx_log=None):
     """Synthesize the full A6c 116 BPM kalimba + tactile ASMR mix to `wav_out` (48 kHz stereo)."""
     total = int(cues['total'])
     bpm = float(cues.get('bpm', 116))
@@ -55,6 +56,16 @@ def render_quiz_audio(wav_out: Path, cues: dict, *, voice_wav: Path = None, retu
         i0 = max(0, i)
         m = min(len(x) - s0, n_tot - i0)
         bus[i0:i0 + m] += (x[s0:s0 + m] * vol)[:, None] * np.sqrt([1.0 - pan, 1.0 + pan])
+
+    library = Foley(cues.get('animation_key') or cues.get('block_id', 'quiz'))
+
+    def accent(slot, at, fallback, vol, pan=0., offset=0.):
+        selected = library.pick(slot, at)
+        if selected is None:
+            add(sfx, at + offset, fallback, vol, pan)
+        else:
+            start, x = selected
+            add(sfx, start, x, vol, pan)
 
     def osc(ph):
         return np.sin(2.0 * pi * ph)
@@ -109,11 +120,11 @@ def render_quiz_audio(wav_out: Path, cues: dict, *, voice_wav: Path = None, retu
         elif ev.kind == 'marimba':
             add(sfx, at_t, marimba(ev.freq, ev.decay), ev.vol, ev.pan)
         elif ev.kind == 'bounce':
-            add(sfx, at_t, bounce_boing(ev.freq), ev.vol, ev.pan)
+            accent('bounce', at_t, bounce_boing(ev.freq), ev.vol, ev.pan)
         elif ev.kind == 'bell':
             add(sfx, at_t, bell_tone(ev.freq), ev.vol, ev.pan)
         elif ev.kind == 'bloop':
-            add(sfx, at_t, water_bloop(ev.freq), ev.vol, ev.pan)
+            accent('water', at_t, water_bloop(ev.freq), ev.vol, ev.pan)
         elif ev.kind == 'thunk':
             add(sfx, at_t, piston_thunk(ev.freq), ev.vol, ev.pan)
 
@@ -158,10 +169,17 @@ def render_quiz_audio(wav_out: Path, cues: dict, *, voice_wav: Path = None, retu
     clue_starts = [(c1, 300.0, 0), (c2b, 330.0, 1), (c3b, 360.0, 2)]
     for at, pitch, idx in clue_starts:
         theme = clue_list[idx].get('theme', 'neutral') if idx < len(clue_list) else 'neutral'
-        add(sfx, at - 0.14, soft_whoosh(0.24 if idx == 2 else 0.22), 0.10 if idx == 2 else 0.09)
-        add(sfx, at, snap_click(pitch), 0.14)
+        air = soft_whoosh(0.24 if idx == 2 else 0.22)
+        if idx == 0 and theme != 'water':
+            accent('motion', at, air, 0.09, offset=-0.14)
+        else:
+            add(sfx, at - 0.14, air, 0.10 if idx == 2 else 0.09)
+        if idx == 1 and theme == 'neutral':
+            accent('click', at, snap_click(pitch), 0.14)
+        else:
+            add(sfx, at, snap_click(pitch), 0.14)
         if theme == 'water':
-            add(sfx, at + 0.13, water_bloop(500.0), 0.075, -0.35)
+            accent('water', at + 0.13, water_bloop(500.0), 0.075, -0.35)
             add(sfx, at + 0.37, water_bloop(610.0), 0.055, 0.35)
         elif theme == 'fire':
             add(sfx, at + 0.14, ember_pop(1380.0), 0.055, -0.30)
@@ -239,6 +257,8 @@ def render_quiz_audio(wav_out: Path, cues: dict, *, voice_wav: Path = None, retu
         w.setparams((2, 2, SR, 0, 'NONE', ''))
         w.writeframes((np.clip(mix, -1.0, 1.0) * 32767.0).astype('<i2').tobytes())
 
+    if sfx_log is not None:
+        sfx_log[:] = library.used
     mono = np.abs(mix).mean(axis=1)
     bars = [round(float(np.max(b)), 3) for b in np.array_split(mono, 48)]
     stats = {

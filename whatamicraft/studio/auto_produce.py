@@ -17,7 +17,9 @@ for _p in (str(HERE), str(ENGINE)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
+import copy_gen
 import inventory
+import remote_render
 import review_queue as rq
 import telegram_api as tg
 from telegram_bot import ApprovalBot
@@ -47,6 +49,30 @@ def used_blocks(data_dir: Path) -> set[str]:
     return used
 
 
+def choose_thumbnail(data_dir, key, recipe):
+    """Balance across distinct videos, breaking ties by intro so styles are not paired forever."""
+    import secrets
+    from intro_specs import concept, RECIPES
+    from thumbnail_specs import THUMBNAIL_STYLES
+    seen = set()
+    counts = {s:[0,0] for s in THUMBNAIL_STYLES}
+    for state in ('published','ready','pending_review'):
+        for path in Path(data_dir, state).glob('*/WhatAmICraft-*.json'):
+            block = path.parent.name
+            if block in seen or block == key or block.startswith('.'):continue
+            try:
+                meta = json.loads(path.read_text())
+                style = meta.get('thumbnail_style')
+                if style not in counts:continue
+                seen.add(block)
+                counts[style][0] += 1
+                other = meta.get('intro_id')
+                if other in RECIPES and concept(other)==concept(recipe):counts[style][1]+=1
+            except (ValueError, OSError, AttributeError, TypeError):continue
+    best = min(counts.values())
+    return secrets.choice([s for s,n in counts.items() if n == best])
+
+
 def pick_next_block(data_dir: Path, cards: dict, *, requested: str | None = None) -> tuple[str, str]:
     """Choose either a requested block, a regenerate_requested item, or the next unused block."""
     if requested:
@@ -74,8 +100,9 @@ def make_contact_sheet(video_path: Path, out_png: Path) -> Path | None:
 
 
 def produce_one(data_dir: Path, *, block: str | None = None, allow_tts: bool = True,
-                send_telegram: bool = True, draft: bool = False, force: bool = False,
-                workers: int = 1, on_progress=None) -> dict:
+                allow_ai_copy: bool = True, send_telegram: bool = True, draft: bool = False,
+                force: bool = False, workers: int = 1, force_local: bool = False,
+                on_progress=None, copy_runner=None) -> dict:
     def report(msg: str):
         if on_progress:
             try:
@@ -99,22 +126,54 @@ def produce_one(data_dir: Path, *, block: str | None = None, allow_tts: bool = T
     key, reason = pick_next_block(data_dir, cards, requested=block)
     card = cards[key]
     pretty = key.replace('_', ' ').title()
-    report(f'1/4 · Bloque elegido: {pretty}. Preparando voz Alex…')
+    report(f'1/5 · Bloque elegido: {pretty}. Preparando voz Alex…')
 
     voice_wav, _cues_meta, voice_info = voice_synth.ensure_alex_voice(card, data_dir, allow_tts=allow_tts)
     v_label = 'caché Alex (0 créditos)' if voice_info.get('cached') else f"Alex sintetizado (costo: {voice_info.get('cost', 0)})" if voice_wav else 'instrumental'
-    report(f'2/4 · Voz lista ({v_label}). Renderizando MP4 Full HD + portada sin spoiler…')
+    rcfg = remote_render.config()
+    use_remote = (not force_local) and bool(rcfg['enabled'])
+    if use_remote:
+        report(f"2/5 · Voz lista ({v_label}). Renderizando MP4 Full HD en nodo remoto ({rcfg['host']})…")
+    else:
+        report(f'2/5 · Voz lista ({v_label}). Renderizando MP4 Full HD + portada sin spoiler…')
 
-    from generate import run as generate_run
+    render_info = {'host': 'local'}
     with tempfile.TemporaryDirectory(prefix=f'wac-auto-{key}-') as tmp:
         out_dir = Path(tmp) / key
         out_dir.mkdir(parents=True)
-        generate_run(
-            cards, [key], out_dir, draft, max(1, int(workers)),
-            voice='auto' if voice_wav else 'off',
-            thumb_style='auto',
-            embed_cover=True,
-        )
+        import intro_lab
+        reservation = intro_lab.reserve(data_dir, 'video')
+        try:
+            chosen_style = choose_thumbnail(data_dir, key, reservation[0])
+            ran_remote = False
+            if use_remote:
+                try:
+                    render_info = remote_render.render_video(
+                        data_dir, key, out_dir,
+                        draft=draft,
+                        voice='auto' if voice_wav else 'off',
+                        thumb_style=chosen_style,
+                        embed_cover=True,
+                        intro=reservation[0],
+                        make_sheet=True,
+                        cfg=rcfg,
+                    )
+                    ran_remote = True
+                except remote_render.RemoteRenderError as exc:
+                    if not rcfg['fallback']:
+                        raise
+                    report(f'2/5 · Nodo remoto no disponible ({exc}); continuando render local…')
+            if not ran_remote:
+                from generate import run as generate_run
+                generate_run(
+                    cards, [key], out_dir, draft, max(1, int(workers)),
+                    voice='auto' if voice_wav else 'off',
+                    thumb_style=chosen_style,
+                    embed_cover=True, intro=reservation[0],
+                )
+        except BaseException:
+            intro_lab.rollback(data_dir, reservation)
+            raise
         # In draft mode generate_run appends '-draft'; normalize filenames if needed
         if draft:
             base = 'WhatAmICraft-' + key.replace('_', '-')
@@ -123,8 +182,24 @@ def produce_one(data_dir: Path, *, block: str | None = None, allow_tts: bool = T
                 if dfile.is_file():
                     dfile.rename(out_dir / (base + ext))
         meta_path, cover_path, video_path = inventory.paths(out_dir, key)
-        report(f'3/4 · Render listo ({pretty}). Validando video y armando vista previa…')
-        sheet = make_contact_sheet(video_path, out_dir / 'contact-sheet.png')
+        try:
+            info = json.loads(meta_path.read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            info = {}
+        report(f'3/5 · Render listo ({pretty}). Validando video y armando vista previa…')
+        sheet_path = out_dir / 'contact-sheet.png'
+        sheet = sheet_path if sheet_path.is_file() else make_contact_sheet(video_path, sheet_path)
+
+        if allow_ai_copy:
+            report(f'4/5 · Generando título y descripción dinámica con IA ({copy_gen.DEFAULT_MODEL})…')
+        else:
+            report(f'4/5 · Preparando metadatos base para {pretty}…')
+        copy_data = copy_gen.generate_ai_copy(
+            key, card, info, data_dir,
+            allow_ai=allow_ai_copy,
+            runner=copy_runner,
+        )
+
         note = 'Regenerado a pedido' if reason == 'regenerate' else ''
         staged = rq.stage_video(
             data_dir, key, out_dir,
@@ -132,6 +207,7 @@ def produce_one(data_dir: Path, *, block: str | None = None, allow_tts: bool = T
             note=note,
             validate_trio=not draft,
             cards=cards,
+            copy=copy_data,
         )
         if sheet is not None:
             dst_sheet = rq.pending_videos_dir(data_dir) / key / 'contact-sheet.png'
@@ -139,7 +215,7 @@ def produce_one(data_dir: Path, *, block: str | None = None, allow_tts: bool = T
 
     delivery = None
     if send_telegram and cfg.get('configured'):
-        report(f'4/4 · Subiendo MP4 de {pretty} a Telegram…')
+        report(f'5/5 · Subiendo MP4 + título y descripción a Telegram…')
         bot = ApprovalBot(data_dir)
         delivery = bot.send_pending()
 
@@ -148,6 +224,9 @@ def produce_one(data_dir: Path, *, block: str | None = None, allow_tts: bool = T
         'key': key,
         'reason': reason,
         'voice': voice_info,
+        'render': render_info,
+        'copy': copy_data,
+        'recent_copy': copy_gen.recent_copy(data_dir, exclude_key=key, limit=8),
         'staged': staged,
         'contact_sheet': str(rq.pending_videos_dir(data_dir) / key / 'contact-sheet.png'),
         'delivery': delivery,
@@ -158,8 +237,10 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description='Producción periódica de 1 video WhatAmICraft (Carril 1)')
     parser.add_argument('--data', default=str(inventory.DATA), help='Directorio de datos locales')
     parser.add_argument('--block', default=None, help='Forzar un bloque específico')
-    parser.add_argument('--workers', type=int, default=1, help='Hilos de render (1 recomendado en mini PC)')
+    parser.add_argument('--workers', type=int, default=1, help='Hilos de render local (el nodo remoto usa WAC_RENDER_WORKERS)')
+    parser.add_argument('--local', action='store_true', help='Forzar render local ignorando WAC_RENDER_HOST')
     parser.add_argument('--no-tts', action='store_true', help='No sintetizar ElevenLabs si falta caché')
+    parser.add_argument('--no-ai-copy', action='store_true', help='No invocar IA para título/descripción (usar fallback o guardar luego)')
     parser.add_argument('--no-send', action='store_true', help='No enviar a Telegram todavía')
     parser.add_argument('--draft', action='store_true', help='Render rápido de borrador')
     parser.add_argument('--force', action='store_true', help='Ignorar el tope max_pending')
@@ -169,10 +250,12 @@ def main(argv=None) -> int:
         Path(args.data),
         block=args.block,
         allow_tts=not args.no_tts,
+        allow_ai_copy=not args.no_ai_copy,
         send_telegram=not args.no_send,
         draft=args.draft,
         force=args.force,
         workers=args.workers,
+        force_local=args.local,
     )
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0

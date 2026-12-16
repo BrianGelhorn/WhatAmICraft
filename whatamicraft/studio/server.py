@@ -30,19 +30,20 @@ from social_api import Client, NETWORKS, Problem, GrantExpired, TransportError, 
 TZ = ZoneInfo('America/Argentina/Buenos_Aires')
 PORT = 8767
 SECTIONS = {
-    'metricas': {'sync', 'latest'},
+    'metricas': {'sync', 'latest', 'experiment'},
     'publicaciones': {'schedule','pause','cancel','retry','link','retire','reset_inbox','edition','thumbnail'},
     'cuentas': {'probe','connect','recent'},
 }
-THUMBNAIL_STYLES = ('split_peek', 'macro_zoom', 'versus_bait', 'danger_clue')
+THUMBNAIL_STYLES = ('split_peek', 'macro_zoom', 'versus_bait', 'danger_clue', 'close_up', 'case_file')
 THUMBNAIL_LABELS = {
     'split_peek': 'Split Peek',
     'macro_zoom': 'Macro Zoom',
     'versus_bait': 'Versus Bait',
     'danger_clue': 'Danger Clue',
     'original': 'Original',
+    'close_up': 'Primer plano', 'case_file': 'Expediente',
 }
-FIELDS = ('views','reach','likes','shares','comments','saved','avg','skip','engaged','like_rate')
+FIELDS = ('views','reach','likes','shares','comments','saved','avg','skip','engaged','like_rate','followers','cover_impressions','cover_clicks')
 DB_SCHEMA = """
 CREATE TABLE IF NOT EXISTS accounts(net TEXT PRIMARY KEY, uid TEXT, name TEXT, checked INT, error TEXT);
 CREATE TABLE IF NOT EXISTS posts(
@@ -97,8 +98,18 @@ def valid_metrics(values):
         if k not in ('skip','avg','like_rate') and not v.is_integer():
             raise Problem('Se necesita un número entero en '+k)
         result[k] = v
+    if 'cover_impressions' in result or 'cover_clicks' in result:
+        if not {'cover_impressions','cover_clicks'} <= result.keys() or result['cover_clicks'] > result['cover_impressions']:
+            raise Problem('Ingresá impresiones y clics de portada del mismo corte; los clics no pueden superar las impresiones.')
     if not result:
         raise Problem('Sin métricas disponibles')
+    for field in ('retention_seconds','retention_ratio'):
+        series = values.get(field)
+        if isinstance(series, list) and 0 < len(series) <= 600:
+            if all(isinstance(pair,list) and len(pair)==2 and all(type(x) in (int,float)
+                   and 0 <= x <= 1e6 for x in pair) and pair[0] <= (1 if field=='retention_ratio' else 600)
+                   for pair in series):
+                result[field] = sorted(series)
     if values.get('partial'):
         result['partial'] = str(values['partial'])[:100]
     return result
@@ -245,6 +256,56 @@ class Studio:
         row=self.sql('SELECT * FROM posts WHERE key=? AND net=?',(key,net)).fetchone()
         return dict(row) if row else {}
 
+    def creative(self, key, *, archived=False):
+        """Identify the local asset, not a promise that a platform displayed it."""
+        from intro_specs import RECIPES, CONCEPTS, concept
+        try:
+            meta, cover, _ = self.media(key)
+            info = json.loads(meta.read_bytes())
+            if not isinstance(info,dict):return {}
+            digest = hashlib.sha256(cover.read_bytes()).hexdigest()
+        except (OSError, ValueError, Problem):
+            return {}
+        recipe = info.get('intro_id') or ''
+        group = concept(recipe) if recipe in RECIPES else ''
+        label = CONCEPTS.get(group,'')
+        if not recipe and info.get('edition')==10:
+            group,label='classic','Quiz original'
+        folder=cover.parent/'thumbnails'
+        style=''
+        for variant in THUMBNAIL_STYLES:
+            candidate=folder/(variant+'.png')
+            try:
+                if candidate.is_file() and hashlib.sha256(candidate.read_bytes()).hexdigest()==digest:
+                    style=variant;break
+            except OSError:continue
+        if not style:
+            selected=self.flag('thumb:'+key,'')
+            original=folder/'original.png'
+            try:
+                matches=original.is_file() and hashlib.sha256(original.read_bytes()).hexdigest()==digest
+            except OSError:matches=False
+            generated=info.get('thumbnail_style')
+            if generated in THUMBNAIL_STYLES and (matches or not selected and not original.exists()):
+                style=generated
+            elif matches:style='original'
+        return dict(concept=group, intro=label, recipe=recipe if recipe in RECIPES else '',
+                    seconds=info.get('intro_seconds'), thumb=style, sha256=digest,
+                    source='archive' if archived else 'submission')
+
+    def publication_creatives(self, posts):
+        archive={}
+        for post in posts:
+            if post.get('phase')!='live':continue
+            key,net=post['key'],post['net']
+            raw=self.flag('creative:'+key+':'+net)
+            if raw:
+                try:post['creative']=json.loads(raw)
+                except ValueError:post['creative']={}
+            elif (self.data/'published'/key).is_dir():
+                if key not in archive:archive[key]=self.creative(key,archived=True)
+                post['creative']=archive[key]
+
     def card_summary(self, key):
         from timeline import SHORT_LENGTH as LENGTH
         card = self.q.cards[key]
@@ -264,6 +325,9 @@ class Studio:
                 seconds=meta.get('seconds', LENGTH if short else 14) if snappy else (LENGTH if short else 14),
                 voice=(short or snappy) and meta.get('voice') not in ('off', None),
             )
+            if version == current:
+                versions[version].update(reveal=meta.get('reveal'), style=meta.get('style'),
+                                         ending=meta.get('epilogue'), difficulty=meta.get('difficulty'))
             if version == current and (short or snappy) and meta.get('lines'):
                 versions[version]['clue'] = meta['lines'][1 if snappy and len(meta['lines']) > 1 else 0]
         result = dict(name=title_for(key), clue=card['clues'][0]['caption'],
@@ -275,6 +339,12 @@ class Studio:
         try:
             cover = self.media(key, current)[1]
             result['thumb_rev'] = cover.stat().st_mtime_ns
+            import copy_gen
+            saved_copy = copy_gen.load_video_copy(cover.parent)
+            if saved_copy:
+                result['suggested_title'] = saved_copy['title']
+                result['suggested_caption'] = saved_copy['caption']
+                result['copy_source'] = saved_copy.get('copy_source', '')
         except (Problem, OSError):
             pass
         return result
@@ -426,10 +496,13 @@ class Studio:
                 result['posts'] = [dict(r) for r in self.sql("""SELECT key,net,phase,remote,published,own,link,error
                                     FROM posts WHERE phase='live' ORDER BY published DESC""")]
             if section != 'publicaciones':
+                self.publication_creatives(result['posts'])
                 history=[dict(r) for r in self.sql('SELECT * FROM samples ORDER BY stamp')]
                 for r in history:
                     r['metrics']=json.loads(r['metrics'])
                 result['samples'] = history
+                result['experiments'] = {row['name'][11:]:json.loads(row['value']) for row in
+                    self.sql("SELECT name,value FROM flags WHERE name LIKE 'experiment:%'")}
             return result
 
     def provider_action(self, op, net, d):
@@ -563,6 +636,18 @@ class Studio:
         if op in ('probe','recent','connect','latest'):
             return self.provider_action(op,net,d)
         with self.lock:
+            if op=='experiment':
+                if not key or not self.sql("SELECT 1 FROM posts WHERE key=? AND phase='live'",(key,)).fetchone():
+                    raise Problem('Elegí un video publicado.')
+                values = {}
+                for field in ('hook','difficulty','ending','format'):
+                    text = d.get(field,'')
+                    if not isinstance(text,str) or len(text)>64 or not text.isprintable() and text:
+                        raise Problem('Etiqueta inválida.')
+                    if text.strip():
+                        values[field]=text.strip()
+                self.setflag('experiment:'+key,json.dumps(values))
+                return {'ok':True}
             if op=='pause':
                 self.setflag('paused',int(bool(d['value'])))
             elif op=='sync':
@@ -602,6 +687,7 @@ class Studio:
                         or self.sql("SELECT 1 FROM samples WHERE key=? AND net=?",(key,net)).fetchone()):
                     raise Problem('Solo se puede restablecer un borrador de TikTok sin publicación ni métricas.')
                 self.sql("DELETE FROM posts WHERE key=? AND net=? AND phase='inbox' AND remote=?",(key,net,d['remote']))
+                self.sql('DELETE FROM flags WHERE name=?',('creative:'+key+':'+net,))
             elif op=='retry':
                 row=self.post(key,net)
                 if row.get('phase')!='review' or not d.get('checked') or row['uid']!=self.account(net).get('uid'):
@@ -642,6 +728,8 @@ class Studio:
                         checkpoint('queued','')
                         return
                     selected_thumb=self.flag('thumb:'+key)
+                    # Freeze before any external handoff, including asynchronous/inbox flows.
+                    self.setflag('creative:'+key+':'+net,json.dumps(self.creative(key)))
                 with _video_with_cover_frame0(meta,cover,video,selected_style=selected_thumb) as upload_video:
                     phase,remote=client.publish(upload_video,row['title'],row['caption'],checkpoint,cover=cover)
             else:
@@ -1052,6 +1140,35 @@ def handler(studio, secret, page=None):
                 result, status = {'error':'No se pudo cargar el plan a largo plazo.'}, 500
             self.reply(result, code=status)
 
+        def activity(self):
+            try:
+                from activity import collect as collect_activity
+                data_dir = studio.data if studio is not None else inventory.DATA
+                result, status = collect_activity(data_dir), 200
+            except Exception:
+                result, status = {'error': 'No se pudo consultar la actividad del sistema.'}, 500
+            self.reply(result, code=status)
+
+        def activity_run(self, session_id):
+            from urllib.parse import parse_qs
+            try:
+                from activity import run_detail
+                qs = parse_qs(self.path.split('?', 1)[1]) if '?' in self.path else {}
+                raw_after = (qs.get('after') or ['-1'])[0]
+                try:
+                    after_seq = int(raw_after)
+                except ValueError:
+                    return self.reply({'error': 'Parámetro after inválido.'}, code=400)
+                detail = run_detail(session_id, after_seq=after_seq)
+                if detail is None:
+                    return self.reply({'error': 'Corrida no encontrada.'}, code=404)
+                result, status = detail, 200
+            except ValueError as exc:
+                result, status = {'error': str(exc)}, 400
+            except Exception:
+                result, status = {'error': 'No se pudo consultar el detalle de la corrida.'}, 500
+            self.reply(result, code=status)
+
         def do_GET(self):
             if not self.allowed():
                 return self.reply({},code=403)
@@ -1060,6 +1177,8 @@ def handler(studio, secret, page=None):
                 return self.reply((HERE/'architecture.js').read_bytes(),'text/javascript; charset=utf-8')
             if clean_path == '/roadmap.js':
                 return self.reply((HERE/'roadmap.js').read_bytes(),'text/javascript; charset=utf-8')
+            if clean_path == '/activity.js':
+                return self.reply((HERE/'activity.js').read_bytes(),'text/javascript; charset=utf-8')
             mm = re.fullmatch(r'/api/arquitectura/media/([a-z0-9_]{1,48})/([a-z0-9_]+\.(?:mp4|wav))', clean_path)
             if mm:
                 from architecture_probe import media_file
@@ -1072,7 +1191,7 @@ def handler(studio, secret, page=None):
                 self.send_header('Location','/cuentas')
                 self.end_headers()
                 return
-            pages = ('/', '/arquitectura', '/plan', *('/'+slug for slug in SECTIONS))
+            pages = ('/', '/actividad', '/arquitectura', '/plan', *('/'+slug for slug in SECTIONS))
             if studio is None:
                 if clean_path in pages:
                     return self.reply(page or desktop_page(),'text/html; charset=utf-8')
@@ -1080,6 +1199,11 @@ def handler(studio, secret, page=None):
                     return self.architecture()
                 if clean_path == '/api/plan':
                     return self.roadmap()
+                if clean_path == '/api/actividad':
+                    return self.activity()
+                ar = re.fullmatch(r'/api/actividad/run/([A-Za-z0-9_-]{4,80})', clean_path)
+                if ar:
+                    return self.activity_run(ar[1])
                 if self.path=='/api/elevenlabs':
                     return self.narration()
                 if self.path=='/api/telegram':
@@ -1097,6 +1221,11 @@ def handler(studio, secret, page=None):
                 return self.architecture()
             if clean_path == '/api/plan':
                 return self.roadmap()
+            if clean_path == '/api/actividad':
+                return self.activity()
+            ar = re.fullmatch(r'/api/actividad/run/([A-Za-z0-9_-]{4,80})', clean_path)
+            if ar:
+                return self.activity_run(ar[1])
             if self.path=='/api/elevenlabs':
                 return self.narration(self.command=='POST')
             if self.path=='/api/telegram':
@@ -1113,7 +1242,7 @@ def handler(studio, secret, page=None):
                     return self.reply(studio.thumbnail_variants(mt[1]))
                 except (Problem,OSError) as exc:
                     return self.reply({'error':message(exc)},code=400)
-            ti=re.fullmatch('/thumbnail/([a-z0-9_]+)/(split_peek|macro_zoom|versus_bait|danger_clue|original)',clean_path)
+            ti=re.fullmatch('/thumbnail/([a-z0-9_]+)/(split_peek|macro_zoom|versus_bait|danger_clue|close_up|case_file|original)',clean_path)
             if ti:
                 try:
                     return self.reply(studio.thumbnail_image(ti[1],ti[2]).read_bytes(),'image/png')

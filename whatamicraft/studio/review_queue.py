@@ -13,55 +13,10 @@ HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
+import copy_gen
 import inventory
 
 TZ = ZoneInfo('America/Argentina/Buenos_Aires')
-
-# Spoiler-free varied hooks keyed by block family/theme so consecutive uploads never repeat identical YouTube titles.
-_FAMILY_HOOKS = {
-    'fire': [
-        'Only 5% of Minecraft players guess this fiery block in 3 clues',
-        'Can you name this Nether-heat Minecraft block before clue 3?',
-        'Guess this blazing Minecraft block from 3 clues',
-    ],
-    'water': [
-        'Can you guess this underwater Minecraft block in 3 clues?',
-        'Only true Minecraft pros name this ocean block by clue 2',
-        '3 clues to guess this water-reacting Minecraft block',
-    ],
-    'ice': [
-        'Can you guess this frozen Minecraft block in 3 clues?',
-        'Only veteran Minecraft players guess this slippery block fast',
-        'Name this icy Minecraft block before the timer runs out',
-    ],
-    'slime': [
-        'Can you guess this bouncy Minecraft block in 3 clues?',
-        'This sticky Minecraft block fools most players — 3 clues',
-        'Name this springy Minecraft block before clue 3',
-    ],
-    'redstone': [
-        'Only Redstone pros guess this Minecraft block in 3 clues',
-        'Can you name this signal-powered Minecraft block in 3 clues?',
-        '3 clues to guess this classic Redstone block in Minecraft',
-    ],
-    'ore': [
-        'Can you guess this rare Minecraft ore block in 3 clues?',
-        'Only hardcore miners name this Minecraft block by clue 2',
-        '3 clues to identify this underground Minecraft block',
-    ],
-    'nature': [
-        'Can you guess this Overworld Minecraft block in 3 clues?',
-        '3 quick clues to guess this natural Minecraft block',
-        'Only real Minecraft fans name this block before clue 3',
-    ],
-}
-_GENERIC_HOOKS = [
-    'Can you guess this Minecraft block in 3 clues?',
-    'Only 1% of Minecraft players get this block on clue 1',
-    '3 clues — how fast can you name this Minecraft block?',
-    'Bet you cannot guess this Minecraft block before clue 3',
-    'Think you know Minecraft? Guess this block in 3 clues',
-]
 
 
 def _safe_id(value: str) -> str:
@@ -91,47 +46,14 @@ def pending_scenes_dir(data_dir: Path) -> Path:
 
 
 def build_copy(key: str, card: dict | None = None, info: dict | None = None,
-               *, recent_titles: set[str] | None = None) -> tuple[str, str]:
-    """Generate a spoiler-free, block-specific title and caption (never leaks the secret block name)."""
-    card = card or {}
-    info = info or {}
-    shots = ' '.join(str(x) for x in (info.get('shots') or []))
-    family = str(card.get('family') or '').lower()
-    if any(w in shots or w in family for w in ('fire', 'lava', 'heat', 'magma', 'nether')):
-        bucket = _FAMILY_HOOKS['fire']
-    elif any(w in shots or w in family for w in ('bubble', 'water', 'flood', 'soak', 'ocean')):
-        bucket = _FAMILY_HOOKS['water']
-    elif any(w in shots or w in family for w in ('ice', 'boat', 'frost', 'cold')):
-        bucket = _FAMILY_HOOKS['ice']
-    elif any(w in shots or w in family for w in ('bounce', 'sticky', 'jelly', 'honey', 'slime')):
-        bucket = _FAMILY_HOOKS['slime']
-    elif any(w in shots or w in family for w in ('signal', 'current', 'redstone', 'piston', 'power')):
-        bucket = _FAMILY_HOOKS['redstone']
-    elif any(w in shots or w in family for w in ('ore', 'smelt', 'gem', 'mine', 'mineral')):
-        bucket = _FAMILY_HOOKS['ore']
-    elif any(w in shots or w in family for w in ('grow', 'garden', 'plant', 'wood', 'leaf')):
-        bucket = _FAMILY_HOOKS['nature']
-    else:
-        bucket = _GENERIC_HOOKS
-    used = {str(t).strip().lower() for t in (recent_titles or ()) if t}
-    forbidden = [w for w in key.lower().split('_') if len(w) > 3 and w not in ('block', 'stone', 'wood')]
-    candidates = list(bucket) + [h for h in _GENERIC_HOOKS if h not in bucket]
-    start = int(hashlib.sha256(key.encode('utf-8')).hexdigest()[:8], 16) % len(bucket)
-    ordered = candidates[start:] + candidates[:start]
-    safe = [c for c in ordered if not any(w in c.lower() for w in forbidden)] or _GENERIC_HOOKS
-    title = next((c for c in safe if c.strip().lower() not in used), safe[0])[:98]
-    difficulty = str((card.get('funnel') or {}).get('difficulty') or '').strip()
-    diff_line = f'Difficulty: {difficulty} · ' if difficulty else ''
-    caption = (
-        f'{diff_line}Which clue gave it away? 👀 Comment 3, 2 or 1!\n\n'
-        '#shorts #minecraft #minecraftquiz #guesstheblock #whatamicraft'
-    )
-    return title, caption
+               *, recent_titles: set[str] | None = None, recent: list[dict] | None = None) -> tuple[str, str]:
+    """Generate a spoiler-free, varied block-specific title and dynamic description fallback."""
+    return copy_gen.fallback_copy(key, card, info, recent=recent, recent_titles=recent_titles)
 
 
 def stage_video(data_dir: Path, key: str, source_dir: Path, *,
                 source_label: str = 'automation', note: str = '', validate_trio: bool = False,
-                cards: dict | None = None) -> dict:
+                cards: dict | None = None, copy: dict | None = None) -> dict:
     """Copy a completed block trio (.json, .png, .mp4) into pending_review/<key>/."""
     key = _safe_id(key)
     src = Path(source_dir)
@@ -153,6 +75,7 @@ def stage_video(data_dir: Path, key: str, source_dir: Path, *,
         info = json.loads(meta_path.read_text(encoding='utf-8'))
     except (OSError, ValueError):
         info = {}
+    saved_copy = dict(copy) if isinstance(copy, dict) else copy_gen.load_video_copy(src)
     record = {
         'kind': 'video',
         'key': key,
@@ -163,12 +86,28 @@ def stage_video(data_dir: Path, key: str, source_dir: Path, *,
         'seconds': info.get('seconds'),
         'voice': info.get('voice', ''),
         'style': info.get('style', ''),
+        'intro_id': info.get('intro_id') or '',
+        'intro_title': info.get('intro_title') or '',
+        'thumbnail_style': info.get('thumbnail_style') or '',
         'epilogue_id': info.get('epilogue_id') or '',
         'shots': info.get('shots') or [],
         'lines': info.get('lines') or [],
         'source': source_label,
         'note': note,
     }
+    if saved_copy.get('title') and saved_copy.get('caption'):
+        copy_payload = {
+            'key': key,
+            'title': str(saved_copy['title']).strip(),
+            'caption': str(saved_copy['caption']).strip(),
+            'copy_source': str(saved_copy.get('copy_source') or 'saved'),
+            'copy_generated_at': int(saved_copy.get('copy_generated_at') or time.time()),
+        }
+        record['title'] = copy_payload['title']
+        record['caption'] = copy_payload['caption']
+        record['copy_source'] = copy_payload['copy_source']
+        record['copy_generated_at'] = copy_payload['copy_generated_at']
+        (tmp / 'copy.json').write_text(json.dumps(copy_payload, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
     (tmp / 'review.json').write_text(json.dumps(record, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
     if dest.exists():
         shutil.rmtree(dest)
@@ -199,6 +138,12 @@ def list_pending_videos(data_dir: Path) -> list[dict]:
         rec.setdefault('status', 'pending')
         rec.setdefault('staged_at', int(video_path.stat().st_mtime))
         rec['sha256'] = sha256_file(video_path)
+        if not (rec.get('title') and rec.get('caption')):
+            saved = copy_gen.load_video_copy(folder)
+            if saved:
+                rec.setdefault('title', saved['title'])
+                rec.setdefault('caption', saved['caption'])
+                rec.setdefault('copy_source', saved.get('copy_source', ''))
         rec['video_path'] = str(video_path)
         rec['cover_path'] = str(cover_path)
         rec['meta_path'] = str(meta_path)
@@ -209,14 +154,21 @@ def list_pending_videos(data_dir: Path) -> list[dict]:
 
 def stage_scene_demo(data_dir: Path, slug: str, video_path: Path, *,
                      title: str, kind: str = 'remate', branch: str = '',
-                     families: list[str] | None = None, summary: str = '',
-                     tests_ok: bool = True) -> dict:
+                     worktree: str = '', families: list[str] | None = None,
+                     summary: str = '', tests_ok: bool = True,
+                     failure_reason: str = '', intro_id: str = '') -> dict:
     """Stage a reusable scene/clue demo generated in an isolated worktree for Telegram approval."""
     slug = _safe_id(slug)
     src_video = Path(video_path)
     if not src_video.is_file():
         raise ValueError('Falta el MP4 demo de la escena')
     dest = pending_scenes_dir(data_dir) / slug
+    prev_history = []
+    if (dest / 'scene.json').is_file():
+        try:
+            prev_history = list(json.loads((dest / 'scene.json').read_text(encoding='utf-8')).get('feedback_history') or [])
+        except (OSError, ValueError):
+            prev_history = []
     tmp = pending_scenes_dir(data_dir) / f'.{slug}.tmp'
     if tmp.exists():
         shutil.rmtree(tmp)
@@ -228,10 +180,14 @@ def stage_scene_demo(data_dir: Path, slug: str, video_path: Path, *,
         'slug': slug,
         'title': title,
         'piece_kind': kind,
+        'intro_id': intro_id,
         'branch': branch,
+        'worktree': worktree,
         'families': list(families or []),
         'summary': summary,
         'tests_ok': bool(tests_ok),
+        'failure_reason': str(failure_reason or '').strip(),
+        'feedback_history': prev_history,
         'status': 'pending',
         'staged_at': int(time.time()),
         'sha256': sha256_file(dst_video),
@@ -297,6 +253,7 @@ def approve_video(data_dir: Path, key: str, *, studio=None, auto_schedule: bool 
     except (OSError, ValueError):
         info = {}
 
+    saved_copy = copy_gen.load_video_copy(src)
     ready_root = Path(data_dir) / 'ready'
     ready_root.mkdir(mode=0o700, parents=True, exist_ok=True)
     dest = ready_root / key
@@ -306,6 +263,8 @@ def approve_video(data_dir: Path, key: str, *, studio=None, auto_schedule: bool 
     if review_file.is_file():
         review_file.unlink()
     shutil.move(str(src), str(dest))
+    if saved_copy.get('title') and saved_copy.get('caption') and not (dest / 'copy.json').is_file():
+        (dest / 'copy.json').write_text(json.dumps(saved_copy, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
 
     result = {
         'key': key,
@@ -313,7 +272,9 @@ def approve_video(data_dir: Path, key: str, *, studio=None, auto_schedule: bool 
         'scheduled': False,
         'nets': [],
         'due': None,
-        'title': '',
+        'title': saved_copy.get('title', ''),
+        'caption': saved_copy.get('caption', ''),
+        'copy_source': saved_copy.get('copy_source', ''),
         'paused': False,
         'note': '',
     }
@@ -351,7 +312,18 @@ def approve_video(data_dir: Path, key: str, *, studio=None, auto_schedule: bool 
         due = next_publish_slot(queued_dues, slot_time=slot_time, now_ts=now_ts)
         recent_titles = {p.get('title', '') for p in snap.get('posts', [])[:12] if p.get('title')}
         card = studio.q.cards.get(key, {})
-        title, caption = build_copy(key, card, info, recent_titles=recent_titles)
+        copy_source = ''
+        if saved_copy.get('title') and saved_copy.get('caption'):
+            ok_copy, _ = copy_gen.validate_copy(key, saved_copy['title'], saved_copy['caption'], card=card, recent=[])
+            if ok_copy:
+                title, caption = saved_copy['title'], saved_copy['caption']
+                copy_source = saved_copy.get('copy_source') or 'ai'
+            else:
+                title, caption = build_copy(key, card, info, recent_titles=recent_titles)
+                copy_source = 'fallback'
+        else:
+            title, caption = build_copy(key, card, info, recent_titles=recent_titles)
+            copy_source = 'fallback'
         edition = studio.flag('edition:' + key, 'base')
         studio.action({
             'op': 'schedule',
@@ -365,7 +337,7 @@ def approve_video(data_dir: Path, key: str, *, studio=None, auto_schedule: bool 
             'inbox': 'tiktok' in eligible,
             'version': edition,
         })
-        result.update(scheduled=True, nets=eligible, due=due, title=title)
+        result.update(scheduled=True, nets=eligible, due=due, title=title, caption=caption, copy_source=copy_source)
         return result
     finally:
         if own_studio:
@@ -433,6 +405,40 @@ def append_feedback(data_dir: Path, target_kind: str, target_id: str, text: str)
             f.write_text(json.dumps(rec, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
             return True
     return False
+
+
+def record_feedback_prompt(data_dir: Path, target_kind: str, target_id: str, prompt_text: str) -> dict:
+    """Persist a user modification prompt on a pending video or scene and return its metadata."""
+    note = (prompt_text or '').strip()
+    if not note:
+        raise ValueError('El prompt está vacío.')
+    target_id = _safe_id(target_id)
+    entry = {'at': int(time.time()), 'prompt': note}
+    if target_kind == 'video':
+        f = pending_videos_dir(data_dir) / target_id / 'review.json'
+        if not f.is_file():
+            raise ValueError(f'No hay video pendiente para {target_id}.')
+        rec = json.loads(f.read_text(encoding='utf-8'))
+        hist = list(rec.get('feedback_history') or [])
+        hist.append(entry)
+        rec['feedback_history'] = hist
+        rec['regen_reason'] = note
+        rec['status'] = 'regenerate_requested'
+        f.write_text(json.dumps(rec, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+        return rec
+    if target_kind == 'scene':
+        f = pending_scenes_dir(data_dir) / target_id / 'scene.json'
+        if not f.is_file():
+            raise ValueError(f'No hay demo de escena pendiente para {target_id}.')
+        rec = json.loads(f.read_text(encoding='utf-8'))
+        hist = list(rec.get('feedback_history') or [])
+        hist.append(entry)
+        rec['feedback_history'] = hist
+        rec['last_prompt'] = note
+        rec['status'] = 'refining'
+        f.write_text(json.dumps(rec, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+        return rec
+    raise ValueError('Tipo de feedback inválido.')
 
 
 def decide_scene(data_dir: Path, slug: str, decision: str, *, reason: str = '') -> dict:

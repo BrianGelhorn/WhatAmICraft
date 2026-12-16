@@ -542,11 +542,21 @@ class Client:
             try:
                 report = call('https://youtubeanalytics.googleapis.com/v2/reports',token=token,query={
                     'ids':'channel==MINE','filters':'video=='+mid,'startDate':'2020-01-01',
-                    'endDate':date.today().isoformat(),'metrics':'averageViewDuration,shares,engagedViews'})
+                    'endDate':date.today().isoformat(),'metrics':'averageViewDuration,shares,engagedViews,subscribersGained'})
                 if report.get('rows'):
-                    out.update(zip(['avg','shares','engaged'],report['rows'][0]))
+                    out.update(zip(['avg','shares','engaged','followers'],report['rows'][0]))
             except Problem:
                 out['partial'] = 'YouTube Analytics sin acceso'
+            if out.get('views',0)>0:
+                try:
+                    detail = call('https://youtubeanalytics.googleapis.com/v2/reports',token=token,query={
+                        'ids':'channel==MINE','filters':'video=='+mid,'startDate':'2020-01-01',
+                        'endDate':date.today().isoformat(),'dimensions':'elapsedVideoTimeRatio',
+                        'metrics':'audienceWatchRatio'})
+                    if detail.get('rows'):
+                        out['retention_ratio'] = detail['rows']
+                except Problem:
+                    out.setdefault('partial','Sin curva de retención')
             return out
         if self.net == 'instagram':
             keys = ['views','reach','likes','comments','saved','shares','ig_reels_avg_watch_time','reels_skip_rate']
@@ -578,6 +588,11 @@ class Client:
             'blue_reels_play_count','fb_reels_total_plays') if k in insights),None),
             avg=avg/1000 if avg is not None else None,shares=actions.get('share',actions.get('shares')),
             comments=actions.get('comment',actions.get('comments')))
+        graph = insights.get('post_video_retention_graph')
+        if isinstance(graph,dict) and out.get('views'):
+            out['retention_seconds'] = [[int(k),v] for k,v in graph.items() if str(k).isdigit() and len(str(k))<5]
+        if insights.get('post_video_followers') is not None:
+            out['followers'] = insights['post_video_followers']
         try:
             stat = call(self.graph+mid,token=token,query={'fields':'likes.limit(0).summary(true),comments.limit(0).summary(true)'})
             for k in ('likes','comments'):

@@ -74,18 +74,18 @@ a{color:var(--lime)}#msg{position:fixed;bottom:20px;left:50%;transform:translate
 <script>
 'use strict';
 const preview=/*PREVIEW*/null, $=id=>document.getElementById(id), nets={instagram:'Instagram',facebook:'Facebook',tiktok:'TikTok',youtube:'YouTube'}, shortNets={instagram:'IG',facebook:'FB',tiktok:'TT',youtube:'YT'}, netOrder=Object.keys(nets), colors={instagram:'#fc86bc',facebook:'#79aaff',tiktok:'#66e4e0',youtube:'#ff7f7e'};
-const fields={views:'Vistas',reach:'Alcance',likes:'Me gusta',comments:'Comentarios',shares:'Compartidos',saved:'Guardados',skip:'Omisiones (%)',avg:'Promedio (s)',like_rate:'Me gusta (%)',engaged:'Vistas con interacción'};
+const fields={cover_impressions:'Impresiones de miniatura',cover_clicks:'Clics en miniatura',followers:'Seguidores ganados',views:'Vistas',reach:'Alcance',likes:'Me gusta',comments:'Comentarios',shares:'Compartidos',saved:'Guardados',skip:'Omisiones (%)',avg:'Promedio (s)',like_rate:'Me gusta (%)',engaged:'Vistas con interacción'};
 const labels={queued:'Programado',sending:'Enviando',uploading:'Subiendo',finishing:'Confirmando',container:'Procesando',processing:'Procesando',inbox:'Completar en TikTok',review:'Revisar',live:'Publicado'};
-const thumbLabels={split_peek:'Split Peek',macro_zoom:'Macro Zoom',versus_bait:'Versus Bait',danger_clue:'Danger Clue',original:'Original'};
+const thumbLabels={split_peek:'Split Peek',macro_zoom:'Macro Zoom',versus_bait:'Versus Bait',danger_clue:'Danger Clue',close_up:'Primer plano',case_file:'Expediente',original:'Original'};
 const escapeHTML=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const e=escapeHTML, fmt=(v,s='')=>v==null?'—':Number(v).toLocaleString('es-AR',{maximumFractionDigits:2})+s;
 const dt=t=>t?new Date(t*1000).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'Sin hora confirmada';
 const local=t=>t?new Date(t*1000-10800000).toISOString().slice(0,16):'';
 const net=n=>'<span><i class="dot" style="--c:'+colors[n]+'"></i>'+nets[n]+'</span>', item=(p,k)=>p.key+'|'+p.net;
-const routes=['/metricas','/publicaciones','/cuentas','/arquitectura','/plan'];
+const routes=['/metricas','/publicaciones','/cuentas','/actividad','/arquitectura','/plan'];
 const offline=location.protocol==='file:';
 const currentSection=()=>offline?0:location.pathname==='/cuentas/elevenlabs'?2:Math.max(0,routes.indexOf(location.pathname));
-const endpoint=op=>'/api'+routes[['sync','latest'].includes(op)?0:['probe','connect','recent'].includes(op)?2:1];
+const endpoint=op=>'/api'+routes[['sync','latest','experiment'].includes(op)?0:['probe','connect','recent'].includes(op)?2:1];
 let tab=currentSection(),filter='all',horizon=0,data,urls={},messageTimer,videoURL,thumbURLs=[],expanded=new Set(),request=0,syncPending=false,syncTimer=null,wasSyncing=false;
 const isSyncing=()=>!preview&&(syncPending||!!data?.sync?.active);
 function syncFinishToast(s){
@@ -160,7 +160,7 @@ function measured(raw={}){
 }
 function rows(){
  return data.posts.filter(p=>p.phase==='live'&&(filter==='all'||p.net===filter)).map(p=>{
- let samples=historyFor(p),s=horizon?samples.find(s=>p.published&&s.stamp>=p.published+3600*horizon&&s.stamp<=p.published+3600*(horizon+2)):samples.at(-1);
+ let s=atAge(p,horizon);
  let m=measured(s?.metrics);return {p,s,m,external:m.likes==null?null:Math.max(0,m.likes-p.own)}
  })}
 function val(xs,mean=false){let v=xs.filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/(mean?v.length:1):null}
@@ -248,11 +248,111 @@ function compareFormats(r){
   return [label,group.length,fmt(val(group.map(x=>x.m.skip),true),'%'),fmt(val(group.map(x=>x.m.views)))]
  }),'')+'<small>Cada reel con dato de omisión cuenta una vez. El total de vistas incluye repeticiones.</small>'
 }
+const cuts=[1,6,12,24,48,72];
+function atAge(p,h){
+ // Cover-only counters are parallel observations, never a replacement for views.
+ const all=historyFor(p).filter(s=>Object.keys(s.metrics).some(k=>!['cover_clicks','cover_impressions','partial'].includes(k)));if(!h)return all.at(-1);
+ if(!p.published)return;
+ // Prefer the first measurement after the milestone. Accept early readings only within 5 min.
+ const d=s=>s.stamp-p.published-h*3600;
+ return all.find(s=>d(s)>=0&&d(s)<=3900)||all.filter(s=>d(s)<0&&d(s)>=-300).at(-1)
+}
+function tags(k){
+ const c=data.cards[k]||{},x=data.experiments?.[k]||{};
+ return {format:x.format||c.style||'',hook:x.hook||'',difficulty:x.difficulty||c.difficulty||'',ending:x.ending||(typeof c.ending==='string'?c.ending:'')}
+}
+function editTags(k){
+ const x=tags(k);show('Experimento · '+name(k),form('experiment','<input type="hidden" name="key" value="'+e(k)+'">'+
+ '<small>Las etiquetas se aplican al mismo video en todas las redes. No modifican el MP4 ni la programación.</small>'+
+ [['format','Formato'],['hook','Gancho inicial'],['difficulty','Dificultad'],['ending','Remate']].map(([id,t])=>field(t,id,x[id],'text','maxlength="64"')).join(''),'Guardar etiquetas'))
+}
+function curve(points,color,unit){
+ if(points.length<2)return '<small>Sin curva suficiente</small>';
+ const xmax=Math.max(.01,...points.map(p=>p[0])),ymax=Math.max(1,...points.map(p=>p[1]));
+ const coords=points.map(([x,y])=>[5+390*x/xmax,78-70*y/ymax]);
+ return '<svg role="img" aria-label="Evolución en '+unit+'" viewBox="0 0 400 84" style="width:100%;min-width:150px;max-width:480px;display:block"><path d="M5 8V78H395" stroke="#68768a" fill="none"/><polyline fill="none" stroke="'+color+'" stroke-width="2.5" points="'+coords.map(a=>a.join(',')).join(' ')+'"/>'+coords.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="3" fill="${color}"><title>${fmt(points[i][0],unit)} · ${fmt(points[i][1])}</title></circle>`).join('')+'</svg><small>0–'+fmt(xmax,unit)+' · máximo '+fmt(Math.max(...points.map(p=>p[1])))+'</small>'
+}
+function retention(k,m){
+ const c=data.cards[k]||{},dur=c.seconds;
+ const pts=m.retention_seconds||(dur&&m.retention_ratio?.map(([x,v])=>[x*dur,v]));
+ if(!pts?.length||!m.views)return {label:'—',pts:[]};
+ const near=c.reveal==null?null:pts.reduce((a,b)=>Math.abs(b[0]-c.reveal)<Math.abs(a[0]-c.reveal)?b:a);
+ return {label:near&&Math.abs(near[0]-c.reveal)<=.51?fmt(near[1]*100,'%')+' · '+fmt(near[0],' s'):'—',pts:pts.map(([x,v])=>[x,v*100])}
+}
+function growth(p){return historyFor(p).filter(s=>p.published&&s.stamp>=p.published&&s.metrics.views!=null).map(s=>[(s.stamp-p.published)/3600,s.metrics.views])}
+let creativeMode='concept', fixedCreative='';
+function creativeRows(r,h){
+ return r.map(({p})=>{
+  const asset=p.creative||{}, m=measured(atAge(p,h)?.metrics), pts=retention(p.key,m).pts;
+  const at=t=>{if(!pts.length||t==null)return null;
+   const x=pts.reduce((a,b)=>Math.abs(b[0]-t)<Math.abs(a[0]-t)?b:a);
+   return Math.abs(x[0]-t)<=.51?x[1]:null};
+  // Manual cover counters can arrive separately from a platform reading. Never infer clicks.
+  const window=historyFor(p).filter(s=>p.published&&s.metrics.cover_impressions>0&&s.metrics.cover_clicks!=null&&s.stamp-p.published-h*3600>=-300&&s.stamp-p.published-h*3600<=3900);
+  const counter=(window.find(s=>s.stamp>=p.published+h*3600)||window.at(-1))?.metrics;
+  return {p,asset,concept:asset.intro||'',thumb:thumbLabels[asset.thumb]||'',views:m.views,reach:m.reach,skip:m.skip,avg:m.avg,three:at(3),end:at(asset.seconds),counter}
+ })
+}
+function creativePanel(r,h){
+ const all=creativeRows(r,h),byIntro=creativeMode==='concept',other=byIntro?'thumb':'concept',pairs=creativeMode==='pair';
+ const options=[...new Set(all.map(x=>x[other]).filter(Boolean))].sort();
+ if(!options.includes(fixedCreative)||pairs)fixedCreative='';
+ const entries=all.filter(x=>!fixedCreative||x[other]===fixedCreative),bins=new Map();
+ for(const x of entries){
+  const label=pairs?(x.concept&&x.thumb?x.concept+' × '+x.thumb:''):x[creativeMode];
+  if(!label||(byIntro?x.views==null&&x.skip==null&&x.three==null:x.views==null&&!x.counter))continue;
+  const id=JSON.stringify([x.p.net,label]);
+  if(!bins.has(id))bins.set(id,{label,network:x.p.net,videos:new Map()});
+  bins.get(id).videos.set(x.p.key,x)
+ }
+ const groups=[...bins.values()].map(({network,label,videos})=>{
+  const xs=[...videos.values()],mean=k=>val(xs.map(x=>x[k]),true),count=k=>xs.filter(x=>x[k]!=null).length;
+  const impressions=val(xs.map(x=>x.counter?.cover_impressions)),clicks=val(xs.map(x=>x.counter?.cover_clicks));
+  const ctr=impressions?100*clicks/impressions:null;
+  const cell=(k,suffix='')=>fmt(mean(k),suffix)+(count(k)&&count(k)<xs.length?'<small>n = '+count(k)+'</small>':'');
+  const ranked=byIntro?mean('skip'):ctr;
+  const names=xs.map(x=>btn(name(x.p.key),'detail',item(x.p))).join(' ');
+  return {network,label,ranked,cols:[net(network),e(label),xs.length+(xs.length<3?' · preliminar':''),...(byIntro?[cell('skip','%'),cell('three','%'),cell('end','%'),cell('avg',' s')]:[fmt(ctr,'%')+(count('counter')&&count('counter')<xs.length?'<small>n = '+count('counter')+'</small>':''),fmt(impressions),fmt(clicks),cell('reach')]),cell('views'),names]}
+ }).sort((a,b)=>a.network.localeCompare(b.network)||Number(a.ranked==null)-Number(b.ranked==null)||(byIntro?1:-1)*(a.ranked-b.ranked)||a.label.localeCompare(b.label));
+ const mode=[['concept','Intros'],['thumb','Miniaturas'],['pair','Intro × miniatura']];
+ let html='<section class="gap" id="creative-lab"><div class="kicker">Creatividad · '+h+' h</div><h2>¿Qué funciona en distintos videos?</h2><div class="filters gap"><div class="tabs">'+mode.map(([id,title])=>'<button data-act="creative" data-id="'+id+'" class="'+(creativeMode===id?'active':'')+'">'+title+'</button>').join('')+'</div>';
+ if(!pairs)html+='<select id="creative-filter" aria-label="Mantener fija la otra variable">'+option('',byIntro?'Todas las miniaturas':'Todas las intros',fixedCreative)+options.map(x=>option(x,x,fixedCreative)).join('')+'</select>';
+ html+='</div><small>'+(byIntro?'Menos omisión primero. Retención a los 3 s y al final de la intro: punto más cercano (±0,51 s). Todas las caídas cuentan como una historia.':'Mayor CTR de portada primero: clics ÷ impresiones de miniatura del mismo corte, sumados por grupo. Podés cargarlos en Vincular → Agregar una lectura manual. Sin esos datos no hay CTR; las vistas no miden clics.')+'</small>';
+ html+=table(['Red',pairs?'Combinación':byIntro?'Intro':'Miniatura','Videos',...(byIntro?['Omisión ↓','A los 3 s','Fin intro','Tiempo medio']:['CTR ↑','Impresiones','Clics','Alcance medio']),'Vistas medias','Ver videos'],groups.map(x=>x.cols),'Todavía no hay lecturas comparables para esta selección.');
+ html+='<small>Una observación por video y red. Última lectura usa 24 h aquí. Menos de 3 videos: preliminar. Los promedios excluyen faltantes. Comparación descriptiva, no una prueba causal.</small>';
+ html+='<details class="gap"><summary>Ver intro y miniatura de cada publicación · '+entries.length+'</summary>'+table(['Video','Red','Intro','Receta','Miniatura','Origen','Vistas','Omisión','A los 3 s'],entries.map(x=>[btn(name(x.p.key),'detail',item(x.p)),net(x.p.net),e(x.concept||'—'),e(x.asset.recipe||'—'),e(x.thumb||'—'),x.asset.source==='archive'?'Archivo · inferido':x.asset.source==='submission'?'Al enviar':'Sin registro',fmt(x.views),fmt(x.skip,'%'),fmt(x.three,'%')]),'Sin publicaciones')+'</details>';
+ return html+'<small>Se registra la portada preparada para cada red, no se confirma que haya sido mostrada. Las anteriores se reconstruyen desde el archivo, cuando es posible.</small></section>'
+}
+
+function lab(r){
+ if(!r.length)return '';
+ const warn=r.filter(({p})=>{const s=atAge(p,0);return p.published&&s?.metrics.views===0&&s.stamp-p.published>=6*3600});
+ const rankingH=horizon||24;
+ let html='<section class="card gap" id="experiments"><div class="kicker">Laboratorio · primeras 72 h</div><h2>Comparar a la misma edad</h2>';
+ if(warn.length)html+='<div class="notice gap"><b>Sin vistas registradas después de 6 h</b><br>'+warn.map(({p})=>btn(name(p.key)+' · '+nets[p.net],'detail',item(p))).join(' ')+'<small>Última lectura disponible. Revisá visibilidad e impresiones antes de atribuirlo al contenido.</small></div>';
+ html+=table(['Video / red',...cuts.map(h=>h+' h'),'Evolución · vistas','Seguidores¹','En la respuesta¹'],r.map(({p,m})=>[
+ btn(name(p.key),'detail',item(p))+'<small>'+nets[p.net]+'</small>',...cuts.map(h=>{let s=atAge(p,h);return s?fmt(s.metrics.views)+'<small>'+fmt((s.stamp-p.published)/3600,' h')+'</small>':'—'}),curve(growth(p),colors[p.net],' h'),fmt(m.followers),retention(p.key,m).label]),'');
+ html+='<small>Vistas acumuladas · primera lectura hasta 65 min después del corte o, si falta, hasta 5 min antes. Sin interpolar. ¹ Según el filtro superior. — = sin dato. Abrí un video para ver la retención.</small>';
+ html+=creativePanel(r,rankingH);
+ html+='<div class="row gap"><h2>Ficha del experimento</h2></div>'+table(['Video','Duración','Respuesta','Formato','Gancho','Dificultad','Remate',''],[...new Set(r.map(x=>x.p.key))].map(k=>{const c=data.cards[k]||{};return [e(name(k)),fmt(c.seconds,' s'),fmt(c.reveal,' s'),...Object.values(tags(k)).map(x=>e(x||'—')),preview?'':btn('Etiquetar','experiment',k)]}), '');
+ const buckets=new Map();
+ for(const {p} of r){const s=atAge(p,rankingH),t=tags(p.key),c=data.cards[p.key];if(s?.metrics.views==null||!t.format)continue;
+ const label=[t.format,t.hook,c?.seconds?c.seconds+' s':''].filter(Boolean).join(' · ');const id=JSON.stringify([p.net,label]);
+ if(!buckets.has(id))buckets.set(id,{net:p.net,label,ms:[]});buckets.get(id).ms.push(measured(s.metrics))}
+ const rows=[...buckets.values()].map(({net,label,ms})=>{const mean=k=>val(ms.map(m=>m[k]),true);return {net,label,n:ms.length,views:mean('views'),skip:mean('skip'),avg:mean('avg')}}).sort((a,b)=>a.net.localeCompare(b.net)||b.views-a.views);
+ html+='<h2 class="gap">Ranking por red · '+rankingH+' h</h2><small>Ordenado por vistas medias dentro de cada red. Con «Última lectura» usamos 24 h. Menos de 3 videos por variante: exploratorio.</small>'+table(['Red','Formato · gancho · duración','Videos','Vistas medias','Omisión','Tiempo medio'],rows.map(x=>[net(x.net),e(x.label),x.n+(x.n<3?' · preliminar':''),fmt(x.views),fmt(x.skip,'%'),fmt(x.avg,' s')]),'Todavía no hay formatos con lectura en este corte.');
+ return html+'</section>'
+}
+function retentionPanel(p){
+ const s=atAge(p,horizon),m=measured(s?.metrics),v=retention(p.key,m);
+ return '<div class="gap"><b>Retención · '+(horizon?horizon+' h':'última lectura')+'</b> · respuesta '+fmt(data.cards[p.key]?.reveal,' s')+' · '+v.label+'</div>'+(v.pts.length?curve(v.pts,colors[p.net],' s')+'<small>Reproducciones relativas (%) por segundo o segmento. Puede incluir repeticiones. La respuesta usa el punto más cercano (±0,51 s).</small>':'<small>La red no entregó una curva para esta lectura. No se estima con el promedio.</small>')
+}
+
 function dashboard(){
  const r=rows(),groups=groupRows(r),v=k=>r.map(x=>x.m[k]),skip=val(v('skip'),true),likes=val(r.map(x=>x.external));
  const total=val(v('views')),n=r.filter(x=>x.s).length,s=data?.sync,busy=isSyncing();
  const syncBtn=busy?'<button type="button" class="primary" disabled aria-busy="true"><span class="spin" aria-hidden="true"></span>'+(s?.total>0?'Sincronizando '+s.done+'/'+s.total+'…':'Sincronizando…')+'</button>':btn('Sincronizar','sync','',true);
- return '<div class="filters"><div class="tabs">'+[0,24,72].map(h=>'<button data-act="horizon" data-id="'+h+'" class="'+(h===horizon?'active':'')+'">'+(h?h+' h':'Última lectura')+'</button>').join('')+'</div><select aria-label="Red" id="filter">'+option('all','Todas las redes',filter)+Object.entries(nets).map(([k,v])=>option(k,v,filter)).join('')+'</select><div class="right row">'+btn('Exportar CSV','csv')+(preview?'':syncBtn)+'</div></div>'+
+ return '<div class="filters"><div class="tabs">'+[0,...cuts].map(h=>'<button data-act="horizon" data-id="'+h+'" class="'+(h===horizon?'active':'')+'">'+(h?h+' h':'Última lectura')+'</button>').join('')+'</div><select aria-label="Red" id="filter">'+option('all','Todas las redes',filter)+Object.entries(nets).map(([k,v])=>option(k,v,filter)).join('')+'</select><div class="right row">'+btn('Exportar CSV','csv')+(preview?'':syncBtn)+'</div></div>'+
  syncBanner()+
  '<div class="grid">'+stat('Visualizaciones',fmt(total),groups.length+(groups.length===1?' video':' videos')+' · '+v('views').filter(x=>x!=null).length+' de '+r.length+' con datos')+
  stat('Omisiones · 3 s',fmt(skip,'%'),v('skip').filter(x=>x!=null).length+' con dato de omisión',skip)+
@@ -261,7 +361,8 @@ function dashboard(){
  '<div class="card gap"><div class="row"><h2>Rendimiento por video</h2>'+badge(groups.length+(groups.length===1?' video':' videos'))+badge(n+' de '+r.length+' publicaciones con lectura')+'</div>'+
  videoMetricsTable(groups)+
  '<small class="gap">— indica que falta el dato. Cada fila agrupa todas las redes del mismo video; tocá una red o «redes ▾» para ver el desglose. Con cero vistas se excluyen la omisión y el tiempo medio.</small></div>'+
- '<div class="two gap"><section class="card"><div class="kicker">Retención en Instagram</div><h2>Compará los primeros 3 segundos</h2>'+(filter==='all'||filter==='instagram'?compareFormats(r):'<p class="muted gap">Elegí Instagram para comparar formatos.</p>')+'<p class="muted gap">La omisión mide cuántas reproducciones iniciales se saltaron el reel en los primeros 3 segundos. Para evaluar la voz, compará reels de 9 segundos en el corte de 24 h.</p>'+(preview?'':'<div class="gap">'+btn('Consultar último reel','latest')+'</div>')+'</section>'+
+ lab(r)+
+ '<div class="two gap"><section class="card"><div class="kicker">Retención en Instagram</div><h2>Compará los primeros 3 segundos</h2>'+(filter==='all'||filter==='instagram'?compareFormats(r):'<p class="muted gap">Elegí Instagram para comparar formatos.</p>')+'<p class="muted gap">La omisión mide cuántas reproducciones iniciales se saltaron el reel en los primeros 3 segundos. Para evaluar el gancho, mantené constantes la voz y la duración.</p>'+(preview?'':'<div class="gap">'+btn('Consultar último reel','latest')+'</div>')+'</section>'+
  '<section class="card"><div class="kicker">Cobertura</div><div class="list">'+Object.keys(nets).map(k=>'<div class="row">'+net(k)+'<span class="right">'+badge(data.accounts[k]?.name||"Sin verificar",data.accounts[k]?.uid?'good':'')+'</span></div>').join('')+'</div></section></div>'
 }
 function plan(){
@@ -395,6 +496,20 @@ function mountTelegram(root){
 }
 function connections(){const canEdit=!offline;return narrationPanel()+telegramPanel()+'<div class="grid">'+Object.keys(nets).map(k=>{
  let a=data.accounts[k]||{};return '<div class="card net list"><h2>'+net(k)+'</h2><div>'+badge(a.name||'Sin verificar',a.uid?'good':'')+'</div><small>'+e(a.error||(a.missing?.length?'Falta configurar '+a.missing.join(', '):a.checked?dt(a.checked):'Requiere verificación'))+'</small>'+(a.uid&&a.publishing?'<small class="error">Publicación · '+e(a.publishing)+'</small>':'')+(canEdit?btn('Configurar','config',k)+btn('Verificar cuenta','probe',k)+(a.uid?btn('Ver publicaciones','recent',k):''):'')+'</div>'}).join('')+'</div><div class="notice gap">'+(offline?'Las redes sociales se muestran como referencia histórica. Abrí el Estudio local para configurarlas.':preview?'Las claves sociales se guardan en esta PC, fuera del repositorio. El estudio verifica identidad y permisos; la publicación sigue siendo manual.':'Las claves sociales se guardan fuera del repositorio. El estudio verifica identidad y permisos.')+'</div>'}
+function activityPanel(){
+ if(offline)return '<section class="card"><h2>Monitor de actividad</h2><p class="gap">Esta copia sin conexión no consulta los servicios en vivo. Abrí el Estudio local para ver las corridas y el estado del sistema.</p><p class="gap"><a href="http://127.0.0.1:8767/actividad">Abrir Actividad en esta PC ↗</a></p></section>';
+ return '<section id="activity" aria-label="Monitor de actividad">Cargando actividad en vivo…</section>';
+}
+let activityLoader;
+async function loadActivity(root){
+ try{
+  if(!activityLoader)activityLoader=new Promise((resolve,reject)=>{
+   const s=document.createElement('script');s.src='/activity.js';s.onload=resolve;s.onerror=reject;document.head.append(s)
+  });
+  await activityLoader;
+  if(root.isConnected)window.mountActivity(root,token||'');
+ }catch{activityLoader=null;root.textContent='No se pudo cargar el monitor de actividad. Volvé a abrir Actividad.'}
+}
 function architecturePanel(){
  if(offline)return '<section class="card"><h2>Mapa del código local</h2><p class="gap">Esta copia no accede al motor. Abrí el Estudio de escritorio para ver el código actual y ejecutar las pruebas.</p><p class="gap"><a href="http://127.0.0.1:8767/arquitectura">Abrir Arquitectura en esta PC ↗</a></p></section>';
  return '<section id="architecture" aria-label="Auditoría del motor">Leyendo las dependencias del motor…</section>';
@@ -425,12 +540,13 @@ async function loadRoadmap(root){
 }
 function render(){
  $('health').innerHTML=preview?badge(offline?'Vista sin conexión':'Escritorio · Publicación manual','good'):badge(data.paused?'Envíos en pausa':Date.now()/1000-data.heartbeat<240?'Estudio local activo':'Revisar servicio',!data.paused&&Date.now()/1000-data.heartbeat<240?'good':'warn')
- $('nav').innerHTML=['Métricas','Publicaciones','Cuentas','Arquitectura','Plan'].slice(0,routes.length).map((t,i)=>'<button data-act="tab" data-id="'+i+'" class="'+(i===tab?'active':'')+'">'+t+'</button>').join('');
- $('app').innerHTML='<div class="top row"><div><div class="kicker">WhatAmICraft / Estudio</div><h1>'+['Rendimiento','Programación','Conexiones','Arquitectura','Plan a largo plazo'][tab]+'</h1></div><div class="right">'+(!preview&&tab===0?btn('Registrar publicación','link'):'')+'</div></div>'+
+ $('nav').innerHTML=['Métricas','Publicaciones','Cuentas','Actividad','Arquitectura','Plan'].slice(0,routes.length).map((t,i)=>'<button data-act="tab" data-id="'+i+'" class="'+(i===tab?'active':'')+'">'+t+'</button>').join('');
+ $('app').innerHTML='<div class="top row"><div><div class="kicker">WhatAmICraft / Estudio</div><h1>'+['Rendimiento','Programación','Conexiones','Actividad en vivo','Arquitectura','Plan a largo plazo'][tab]+'</h1></div><div class="right">'+(!preview&&tab===0?btn('Registrar publicación','link'):'')+'</div></div>'+
  (preview&&tab<2?'<div class="notice" style="margin-bottom:18px">Captura histórica del Estudio. Estos datos no están sincronizados.</div>':'')+
- (data.err?'<p class="error">'+e(data.err)+'</p>':'')+[dashboard,plan,connections,architecturePanel,roadmapPanel][tab]();
- if(tab===3&&!offline)loadArchitecture($('architecture'));
- if(tab===4&&!offline)loadRoadmap($('roadmap'));
+ (data.err?'<p class="error">'+e(data.err)+'</p>':'')+[dashboard,plan,connections,activityPanel,architecturePanel,roadmapPanel][tab]();
+ if(tab===3&&!offline)loadActivity($('activity'));
+ if(tab===4&&!offline)loadArchitecture($('architecture'));
+ if(tab===5&&!offline)loadRoadmap($('roadmap'));
  if(tab===2&&$('narration'))mountNarration($('narration'));
  if(tab===2&&$('telegram-panel'))mountTelegram($('telegram-panel'));
  if(!preview){
@@ -462,6 +578,7 @@ function detail(p){
  show(peers.length>1?name(p.key):name(p.key)+' · '+nets[p.net],tabs+
  '<p class="muted gap">'+net(p.net)+' · Publicación · '+dt(p.published)+' · '+p.own+' likes propios</p>'+
  (p.error?'<p class="error">'+e(p.error)+'</p>':'')+(p.remote?'<small>ID '+e(p.remote)+'</small>':'<p class="notice gap">Falta vincular el ID para sincronizar la API.</p>')+
+ retentionPanel(p)+
  (vs.length>1?'<div class="gap">Evolución de vistas</div><div class="bar">'+vs.slice(-48).map(s=>'<i title="'+dt(s.stamp)+' · '+s.metrics.views+'" style="height:'+s.metrics.views/max*100+'%"></i>').join('')+'</div>':'')+
  table(['Medición','Origen',...Object.values(fields)],r.slice().reverse().map(s=>[dt(s.stamp),e(s.source),...Object.keys(fields).map(k=>fmt(measured(s.metrics)[k]))]),'Sin mediciones')+
  '<small class="gap">'+e(r.at(-1)?.metrics.partial)+'</small>'+(preview?'':btn('Actualizar datos','link',item(p))+' '+btn('Buscar en la red','recent',p.net)))
@@ -490,6 +607,8 @@ function schedule(k){
   $('targets').onchange=()=>{$('consent').style.display=f.querySelector('[value="tiktok"]').checked?'flex':'none'};
   const player=$('player'),st=$('sched-thumb');player.removeAttribute('src');f.dataset.version='';$('format').textContent=id?formatTag(id):'';st.hidden=true;st.innerHTML='';if(!id)return;
   const c=data.cards[id]||{},version=c.version||'base',rev=c.thumb_rev||0,coverKey=id+'/'+version+(rev?'?v='+rev:'');
+  if(c.suggested_title)f.elements.title.value=c.suggested_title;
+  if(c.suggested_caption)f.elements.caption.value=c.suggested_caption;
   st.hidden=false;st.innerHTML='<img id="sched-cover-img" alt=""><div class="list" style="gap:4px;flex:1"><strong>Portada a publicar</strong><small>'+e(c.thumb&&thumbLabels[c.thumb]?thumbLabels[c.thumb]:'Portada actual')+'</small><div>'+btn('Elegir otra miniatura','thumbs_sched',id)+'</div></div>';
   media('cover',coverKey).then(src=>{const im=$('sched-cover-img');if(im&&im.isConnected&&f.elements.key.value===id){thumbURLs.push(src);im.src=src}else URL.revokeObjectURL(src)}).catch(()=>{});
   try{const src=await media('video',id+'/'+version);if(f.elements.key.value===id&&player.isConnected){if(videoURL)URL.revokeObjectURL(videoURL);player.src=videoURL=src;f.dataset.version=version}else URL.revokeObjectURL(src)}catch(err){fail(err)}
@@ -626,12 +745,12 @@ function configure(net){
  }
 }
 function csv(){
- let lines=[['bloque','red','segundos','voz','publicado_UTC','lectura_UTC','origen','likes_propios','likes_ajenos',...Object.keys(fields)]];
- for(let {p} of rows())for(let s of historyFor(p))lines.push([p.key,p.net,data.cards[p.key]?.seconds??'',data.cards[p.key]?.seconds?(data.cards[p.key].voice?'sí':'no'):'',p.published?new Date(p.published*1000).toISOString():'',new Date(s.stamp*1000).toISOString(),s.source,p.own,s.metrics.likes==null?'':Math.max(0,s.metrics.likes-p.own),...Object.keys(fields).map(k=>measured(s.metrics)[k]??'')]);
+ let lines=[['bloque','red','concepto_intro','receta_intro','duracion_intro','miniatura','origen_creativo','sha256_portada','segundos','voz','publicado_UTC','lectura_UTC','origen','likes_propios','likes_ajenos',...Object.keys(fields)]];
+ for(let {p} of rows())for(let s of historyFor(p))lines.push([p.key,p.net,p.creative?.concept||'',p.creative?.recipe||'',p.creative?.seconds??'',p.creative?.thumb||'',p.creative?.source||'',p.creative?.sha256||'',data.cards[p.key]?.seconds??'',data.cards[p.key]?.seconds?(data.cards[p.key].voice?'sí':'no'):'',p.published?new Date(p.published*1000).toISOString():'',new Date(s.stamp*1000).toISOString(),s.source,p.own,s.metrics.likes==null?'':Math.max(0,s.metrics.likes-p.own),...Object.keys(fields).map(k=>measured(s.metrics)[k]??'')]);
  let a=document.createElement('a');a.download='whatamicraft-metricas.csv';a.href=URL.createObjectURL(new Blob([lines.map(r=>r.join(',')).join('\n')],{type:'text/csv'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)
 }
 async function send(d){let result=await api(endpoint(d.op),d);$('modal').close();await reload();toast(d.op==='sync'?'Sincronización solicitada':result.publishing?'Cuenta identificada · Revisá el aviso de publicación':result.name?'Cuenta verificada · '+result.name:'Cambio guardado')}
-document.onchange=evt=>{if(evt.target.id==='filter'){filter=evt.target.value;render()}
+document.onchange=evt=>{if(evt.target.id==='creative-filter'){fixedCreative=evt.target.value;render();return}if(evt.target.id==='filter'){filter=evt.target.value;render()}
 const f=evt.target.form;if(f?.dataset.op==='link'&&['key','net'].includes(evt.target.name)){
  let old=data.posts.find(p=>p.key===f.elements.key.value&&p.net===f.elements.net.value);
  f.elements.own.value=old?.own||0;
@@ -650,6 +769,8 @@ document.onclick=async ev=>{
  let {act,id}=b.dataset,[key,n]=id?.split('|')||[],p=data.posts?.find(p=>item(p)===id);
  try{
  if(act==='tab')await reload(+id,true);
+ if(act==='creative'){creativeMode=id;fixedCreative='';render()}
+ if(act==='experiment')editTags(id);
  if(act==='horizon'){horizon=+id;render()}
  if(act==='toggle'){if(expanded.has(id))expanded.delete(id);else expanded.add(id);render()}
  if(act==='detail')detail(p);

@@ -18,4 +18,13 @@ if [[ -d "$root/usr" ]]; then
     export FONTCONFIG_FILE="$root/fonts.conf"
 fi
 export WAC_RUNTIME_ACTIVE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+render_env="${WAC_RENDER_ENV:-$HOME/.config/whatamicraft/render.env}"
+if [[ -f "$render_env" ]]; then
+    while IFS='=' read -r _k _v; do
+        [[ -z "$_k" || "$_k" == \#* ]] && continue
+        if [[ "$_k" =~ ^WAC_RENDER_[A-Z0-9_]+$ && -z "${!_k+x}" ]]; then
+            export "$_k=$_v"
+        fi
+    done < "$render_env"
+fi
 exec "$@"

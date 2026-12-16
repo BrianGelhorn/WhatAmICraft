@@ -154,9 +154,15 @@ def get_me(token: str) -> dict:
     return api_call(token, 'getMe', {}, timeout=15)
 
 
-def send_message(token: str, chat_id: str | int, text: str, *, keyboard: list | None = None) -> dict:
+def send_message(token: str, chat_id: str | int, text: str, *, keyboard: list | None = None,
+                 force_reply: bool = False, placeholder: str = '') -> dict:
     fields = {'chat_id': str(chat_id), 'text': str(text or '—')[:4096]}
-    if keyboard is not None:
+    if force_reply:
+        markup = {'force_reply': True, 'selective': True}
+        if placeholder:
+            markup['input_field_placeholder'] = str(placeholder)[:64]
+        fields['reply_markup'] = markup
+    elif keyboard is not None:
         fields['reply_markup'] = {'inline_keyboard': keyboard}
     return api_call(token, 'sendMessage', fields, timeout=30)
 

@@ -33,8 +33,10 @@ def verify(path, expected=None, *, cues=None):
     assert np.min(level) > .001 and np.max(abs(pcm)) < 1
     data = decode("0:v", ["-vf", "scale=90:160,format=gray", "-f", "rawvideo"])
     frames = np.frombuffer(data, np.uint8).reshape(length, FPS, -1)
-    assert np.min(frames.mean(axis=2)) > 4
-    assert np.all(frames.std(axis=1).mean(axis=1) > 1)
+    dark_secs = [(s, round(float(v), 2)) for s, v in enumerate(frames.mean(axis=2).min(axis=1)) if v <= 4]
+    assert not dark_secs, f"black/dark frames (min luma <= 4) at seconds: {dark_secs}"
+    still_secs = [(s, round(float(v), 2)) for s, v in enumerate(frames.std(axis=1).mean(axis=1)) if v <= 1]
+    assert not still_secs, f"low visual motion (std <= 1) at seconds: {still_secs}"
     if cues is not None:
         import pacing_check as pc
         c_rep = pc.validate_cues(cues)

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 import hashlib
 import re
 
-THUMBNAIL_STYLES = ('split_peek', 'macro_zoom', 'versus_bait', 'danger_clue')
+THUMBNAIL_STYLES = ('split_peek', 'macro_zoom', 'versus_bait', 'danger_clue', 'close_up', 'case_file')
 
 # Safe bounding box on a 1080x1920 canvas that stays visible in 4:5 / 1:1 profile grids
 # and clear of Shorts / Reels / TikTok bottom captions and right-rail controls.
@@ -167,6 +167,8 @@ FAMILY_THEMES = {
 # Viral English headlines (strictly 2 short lines, <= 13 chars per line for instant
 # mobile legibility; NEVER reference block names).
 HOOK_BANK = {
+    'close_up': (('KNOW IT?', 'PROVE IT!'), ('TOO EASY?', 'TRY THIS!')),
+    'case_file': (('CASE FILE', 'NAME IT!'), ('MYSTERY', 'UNSOLVED')),
     'split_peek': (
         ('ONLY 1%', 'GUESS THIS!'),
         ('99% MISS', 'THIS BLOCK!'),
@@ -350,6 +352,7 @@ def build_thumbnail_plan(
         sub_badge = '3 CLUES • QUIZ'
 
     pose_map = {
+        'close_up': 'shocked', 'case_file': 'detective',
         'split_peek': 'shocked',
         'macro_zoom': 'detective',
         'versus_bait': 'pointing',

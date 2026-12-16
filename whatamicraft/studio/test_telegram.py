@@ -356,6 +356,57 @@ class TelegramWorkflowTests(unittest.TestCase):
             mocked.assert_called_once()
             self.assertTrue(any('Corrida terminada: Red Sandstone' in m['text'] for m in self.fake_tg.messages()))
 
+    def test_failed_scene_and_video_feedback_prompt_flow(self):
+        tg.settings(self.data, {
+            'op': 'save', 'bot_token': self.TOKEN, 'chat_id': self.CHAT_ID,
+            'slot_time': '19:30', 'auto_schedule': True,
+            'networks': ['instagram', 'youtube', 'tiktok'], 'max_pending': 3,
+        })
+        bot = ApprovalBot(self.data, studio=self.studio)
+
+        # Stage a scene demo that failed validation after 3 rounds + a pending video
+        demo_mp4 = self.data / 'brillito.mp4'
+        demo_mp4.write_bytes(b'failed-demo-mp4')
+        rq.stage_scene_demo(
+            self.data, 'brillito', demo_mp4,
+            title='Brillito en el pico', branch='lab/brillito', worktree='/tmp/wac-lab-brillito',
+            tests_ok=False, failure_reason='verify.py: segundo 23 con variación visual < 1',
+        )
+        rq.stage_video(self.data, 'magma_block', self._make_trio('magma_block', payload=b'mp4-magma'))
+        res = bot.send_pending()
+        self.assertEqual(res, {'videos_sent': 1, 'scenes_sent': 1})
+
+        # Verify failed scene caption & keyboard contain failure_reason and feedback button (no approve)
+        sent_videos = [raw.decode('utf-8', 'replace') for path, raw, _ in self.fake_tg.requests if path.endswith('/sendVideo')]
+        scene_req = next(s for s in sent_videos if 'Brillito en el pico' in s)
+        self.assertIn('segundo 23 con variación visual', scene_req)
+        self.assertIn('scene:feedback:brillito', scene_req)
+        self.assertNotIn('scene:approve:brillito', scene_req)
+
+        # Tap feedback button on video -> sends ForceReply prompt box
+        bot.process_update({
+            'update_id': 40,
+            'callback_query': {
+                'id': 'cb-fb-v', 'data': 'video:feedback:magma_block',
+                'message': {'message_id': 20, 'chat': {'id': int(self.CHAT_ID)}},
+            },
+        })
+        last_msg = self.fake_tg.messages()[-1]
+        self.assertTrue((last_msg.get('reply_markup') or {}).get('force_reply'))
+
+        # Send user prompt -> saves feedback_history and triggers _start_feedback_run
+        with patch.object(bot, '_start_feedback_run', return_value=(True, '')) as run_fb:
+            bot.process_update({
+                'update_id': 41,
+                'message': {'chat': {'id': int(self.CHAT_ID)}, 'text': 'Cambiá la portada a macro_zoom y hacé el pato más grande'},
+            })
+            run_fb.assert_called_once()
+            self.assertEqual(run_fb.call_args.args[:2], ('video', 'magma_block'))
+            self.assertIn('macro_zoom', run_fb.call_args.args[3])
+        rev = json.loads((self.data / 'pending_review/magma_block/review.json').read_text())
+        self.assertEqual(len(rev['feedback_history']), 1)
+        self.assertIn('macro_zoom', rev['feedback_history'][0]['prompt'])
+
     def test_next_publish_slot_skips_occupied_days(self):
         base = int(datetime(2026, 12, 15, 16, 0, tzinfo=rq.TZ).timestamp())
         slot1 = rq.next_publish_slot([], slot_time='19:30', now_ts=base)
@@ -364,6 +415,304 @@ class TelegramWorkflowTests(unittest.TestCase):
         slot2 = rq.next_publish_slot([slot1], slot_time='19:30', now_ts=base)
         dt2 = datetime.fromtimestamp(slot2, tz=rq.TZ)
         self.assertEqual((dt2.day, dt2.hour, dt2.minute), (16, 19, 30))
+
+    def test_notify_finished_crons_preserves_sent_scenes_and_avoids_duplicate(self):
+        tg.settings(self.data, {
+            'op': 'save', 'bot_token': self.TOKEN, 'chat_id': self.CHAT_ID,
+            'slot_time': '19:30', 'auto_schedule': True,
+            'networks': ['instagram', 'youtube', 'tiktok'], 'max_pending': 3,
+        })
+        bot = ApprovalBot(self.data, studio=self.studio)
+        demo_mp4 = self.data / 'night-lamp.mp4'
+        demo_mp4.write_bytes(b'night-lamp-demo-bytes')
+        rq.stage_scene_demo(
+            self.data, 'night-lamp', demo_mp4,
+            title='Luciérnaga de noche', branch='lab/night-lamp',
+            families=['light'], summary='Demo listo.',
+        )
+        import time as _time
+        now_ms = int(_time.time() * 1000)
+        fake_crons = [{
+            'job_id': 'job-lab-1',
+            'name': 'whatamicraft-creative-lab',
+            'label': 'Taller creativo',
+            'next_ms': now_ms + 3600_000,
+            'receipt_status': 'ok',
+            'started_ms': now_ms - 60_000,
+            'finished_ms': now_ms,
+            'error_text': None,
+            'run_id': 'run-1',
+            'task_status': 'succeeded',
+            'tool_count': 12,
+            'last_tool': 'exec',
+            'progress': '',
+            'summary': 'Demo listo.',
+            'outcome': 'ok',
+        }]
+        with patch('telegram_bot.read_openclaw_crons', return_value=fake_crons):
+            bot._notify_finished_crons(self.TOKEN, self.CHAT_ID)
+            # Subsequent poll_once / send_pending must NOT re-send the same scene
+            second = bot.send_pending()
+            self.assertEqual(second, {'videos_sent': 0, 'scenes_sent': 0})
+
+        send_video_calls = [p for p, _, _ in self.fake_tg.requests if p.endswith('/sendVideo')]
+        self.assertEqual(len(send_video_calls), 1)
+        persisted = bot.load_state()
+        self.assertIn('night-lamp', persisted['sent_scenes'])
+        self.assertEqual(persisted['reported_crons'].get('job-lab-1'), now_ms)
+
+    def test_concurrent_send_pending_delivers_scene_only_once(self):
+        tg.settings(self.data, {
+            'op': 'save', 'bot_token': self.TOKEN, 'chat_id': self.CHAT_ID,
+            'slot_time': '19:30', 'auto_schedule': True,
+            'networks': ['instagram', 'youtube', 'tiktok'], 'max_pending': 3,
+        })
+        demo_mp4 = self.data / 'race-scene.mp4'
+        demo_mp4.write_bytes(b'race-scene-demo-bytes')
+        rq.stage_scene_demo(
+            self.data, 'race-scene', demo_mp4,
+            title='Escena concurrente', branch='lab/race-scene',
+        )
+
+        real_send_video = tg.send_video
+        started = threading.Event()
+
+        def slow_send_video(*args, **kwargs):
+            started.set()
+            threading.Event().wait(0.15)
+            return real_send_video(*args, **kwargs)
+
+        results = []
+        errors = []
+
+        def run_sender():
+            try:
+                # Separate ApprovalBot instance (mirrors daemon + CLI subprocess / auto_produce)
+                b = ApprovalBot(self.data)
+                results.append(b.send_pending())
+            except Exception as exc:
+                errors.append(exc)
+
+        with patch('telegram_bot.tg.send_video', side_effect=slow_send_video):
+            t1 = threading.Thread(target=run_sender)
+            t2 = threading.Thread(target=run_sender)
+            t1.start()
+            started.wait(timeout=2)
+            t2.start()
+            t1.join(timeout=5)
+            t2.join(timeout=5)
+
+        self.assertEqual(errors, [])
+        self.assertEqual(sum(r['scenes_sent'] for r in results), 1)
+        send_video_calls = [p for p, _, _ in self.fake_tg.requests if p.endswith('/sendVideo')]
+        self.assertEqual(len(send_video_calls), 1)
+
+    def test_reboot_button_requires_confirmation_and_invokes_host_reboot(self):
+        tg.settings(self.data, {
+            'op': 'save', 'bot_token': self.TOKEN, 'chat_id': self.CHAT_ID,
+            'slot_time': '19:30', 'auto_schedule': True,
+            'networks': ['instagram', 'youtube', 'tiktok'], 'max_pending': 3,
+        })
+        bot = ApprovalBot(self.data)
+        self.assertTrue(any(
+            btn.get('callback_data') == 'sys:reboot:ask'
+            for row in bot.menu_keyboard() for btn in row
+        ))
+
+        reboot_calls = []
+        with patch.object(bot, '_trigger_host_reboot', side_effect=lambda: (reboot_calls.append(1) or (True, ''))):
+            # Step 1: ask -> must NOT reboot yet, asks confirmation
+            bot.process_update({
+                'update_id': 900,
+                'callback_query': {
+                    'id': 'cb-ask', 'data': 'sys:reboot:ask',
+                    'message': {'message_id': 50, 'chat': {'id': int(self.CHAT_ID)}},
+                },
+            })
+            self.assertEqual(reboot_calls, [])
+
+            # Cancel -> still must NOT reboot
+            bot.process_update({
+                'update_id': 901,
+                'callback_query': {
+                    'id': 'cb-cancel', 'data': 'sys:reboot:cancel',
+                    'message': {'message_id': 51, 'chat': {'id': int(self.CHAT_ID)}},
+                },
+            })
+            self.assertEqual(reboot_calls, [])
+
+            # Confirm -> triggers reboot once
+            bot.process_update({
+                'update_id': 902,
+                'callback_query': {
+                    'id': 'cb-confirm', 'data': 'sys:reboot:confirm',
+                    'message': {'message_id': 52, 'chat': {'id': int(self.CHAT_ID)}},
+                },
+            })
+            self.assertEqual(len(reboot_calls), 1)
+
+    def test_cron_error_extraction_and_persistent_lab_worktrees(self):
+        from telegram_bot import _extract_cron_detail, active_lab_worktrees
+
+        entry_timeout = {
+            'status': 'error',
+            'error': 'cron: job execution timed out (last phase: tool-execution-started)',
+            'diagnostics': {'summary': 'cron: job execution timed out (last phase: tool-execution-started)'},
+        }
+        self.assertIn('timed out', _extract_cron_detail(entry_timeout))
+
+        entry_diag_only = {
+            'status': 'error',
+            'diagnostics': {'entries': [{'message': 'cron: isolated agent setup timed out before runner start'}]},
+        }
+        self.assertIn('setup timed out', _extract_cron_detail(entry_diag_only))
+
+        (self.data / 'lab-worktrees' / 'bamboo-sprout').mkdir(parents=True, exist_ok=True)
+        self.assertIn('bamboo-sprout', active_lab_worktrees(self.data))
+
+        # _notify_finished_crons prioritizes receipt error_text over stale task_runs outcome
+        tg.settings(self.data, {
+            'op': 'save', 'bot_token': self.TOKEN, 'chat_id': self.CHAT_ID,
+            'slot_time': '19:30', 'auto_schedule': True,
+            'networks': ['instagram', 'youtube', 'tiktok'], 'max_pending': 3,
+        })
+        bot = ApprovalBot(self.data, studio=self.studio)
+        import time as _time
+        now_ms = int(_time.time() * 1000)
+        fake_crons = [{
+            'job_id': 'job-lab-err',
+            'name': 'whatamicraft-creative-lab',
+            'label': 'Taller creativo',
+            'next_ms': now_ms + 3600_000,
+            'receipt_status': 'error',
+            'started_ms': now_ms - 65_000,
+            'finished_ms': now_ms,
+            'error_text': 'cron: isolated agent setup timed out before runner start',
+            'run_id': 'run-err',
+            'task_status': 'succeeded',
+            'tool_count': 0,
+            'last_tool': '',
+            'progress': '',
+            'summary': 'Stale previous summary',
+            'outcome': 'ok',
+        }]
+        with patch('telegram_bot.read_openclaw_crons', return_value=fake_crons):
+            bot._notify_finished_crons(self.TOKEN, self.CHAT_ID)
+        msgs = self.fake_tg.messages()
+        self.assertTrue(any('setup timed out before runner start' in m.get('text', '') for m in msgs))
+        self.assertFalse(any('Stale previous summary' in m.get('text', '') for m in msgs))
+
+    def test_lab_background_run_polls_sqlite_without_spawning_cli_runs(self):
+        import types
+        import time as _time
+        tg.settings(self.data, {
+            'op': 'save', 'bot_token': self.TOKEN, 'chat_id': self.CHAT_ID,
+            'slot_time': '19:30', 'auto_schedule': True,
+            'networks': ['instagram', 'youtube', 'tiktok'], 'max_pending': 3,
+        })
+        bot = ApprovalBot(self.data, studio=self.studio)
+        calls = []
+
+        def fake_subproc(cmd, **kwargs):
+            calls.append(cmd)
+            return types.SimpleNamespace(returncode=0, stdout='{"ok": true}', stderr='')
+
+        t0 = int(_time.time() * 1000)
+        seq = [
+            [{'job_id': 'lab-123', 'name': 'whatamicraft-creative-lab', 'receipt_status': 'ok', 'started_ms': t0 - 90000, 'finished_ms': t0 - 80000}],
+            [{'job_id': 'lab-123', 'name': 'whatamicraft-creative-lab', 'receipt_status': 'running', 'started_ms': t0, 'finished_ms': None}],
+            [{'job_id': 'lab-123', 'name': 'whatamicraft-creative-lab', 'receipt_status': 'ok', 'started_ms': t0, 'finished_ms': t0 + 15000, 'outcome': 'ok', 'summary': 'Demo listo'}],
+        ]
+        idx = {'i': 0}
+
+        def fake_crons():
+            i = min(idx['i'], len(seq) - 1)
+            idx['i'] += 1
+            return seq[i]
+
+        with patch.object(bot, '_openclaw_cmd', return_value=['/fake/openclaw']), \
+             patch('telegram_bot.read_openclaw_crons', side_effect=fake_crons), \
+             patch('telegram_bot.subprocess.run', side_effect=fake_subproc), \
+             patch('telegram_bot.time.sleep', return_value=None):
+            ok, _ = bot._start_background_run('lab', self.TOKEN, self.CHAT_ID)
+            self.assertTrue(ok)
+            deadline = _time.time() + 5
+            while bot._active_job is not None and _time.time() < deadline:
+                _time.sleep(0.02)
+
+        self.assertIsNone(bot._active_job)
+        # Only a single 'automations run' call should be made — zero 'list' and zero 'runs' polls!
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0][:3], ['/fake/openclaw', 'automations', 'run'])
+
+    def test_expired_callback_query_does_not_abort_reboot_or_mask_errors(self):
+        tg.settings(self.data, {
+            'op': 'save', 'bot_token': self.TOKEN, 'chat_id': self.CHAT_ID,
+            'slot_time': '19:30', 'auto_schedule': True,
+            'networks': ['instagram', 'youtube', 'tiktok'], 'max_pending': 3,
+        })
+        bot = ApprovalBot(self.data, studio=self.studio)
+        expired_err = tg.TelegramError(
+            'Telegram devolvió HTTP 400 (Bad Request: query is too old and response timeout expired or query ID is invalid)'
+        )
+        reboot_calls = []
+        with patch('telegram_bot.tg.answer_callback', side_effect=expired_err), \
+             patch.object(bot, '_trigger_host_reboot', side_effect=lambda: (reboot_calls.append(1) or (True, ''))):
+            bot.process_update({
+                'update_id': 950,
+                'callback_query': {
+                    'id': 'cb-expired-reboot', 'data': 'sys:reboot:confirm',
+                    'message': {'message_id': 60, 'chat': {'id': int(self.CHAT_ID)}},
+                },
+            })
+            self.assertEqual(len(reboot_calls), 1)
+            self.assertTrue(any('Enviando orden de reinicio' in m.get('text', '') for m in self.fake_tg.messages()))
+            self.assertIsNotNone(bot.load_state().get('reboot_requested_at'))
+
+        # If a handler raises after/with expired answer_callback, error message must still be sent to chat
+        with patch('telegram_bot.tg.answer_callback', side_effect=expired_err), \
+             patch.object(bot, 'status_text', side_effect=RuntimeError('boom-test')):
+            bot.process_update({
+                'update_id': 951,
+                'callback_query': {
+                    'id': 'cb-expired-err', 'data': 'menu:status:now',
+                    'message': {'message_id': 61, 'chat': {'id': int(self.CHAT_ID)}},
+                },
+            })
+            self.assertTrue(any('boom-test' in m.get('text', '') for m in self.fake_tg.messages()))
+
+    def test_boot_recovery_notifies_once_when_boot_id_changes(self):
+        tg.settings(self.data, {
+            'op': 'save', 'bot_token': self.TOKEN, 'chat_id': self.CHAT_ID,
+            'slot_time': '19:30', 'auto_schedule': True,
+            'networks': ['instagram', 'youtube', 'tiktok'], 'max_pending': 3,
+        })
+        bot1 = ApprovalBot(self.data, studio=self.studio)
+        with patch('telegram_bot._read_boot_id', return_value='boot-uuid-1'):
+            bot1._notify_boot_recovery(self.TOKEN, self.CHAT_ID)
+        # First observation records boot_id without spamming
+        self.assertEqual(self.fake_tg.messages(), [])
+        self.assertEqual(bot1.load_state().get('last_boot_id'), 'boot-uuid-1')
+
+        # Normal bot restart on same boot sends nothing
+        bot2 = ApprovalBot(self.data, studio=self.studio)
+        with patch('telegram_bot._read_boot_id', return_value='boot-uuid-1'):
+            bot2._notify_boot_recovery(self.TOKEN, self.CHAT_ID)
+        self.assertEqual(self.fake_tg.messages(), [])
+
+        # Host reboot changes boot_id -> sends confirmation once and clears reboot_requested_at
+        bot2.update_state(lambda s: s.__setitem__('reboot_requested_at', 1700000000))
+        bot3 = ApprovalBot(self.data, studio=self.studio)
+        with patch('telegram_bot._read_boot_id', return_value='boot-uuid-2'), \
+             patch('telegram_bot.shutil.which', return_value=None):
+            bot3._notify_boot_recovery(self.TOKEN, self.CHAT_ID)
+            bot3._notify_boot_recovery(self.TOKEN, self.CHAT_ID)
+        msgs = self.fake_tg.messages()
+        self.assertEqual(len(msgs), 1)
+        self.assertIn('Mini PC reiniciada y de vuelta online', msgs[0].get('text', ''))
+        st = bot3.load_state()
+        self.assertEqual(st.get('last_boot_id'), 'boot-uuid-2')
+        self.assertIsNone(st.get('reboot_requested_at'))
 
 
 if __name__ == '__main__':

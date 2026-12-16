@@ -91,7 +91,7 @@ def select(keys, blocks, amount, seed):
         previous=choice
     return result
 
-def run(cards, chosen, out, draft, workers, *, classic=False, short=False, voice='auto', v09=None, natural=False, take=0, pulse=False, epilogue=None, thumb_style='auto', embed_cover=True):
+def run(cards, chosen, out, draft, workers, *, classic=False, short=False, voice='auto', v09=None, natural=False, take=0, pulse=False, epilogue=None, thumb_style='auto', embed_cover=True, keep_failed=False, intro=None):
     out.mkdir(parents=True,exist_ok=True)
     suffixes=('.mp4','.png','.json')
     jobs=[]
@@ -112,7 +112,7 @@ def run(cards, chosen, out, draft, workers, *, classic=False, short=False, voice
         elif short:
             compiled, edition = compile_short(card, voice)
         else:
-            compiled, edition = compile_quiz(card, voice, natural=natural, take=take, pulse=pulse, epilogue=epilogue)
+            compiled, edition = compile_quiz(card, voice, natural=natural, take=take, pulse=pulse, epilogue=epilogue, intro=intro)
         jobs.append((base,card,compiled,edition))
     for base,card,compiled,edition in jobs:
         start=time.monotonic()
@@ -127,12 +127,23 @@ def run(cards, chosen, out, draft, workers, *, classic=False, short=False, voice
             if use_viral_thumb:
                 t_plan = build_thumbnail_plan(card, style=thumb_style, seed_key=edition.get('animation_key'))
                 cover_fn = lambda w, _c=card, _st=t_plan.style, _sk=edition.get('animation_key'): render_thumbnail(_c, style=_st, width=w, seed_key=_sk)
-                thumb_meta = dict(thumbnail_style=t_plan.style, thumbnail_family=t_plan.family, cover_embedded=bool(embed_cover))
+                thumb_meta = dict(thumbnail_headline=' '.join((t_plan.headline_top, t_plan.headline_bottom)), thumbnail_style=t_plan.style, thumbnail_family=t_plan.family, cover_embedded=bool(embed_cover))
             render(path,540 if draft else 1080,card['id'],workers,compiled=compiled,
                    cover_time=cover_t,length=length,cover_frame=cover_fn,
                    embed_cover_frame=bool(use_viral_thumb and embed_cover))
             seconds=round(time.monotonic()-start,2)
-            verify(path, length, cues=edition.get('cues'))
+            try:
+                verify(path, length, cues=edition.get('cues'))
+            except Exception:
+                if keep_failed and path.is_file():
+                    failed_dst = out / (base + '-failed.mp4')
+                    failed_dst.unlink(missing_ok=True)
+                    try:
+                        failed_dst.hardlink_to(path)
+                    except OSError:
+                        failed_dst.write_bytes(path.read_bytes())
+                    print(f'KEEP-FAILED  {failed_dst.resolve()}', file=sys.stderr, flush=True)
+                raise
             meta_edition = {k: v for k, v in edition.items() if k != 'cues'}
             meta=dict(card=card,render_seconds=seconds,draft=draft,workers_requested=workers,**meta_edition,**thumb_meta)
             path.with_suffix('.json').write_text(json.dumps(meta,indent=2)+'\n')
@@ -174,10 +185,13 @@ def main():
     p.add_argument('--out',type=Path,default=Path('renders'))
     p.add_argument('--catalog',type=Path,default=ROOT/'catalog.json')
     p.add_argument('--epilogue', default=None, help='Forzar un remate registrado (ej. mallow_share, crown_bounce, high_wing)')
+    p.add_argument('--intro', default=None, help='Receta de intro registrada (de intro_specs.RECIPES)')
     p.add_argument('--thumb-style', choices=('auto', *THUMBNAIL_STYLES, 'frame'), default='auto',
                    help='Estilo de miniatura viral para portada .png (auto, plantilla o frame clásico)')
     p.add_argument('--no-embed-cover', action='store_true',
                    help='No incrustar la miniatura viral como fotograma 0 del MP4')
+    p.add_argument('--keep-failed', action='store_true',
+                   help='Conservar <base>-failed.mp4 si falla verify.py (útil para diagnóstico en el Lab)')
     p.add_argument('--take',type=int,default=None,help='Combinación alternativa para escenas 07')
     args=p.parse_args()
     if args.take is not None and args.take<0: p.error('--take requiere un entero no negativo')
@@ -198,7 +212,7 @@ def main():
         if args.plan:
             print(json.dumps({key:cards[key] for key in chosen},indent=2))
             return
-        run(cards,chosen,args.out,args.draft,args.workers,classic=args.classic,short=args.short,voice=args.voice,v09=args.v09,natural=args.natural,take=args.take or 0,pulse=args.natural_pulse,epilogue=args.epilogue,thumb_style=args.thumb_style,embed_cover=not args.no_embed_cover)
+        run(cards,chosen,args.out,args.draft,args.workers,classic=args.classic,short=args.short,voice=args.voice,v09=args.v09,natural=args.natural,take=args.take or 0,pulse=args.natural_pulse,epilogue=args.epilogue,thumb_style=args.thumb_style,embed_cover=not args.no_embed_cover,keep_failed=args.keep_failed,intro=args.intro)
     except (OSError,ValueError,KeyError) as err:
         p.error(str(err))
 

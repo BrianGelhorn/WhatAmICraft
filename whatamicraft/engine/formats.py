@@ -27,7 +27,7 @@ from frame_layers import (
 HOOK = 'Name this block up close!'
 
 
-def compile_quiz(card, voice='auto', *, natural=False, take=0, pulse=False, epilogue=None):
+def compile_quiz(card, voice='auto', *, natural=False, take=0, pulse=False, epilogue=None, intro=None):
     """Production Edition 10: cognitive-paced Quiz Snappy (4 Cairo layers + 116 BPM ASMR audio)."""
     checked = check(card)
     voice_wav, voice_cues = (None, None) if voice == 'off' else load_cached_voice(checked['id'])
@@ -41,6 +41,7 @@ def compile_quiz(card, voice='auto', *, natural=False, take=0, pulse=False, epil
         raise ValueError('Falló el control de ritmo cognitivo: ' + '; '.join(rep.failures))
     meta = dict(
         edition=10,
+        library_sfx=[],
         style='natural-pulse' if pulse else 'natural' if cues.get('natural') else 'quiz',
         animation_key=cues['animation_key'],
         epilogue=cues.get('epilogue'),
@@ -53,9 +54,23 @@ def compile_quiz(card, voice='auto', *, natural=False, take=0, pulse=False, epil
         shots=[cl['fact'] for cl in cues['clues']],
         cues=cues,
     )
+    if intro:
+        from intro_specs import retime, title, concept
+        from intro_motion import episode_frame
+        from intro_audio import episode_audio
+        updated, delta = retime(cues, intro)
+        check_timing = pc.validate_cues(updated)
+        if not check_timing.ok:
+            raise ValueError('; '.join(check_timing.failures))
+        meta.update(cues=updated, seconds=updated['total'], reveal=updated['reveal'],
+                    epilogue=updated.get('epilogue'), intro_id=intro, intro_concept=concept(intro), intro_title=title(intro),
+                    intro_seconds=updated['clue1'], lines=[c['text'] for c in updated['text_cards']])
+        return (partial(episode_frame, original=cues, delta=delta, recipe=intro, card=checked),
+                partial(episode_audio, original=cues, delta=delta, recipe=intro,
+                        voice_wav=voice_wav, meta=meta)), meta
     return (
         partial(quiz_frame, card=checked, cues=cues),
-        partial(render_quiz_audio, cues=cues, voice_wav=voice_wav),
+        partial(render_quiz_audio, cues=cues, voice_wav=voice_wav, sfx_log=meta['library_sfx']),
     ), meta
 
 

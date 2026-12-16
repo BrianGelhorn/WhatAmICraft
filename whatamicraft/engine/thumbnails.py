@@ -756,6 +756,33 @@ def _points_bar(c, cx: float, y: float, accent: str, accent_alt: str, *, scale: 
 
 # --- Main Vertical (9:16) and Landscape (16:9) Compositors ---
 
+def _concept_cover(c, plan, cx, cy, scale=1.):
+    """Editorial layouts, drawn without reading the answer or its material."""
+    c.save();c.translate(cx,cy);c.scale(scale,scale)
+    th = plan.theme
+    if plan.style == 'close_up':
+        _sunburst(c,-70,-40,810,th.accent_alt,rays=13,alpha=.26)
+        glow(c,-100,0,508,th.accent,.63)
+        duck(c,-90,356,568,-.29,.97,.05,face=acting('close',1.35,.55,.72),roll=-.12,reach=.86)
+        _mystery_silhouette_cube(c,282,92,222,.41,.32,th.accent_alt)
+        _pixel_reaction(c,270,-192,'?!',th.accent_alt,154,.14)
+    else:
+        c.rotate(-.085)
+        for offset,color in ((28,INK),(13,'bd8f51'),(0,'ffecbd')):
+            _rrect(c,-387,-319+offset,774,635,28);source(c,color);c.fill()
+        rect(c,-356,-263,712,460,'191531');_sunburst(c,0,-36,350,th.accent,rays=14,alpha=.22)
+        _mystery_silhouette_cube(c,-34,-38,292,.47,.32,th.accent)
+        for y,w in ((228,278),(260,216)):rect(c,-344,y,w,16,'402c37')
+        for j in range(35):rect(c,-322+7*j,-303,(j*13)%5+1,29,INK)
+        c.save();c.translate(183,201);c.rotate(-.16)
+        _rrect(c,-180,-57,360,114,10);source(c,'cf2540');c.set_line_width(11);c.stroke()
+        _impact_text(c,'TOP SECRET',0,0,49,'cc1e36','cc1e36',limit=331,outline=0,shadow=0)
+        c.restore()
+        for x in (-235,174):
+            c.save();c.translate(x,-322);c.rotate(.25 if x<0 else -.17);rect(c,-95,-35,190,70,'fff3c0',.8);c.restore()
+    c.restore()
+
+
 def _compose_vertical(c, plan: ThumbnailPlan):
     """Compose on canonical 1080x1920 vertical canvas with 4:5/1:1 grid safe zone."""
     w, h = 1080, 1920
@@ -775,6 +802,8 @@ def _compose_vertical(c, plan: ThumbnailPlan):
     elif plan.style == 'versus_bait':
         _hero_versus_bait(c, plan, 540, 1015, 410, w, h)
         _viral_duck(c, 214, 1308, 196, 'pointing', plan.seed, ledge_w=128)
+    elif plan.style in ('close_up', 'case_file'):
+        _concept_cover(c, plan, 540, 1052, .92)
     else:  # danger_clue
         _hero_danger_clue(c, plan, 515, 1072, 418)
 
@@ -811,6 +840,8 @@ def _compose_landscape(c, plan: ThumbnailPlan):
     elif plan.style == 'versus_bait':
         _hero_versus_bait(c, plan, 905, 365, 245, w, h)
         _viral_duck(c, 620, 608, 136, 'pointing', plan.seed, ledge_w=88)
+    elif plan.style in ('close_up', 'case_file'):
+        _concept_cover(c, plan, hero_x, hero_y, .65)
     else:
         _hero_danger_clue(c, plan, hero_x - 30, hero_y + 22, 268)
 
