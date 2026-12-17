@@ -118,7 +118,7 @@ def matching_blocks(index, row, *, rules=None):
         return rel_matches & index.blocks
 
     # 9. Physical clues (gravity)
-    for phys in cfg.get('layer2_physics', ()):
+    for phys in cfg.get('gravity_blocks', ()):
         if phys['action'] == action:
             mset = set()
             for m in phys.get('members', ()):

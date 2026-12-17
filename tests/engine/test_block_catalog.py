@@ -43,7 +43,7 @@ class BlockCatalogTests(unittest.TestCase):
         self.assertIn((1, 'strata'), o_actions)
         self.assertIn((1, 'bake'), o_actions)
 
-    def test_layer2_physics_supports_direct_ids_and_tags(self):
+    def test_gravity_blocks_supports_direct_ids_and_tags(self):
         sand = {(a['layer'], a['action']) for a in bc.detect_animations(self.ix, 'sand')}
         self.assertIn((2, 'fall'), sand)
 
@@ -90,8 +90,8 @@ class BlockCatalogTests(unittest.TestCase):
         rules = bc.load_rules()
         declared_actions = (
             {'tool', 'timbre', 'bake', 'cut', 'matrix', 'strata'}
-            | {s['action'] for s in rules['layer1_tags']}
-            | {s['action'] for s in rules['layer2_physics']}
+            | {s['action'] for s in rules['tag_clues']}
+            | {s['action'] for s in rules['gravity_blocks']}
         )
         missing_actions = declared_actions - set(rep['by_action'])
         self.assertEqual(missing_actions, set(), f'Acciones sin cobertura real: {missing_actions}')

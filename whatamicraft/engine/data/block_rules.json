@@ -38,7 +38,7 @@
     "diamond_block": ["vault", "mansion", "Mansions can hide me like this.", "https://minecraft.wiki/w/Woodland_mansion"],
     "netherite_block": ["buoy", "lava", "Drop me in lava. I float.", "https://www.minecraft.net/en-us/article/nether-update-java"]
   },
-  "layer1_tags": [
+  "tag_clues": [
     {"tag": "supports_cactus", "action": "grow", "target": "cactus", "other": "cactus", "caption": "Cactus can grow on me.", "snappy": "Cactus grows right on top!"},
     {"tag": "supports_bamboo", "action": "garden", "target": "bamboo", "other": "bamboo", "caption": "Bamboo grows on me.", "snappy": "Bamboo shoots straight out of me!"},
     {"tag": "supports_nether_wart", "action": "garden", "target": "nether_wart", "other": "nether_wart", "caption": "Nether wart grows on me.", "snappy": "Nether wart only grows on me!"},
@@ -66,7 +66,7 @@
     {"action": "torch", "target": "stable", "source": "https://minecraft.wiki/w/Blue_Ice", "needs": [], "roles": {"blue_ice": {"caption": "Torchlight can't melt me.", "snappy": "Put a torch right next to me — no melt!"}}},
     {"action": "fall", "target": "gravity", "source": "https://minecraft.wiki/w/Falling_Block", "needs": [], "roles": {"gravel": {"caption": "No floor? Down I go.", "snappy": "Break the floor — I drop straight down!"}, "red_sand": {"caption": "No floor? Down I go.", "snappy": "No floor underneath? Straight down!"}}}
   ],
-  "layer2_physics": [
+  "gravity_blocks": [
     {
       "action": "fall",
       "target": "gravity",

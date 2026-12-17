@@ -31,7 +31,7 @@ PIGMENTS = dict(_RULES['pigments'])
 GEMS = {k: tuple(v) for k, v in _RULES['gems'].items()}
 ROCKS = dict(_RULES['rocks'])
 METAL = {k: tuple(v) for k, v in _RULES['metal'].items()}
-LAYER1_TAGS = list(_RULES.get('layer1_tags', ()))
+TAG_CLUES = list(_RULES.get('tag_clues', ()))
 RELATIONS = list(_RULES.get('relations', ()))
 COPY_TEMPLATES = dict(_RULES.get('copy_templates', {}))
 _EXC = _RULES['exceptions']
@@ -60,7 +60,7 @@ def snappy_copy(row, *, rules=None):
         if key in tpl:
             return tpl[key]
     # 3. Matching behavior tag
-    for entry in cfg.get('layer1_tags', ()):
+    for entry in cfg.get('tag_clues', ()):
         if entry.get('action') == action and entry.get('target') == target and entry.get('snappy'):
             return entry['snappy']
     return row.get('caption', '')
@@ -149,7 +149,7 @@ def detect_animations(index, block_id, *, rules=None, exceptions=None):
         if 'mineable/pickaxe' in tags:
             add(1, 'tool', f'{_tool_tier(tags)}:pickaxe', 'tags/block/mineable/pickaxe')
 
-        for spec in cfg.get('layer1_tags', ()):
+        for spec in cfg.get('tag_clues', ()):
             if spec['tag'] in tags:
                 add(1, spec['action'], spec['target'], f"tags/block/{spec['tag']}")
 
@@ -174,7 +174,7 @@ def detect_animations(index, block_id, *, rules=None, exceptions=None):
             add(1, 'strata', rock, f'worldgen/feature/{feat}')
 
     # --- Layer 2: universal physical properties (JSON-driven) ---
-    for spec in cfg.get('layer2_physics', ()):
+    for spec in cfg.get('gravity_blocks', ()):
         if any(_matches_member(index, block_id, m) for m in spec.get('members', ())):
             add(2, spec['action'], spec['target'], spec.get('evidence', f"physics:{spec['action']}"))
 
@@ -232,11 +232,11 @@ def validate_against_knowledge(index, *, rules=None, exceptions=None):
             errors.append(f'{origin}: falta bloque {block_id}')
 
     require_tag('pickaxe tools', 'mineable/pickaxe')
-    for spec in cfg.get('layer1_tags', ()):
-        require_tag(f"layer1_tags({spec['action']})", spec['tag'])
+    for spec in cfg.get('tag_clues', ()):
+        require_tag(f"tag_clues({spec['action']})", spec['tag'])
 
-    for spec in cfg.get('layer2_physics', ()):
-        origin = f"layer2_physics({spec['action']})"
+    for spec in cfg.get('gravity_blocks', ()):
+        origin = f"gravity_blocks({spec['action']})"
         for member in spec.get('members', ()):
             if member.startswith('#'):
                 require_tag(origin, member[1:])

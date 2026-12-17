@@ -7,7 +7,7 @@ from whatamicraft.engine.planning.difficulty import giveaway, evaluate_funnel, o
 from whatamicraft.engine.data.block_catalog import (
     COLORS,
     GEMS,
-    LAYER1_TAGS,
+    TAG_CLUES,
     METAL,
     NOTE_SOURCE,
     PIGMENTS,
@@ -39,7 +39,7 @@ def tool(index, key):
 # Derived read-only views from block_rules.json (keeps compatibility with compatibility audits)
 TAGS = [
     (s['tag'], s['action'], s['target'], s['caption'], s['other'])
-    for s in LAYER1_TAGS
+    for s in TAG_CLUES
     if s.get('other')
 ]
 RELATIONS = [
@@ -120,9 +120,9 @@ def candidates(ix,key):
     pick=tool(ix,key)
     if pick and key!='blue_ice':
         yield pick
-    # Layer 1 behavior tags read directly from block_rules.json via block_catalog
+    # Behavior-tag clues from block_rules.json
     seen_tags = set()
-    for spec in LAYER1_TAGS:
+    for spec in TAG_CLUES:
         other = spec.get('other')
         if not other or spec['tag'] not in ix.tags[key] or other not in ix.blocks:
             continue
