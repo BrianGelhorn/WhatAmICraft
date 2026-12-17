@@ -9,7 +9,7 @@ from composer import compose, variants, diversify, visual, variety, signature
 from knowledge import read
 from generate import load_cards,select
 from studio import compile_episode
-from classic_cues import events
+from sound_cues import events
 
 class Composed(unittest.TestCase):
     @classmethod

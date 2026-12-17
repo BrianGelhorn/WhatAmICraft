@@ -4,7 +4,7 @@ from art import WHITE, INK, grad, rect, poly, glow, label, sparkle, View
 from block_catalog import GEMS, PIGMENTS
 from timeline import ease, sat
 from music import burst
-from actions import stand, spray
+from shots import stand, spray
 
 STONE={'stone':('8f8f8f','7d7d7d','686868'),
        'deepslate':('5d5d63','4a4a50','34343b'),

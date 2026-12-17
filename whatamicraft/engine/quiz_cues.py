@@ -15,8 +15,8 @@ from pathlib import Path
 from block_catalog import snappy_copy
 from epilogue_specs import EPILOGUE_SPECS, select_epilogue
 
-WATER_ACTIONS = frozenset({'bubbles', 'boat', 'flood', 'soak', 'buoy'})
-FIRE_ACTIONS = frozenset({'fire', 'bake', 'forge', 'torch', 'react'})
+WATER_ACTIONS = frozenset({'bubbles', 'soak', 'buoy'})
+FIRE_ACTIONS = frozenset({'fire', 'bake', 'forge', 'react'})
 ENERGY_ACTIONS = frozenset({'current', 'signal', 'timbre', 'play', 'drive'})
 
 # Curated A6c macro texture hooks for featured blocks (zero block-name leakage).
@@ -38,6 +38,10 @@ VOICED_SCENE_ORDER = {
 
 
 def action_theme(action: str) -> str:
+    from shots import SHOT_SPECS
+    spec = SHOT_SPECS.get(action)
+    if spec is not None and spec.theme != 'neutral':
+        return spec.theme
     if action in WATER_ACTIONS:
         return 'water'
     if action in FIRE_ACTIONS:

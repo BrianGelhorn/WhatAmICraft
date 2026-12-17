@@ -12,18 +12,19 @@ ROADMAP = HERE / 'roadmap.json'
 
 
 def _action_names():
-    path = ENGINE / 'actions.py'
-    if not path.is_file():
+    folder = ENGINE / 'shots'
+    if not folder.is_dir():
         return []
-    tree = ast.parse(path.read_text(), filename=path.name)
     names = []
-    for node in tree.body:
-        if not isinstance(node, ast.FunctionDef):
-            continue
-        args = [a.arg for a in node.args.args]
-        if len(args) >= 4 and args[0] == 'c' and args[1] == 'u' and args[3] == 'mat':
-            names.append(node.name)
-    return names
+    for path in sorted(folder.glob('*.py')):
+        tree = ast.parse(path.read_text(), filename=path.name)
+        for node in tree.body:
+            if not isinstance(node, ast.FunctionDef):
+                continue
+            args = [a.arg for a in node.args.args]
+            if len(args) >= 4 and args[0] == 'c' and args[1] == 'u' and args[3] == 'mat':
+                names.append(node.name)
+    return sorted(set(names))
 
 
 def _card_coverage():

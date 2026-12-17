@@ -18,8 +18,8 @@ GROUPS = {
     'Datos': 'knowledge block_catalog',
     'Pistas': 'composer director difficulty',
     'Guion y tiempos': 'intro_specs epilogue_specs script_writer quiz_cues thumbnail_specs timeline',
-    'Imagen': 'intro_motion actions animation animation_life campfire epilogues art challenge frame_layers mc_textures mix_art music procedural_art reference scene short_scene quiz_layers solar surfaces thumbnails',
-    'Sonido y voz': 'intro_audio sfx_library audio classic_cues short_audio quiz_audio voice_bank',
+    'Imagen': 'intro_motion animation animation_life campfire epilogues art challenge frame_layers mc_textures mix_art music procedural_art reference scene short_scene quiz_layers solar surfaces thumbnails shots boat common contract craft fall flood grow palette pistons smelt torch wall',
+    'Sonido y voz': 'intro_audio sfx_library audio sound_cues short_audio quiz_audio voice_bank',
     'Formatos': 'episode formats studio',
     'Coordinación': 'generate',
     'Ensamble': 'pipeline render',
@@ -135,7 +135,7 @@ def scan(root=ENGINE, baseline=BASELINE, with_history=False):
     if not nodes:
         issue('scope', [], 'No se encontró código del motor')
     for folder in sorted(root.iterdir()):
-        if folder.is_dir() and not folder.is_symlink() and any(folder.glob('**/*.py')):
+        if folder.is_dir() and not folder.is_symlink() and folder.name != 'shots' and any(folder.glob('**/*.py')):
             issue('scope', [folder.name], 'Subcarpeta fuera del análisis de archivos planos')
     if with_history:
         history(nodes)

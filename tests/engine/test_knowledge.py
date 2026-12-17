@@ -34,7 +34,7 @@ from difficulty import check as check_difficulty
 from generate import load_cards, select
 import script_writer
 from studio import compile_episode
-from classic_cues import events
+from sound_cues import events
 import block_catalog
 from block_catalog import catalog
 

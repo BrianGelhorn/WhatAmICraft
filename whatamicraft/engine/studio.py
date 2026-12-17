@@ -6,7 +6,8 @@ from art import View, title, label, sparkle, glow, rect, WHITE, grad, landscape,
 from timeline import REVEAL, ease, sat
 from scene import transition
 from music import burst
-from actions import ACTIONS,stand
+from block_catalog import material_reveal
+from shots import ACTIONS, stand
 from audio import soundtrack
 from reference import CONTROLS
 from procedural_art import DRAW
@@ -97,24 +98,21 @@ def frame(t,w=1080,*,data):
         burst(c,540,939,age,468)
         glow(c,540,923,457,tint,.72)
         mat=data['material']
-        # Replay an informative action, or inspect a full, unobstructed rotating specimen.
-        if mat in ('ice','packed'):
-            boat_row=next((q for q in rows if q['action']=='boat'),None)
-            if boat_row and age>.94:
-                ACTIONS['boat'](c,age-.94,boat_row,mat)
-            else:
-                stand(c,age,mat,k=332,y=890)
-            if .88<age<1:
-                rect(c,0,0,1080,1920,'deffff',.72*(1-abs(age-.94)/.06))
-        elif mat in ('sand','jelly','honey'):
-            move={'sand':'grow','honey':'wall','jelly':'bounce'}[mat]
-            chosen=next((q for q in rows if q['action']==move),None)
-            if chosen:
-                ACTIONS[move](c,age,chosen,mat)
-            else:
-                stand(c,age,mat,k=324)
+        reveal=material_reveal(mat)
+        replay=reveal.get('replay')
+        start=reveal.get('start',0)
+        chosen=next((q for q in rows if q['action']==replay),None) if replay else None
+        # Replay the material's informative action, or inspect a rotating specimen.
+        if chosen and age>=start:
+            ACTIONS[replay](c,age-start,chosen,mat)
         else:
-            stand(c,age,mat,k=320,y=923,yaw=.45+1.42*ease(age/2.91))
+            opts=dict(reveal.get('stand',{}))
+            if opts.pop('spin',False):
+                opts['yaw']=.45+1.42*ease(age/2.91)
+            stand(c,age,mat,**opts)
+        flash=reveal.get('flash')
+        if flash is not None and flash-.06<age<flash+.06:
+            rect(c,0,0,1080,1920,'deffff',.72*(1-abs(age-flash)/.06))
         words=data['answer']
         for j,word in enumerate(words):
             size=min(25,823/(len(word)*6-1))

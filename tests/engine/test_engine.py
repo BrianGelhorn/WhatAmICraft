@@ -12,8 +12,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from block_catalog import ROOT, catalog, compile_card, FACTS
-from actions import ACTIONS
-from classic_cues import events
+from shots import ACTIONS
+from sound_cues import events
 from studio import compile_episode
 from generate import select, run
 from pipeline import stream

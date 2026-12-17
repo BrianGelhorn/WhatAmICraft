@@ -61,6 +61,12 @@ def _hex_rgb(h):
     return tuple(int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
 
 
+def _shot_supports_natural(action):
+    from shots import SHOT_SPECS
+    spec = SHOT_SPECS.get(action)
+    return bool(spec and spec.natural)
+
+
 def _cube(c, mat, x, y, size, angle):
     View(c, x, y, size, angle, .36).block(mat, 0, 0, 0)
 
@@ -292,8 +298,8 @@ def stage_subject(c, t, card, cues):
             elif cues.get('natural') and clue['action'] == 'fire':
                 from mix_art import fire
                 fire(c, dt*(.59 if cues.get('pulse') else .53), row_opt, 'mystery')
-            elif cues.get('natural') and clue['action'] in ('lift', 'bounce', 'sticky_piston'):
-                from actions import ACTIONS
+            elif cues.get('natural') and _shot_supports_natural(clue['action']):
+                from shots import ACTIONS
                 row_opt.update(dt=dt, duration=duration, natural=True,
                                pulse=cues.get('pulse', False), animation_key=anim_key)
                 ACTIONS[clue['action']](c, 3.0 * u, row_opt, 'mystery')

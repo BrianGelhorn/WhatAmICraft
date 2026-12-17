@@ -2,7 +2,7 @@
 from math import pi,sin,cos,exp
 from art import WHITE,INK,View,rect,poly,glow,sparkle,label,grad
 from music import burst,note
-from actions import stand,spray
+from shots import stand, spray
 from timeline import ease,sat
 from scene import duck
 from block_catalog import METAL, NOTE_SOURCE

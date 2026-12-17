@@ -83,7 +83,7 @@ def soundtrack(path, plan=None, controls=None):
             pluck = tone(f, t, [(1, 0.68, 7), (2, 0.28, 8), (3, 0.21, 11)])
             add(b + 0.25, pluck * np.minimum(1, 240 * t), 0.128, (-1) ** j * 0.36)
         if 'id' in plan:
-            from classic_cues import events as cues
+            from sound_cues import events as cues
         for start, effect, *number in cues(plan):
             if effect.startswith('note_'):
                 f=293.665*2**(number[0]/12)

@@ -3,7 +3,7 @@ from math import sin,cos,pi,exp
 from art import INK,WHITE,View,poly,rect,glow,sparkle,grad,label
 from timeline import ease,sat
 from music import burst
-from actions import stand,spray
+from shots import stand, spray
 from scene import duck
 from procedural_art import gem
 from block_catalog import GEMS

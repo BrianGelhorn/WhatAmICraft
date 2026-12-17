@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from actions import ACTIONS
+from shots import ACTIONS
 from animation import trajectory
 from epilogue_specs import (
     DEFAULT_EPILOGUE,

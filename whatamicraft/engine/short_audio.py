@@ -4,7 +4,7 @@ import wave
 import numpy as np
 
 from audio import SR
-from classic_cues import events
+from sound_cues import events
 from timeline import CUTS, REPRISE, SHORT_LENGTH as LENGTH, SHORT_REVEAL as REVEAL, STARTS, WINDOWS
 
 
