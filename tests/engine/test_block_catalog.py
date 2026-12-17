@@ -10,8 +10,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-import block_catalog as bc
-from knowledge import Index, read
+import whatamicraft.engine.data.block_catalog as bc
+from whatamicraft.engine.data.knowledge import Index, read
 
 
 class BlockCatalogTests(unittest.TestCase):

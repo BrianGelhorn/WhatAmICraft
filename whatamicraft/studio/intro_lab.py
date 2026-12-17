@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 import review_queue as rq
-from intro_specs import BASE, DURATION, ACTIVE, parts, title, concept, STORIES, SYNOPSIS
+from whatamicraft.engine.script.intro_specs import BASE, DURATION, ACTIVE, parts, title, concept, STORIES, SYNOPSIS
 
 
 @contextlib.contextmanager
@@ -121,9 +121,9 @@ def synopsis(recipe):
 
 def demo(data,recipe,folder,width=540):
     if recipe not in ACTIVE:raise ValueError('Intro no disponible.')
-    from intro_motion import opening
-    from intro_audio import compose_intro,write_pcm
-    from pipeline import stream
+    from whatamicraft.engine.visual.intro_motion import opening
+    from whatamicraft.engine.sound.intro_audio import compose_intro,write_pcm
+    from whatamicraft.engine.production.pipeline import stream
     from functools import partial
     from contextlib import redirect_stdout
     import sys

@@ -51,7 +51,7 @@ Reglas estrictas:
 - Nunca sintetices más de 1 video por corrida."
 
 LAB_PROMPT="Sos el taller creativo de piezas reutilizables de WhatAmICraft en la mini PC (0 créditos de ElevenLabs).
-Objetivo: diseñar e implementar UNA pieza reutilizable nueva por corrida (alternando entre un remate tierno por familia estilo pollito/malvavisco en whatamicraft/engine/epilogues.py + epilogue_specs.py —podés tomar uno de PLANNED_EPILOGUE_SPECS— o una animación de pista reutilizable en whatamicraft/engine/actions.py + block_rules.json).
+Objetivo: diseñar e implementar UNA pieza reutilizable nueva por corrida (alternando entre un remate tierno por familia estilo pollito/malvavisco en whatamicraft/engine/visual/epilogues.py + whatamicraft/engine/script/epilogue_specs.py —podés tomar uno de PLANNED_EPILOGUE_SPECS— o una animación de pista reutilizable en whatamicraft/engine/visual/shots/ + whatamicraft/engine/data/block_rules.json).
 
 Reglas estrictas:
 1. NUNCA edites $REPO directamente. Creá un git worktree persistente (fuera de /tmp para sobrevivir reinicios) en ~/.local/share/whatamicraft/lab-worktrees/<slug> (creando el directorio padre con mkdir -p) con una rama nueva lab/<YYYYMMDD>-<slug> desde HEAD.

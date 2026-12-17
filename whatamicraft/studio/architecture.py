@@ -40,7 +40,9 @@ def edge_name(node):
     names = node.split('.')
     if names[0] == 'whatamicraft' and len(names) > 1:
         names = names[1:]
-    return names[1] if names[0] in ('engine', 'studio') and len(names) > 1 else names[0]
+    if names[0] == 'engine' and len(names) > 1:
+        return names[-1]
+    return names[1] if names[0] == 'studio' and len(names) > 1 else names[0]
 
 
 def parse(path):
@@ -94,7 +96,7 @@ def history(nodes):
         if re.fullmatch(r':[a-f0-9]{4,64} \d{4}-\d\d-\d\d', line):
             stamp = line[1:]
         elif stamp and line.startswith('engine/') and line.endswith('.py'):
-            node = nodes.get(line[7:-3])
+            node = nodes.get(Path(line).stem)
             if node is not None and len(node['history']) < 3:
                 node['history'].append(stamp)
 
@@ -104,10 +106,12 @@ def scan(root=ENGINE, baseline=BASELINE, with_history=False):
     def issue(rule, route, reason, key=None):
         issues.append(dict(rule=rule, path=route, reason=reason,
                            key=key or rule + ':' + '>'.join(route)))
-    for path in sorted(root.glob('*.py')):
+    for path in sorted(root.rglob('*.py')):
         name = path.stem
         if name == '__init__':
-            continue
+            if path.parent.name != 'shots':
+                continue
+            name = 'shots'
         if path.is_symlink():
             issue('scope', [name], 'Enlace no inspeccionado')
             continue
@@ -119,7 +123,7 @@ def scan(root=ENGINE, baseline=BASELINE, with_history=False):
         if name.startswith('test_'):
             tests[name] = row
             continue
-        nodes[name] = dict(row, role=ROLES.get(name, 'Sin clasificar'), tests=[], history=[])
+        nodes[name] = dict(row, path=path.relative_to(root).as_posix(), role=ROLES.get(name, 'Sin clasificar'), tests=[], history=[])
         if name not in ROLES:
             issue('scope', [name], 'Revisar responsabilidad del archivo nuevo')
         if row['dynamic']:
@@ -134,9 +138,6 @@ def scan(root=ENGINE, baseline=BASELINE, with_history=False):
                     pass
     if not nodes:
         issue('scope', [], 'No se encontró código del motor')
-    for folder in sorted(root.iterdir()):
-        if folder.is_dir() and not folder.is_symlink() and folder.name != 'shots' and any(folder.glob('**/*.py')):
-            issue('scope', [folder.name], 'Subcarpeta fuera del análisis de archivos planos')
     if with_history:
         history(nodes)
     for test, row in tests.items():

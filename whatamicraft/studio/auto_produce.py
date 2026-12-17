@@ -52,8 +52,8 @@ def used_blocks(data_dir: Path) -> set[str]:
 def choose_thumbnail(data_dir, key, recipe):
     """Balance across distinct videos, breaking ties by intro so styles are not paired forever."""
     import secrets
-    from intro_specs import concept, RECIPES
-    from thumbnail_specs import THUMBNAIL_STYLES
+    from whatamicraft.engine.script.intro_specs import concept, RECIPES
+    from whatamicraft.engine.script.thumbnail_specs import THUMBNAIL_STYLES
     seen = set()
     counts = {s:[0,0] for s in THUMBNAIL_STYLES}
     for state in ('published','ready','pending_review'):
@@ -164,7 +164,7 @@ def produce_one(data_dir: Path, *, block: str | None = None, allow_tts: bool = T
                         raise
                     report(f'2/5 · Nodo remoto no disponible ({exc}); continuando render local…')
             if not ran_remote:
-                from generate import run as generate_run
+                from whatamicraft.engine.generate import run as generate_run
                 generate_run(
                     cards, [key], out_dir, draft, max(1, int(workers)),
                     voice='auto' if voice_wav else 'off',

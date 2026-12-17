@@ -11,13 +11,13 @@ from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from block_catalog import ROOT, catalog, compile_card, FACTS
-from shots import ACTIONS
-from sound_cues import events
-from studio import compile_episode
-from generate import select, run
-from pipeline import stream
-from episode import episode
+from whatamicraft.engine.data.block_catalog import ROOT, catalog, compile_card, FACTS
+from whatamicraft.engine.visual.shots import ACTIONS
+from whatamicraft.engine.sound.sound_cues import events
+from whatamicraft.engine.formats.studio import compile_episode
+from whatamicraft.engine.generate import select, run
+from whatamicraft.engine.production.pipeline import stream
+from whatamicraft.engine.formats.episode import episode
 
 class EngineTest(unittest.TestCase):
     @classmethod

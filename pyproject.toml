@@ -10,3 +10,7 @@ requires-python = ">=3.11"
 
 [tool.setuptools.packages.find]
 include = ["whatamicraft*"]
+
+[tool.setuptools.package-data]
+"whatamicraft.engine.data" = ["*.json"]
+"whatamicraft.engine.formats" = ["*.json"]

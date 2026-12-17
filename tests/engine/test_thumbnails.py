@@ -13,15 +13,15 @@ import unittest
 
 import cairo as ca
 
-from generate import load_cards
-from thumbnail_specs import (
+from whatamicraft.engine.generate import load_cards
+from whatamicraft.engine.script.thumbnail_specs import (
     FAMILY_THEMES,
     THUMBNAIL_STYLES,
     assert_no_spoiler,
     build_thumbnail_plan,
     classify_family,
 )
-from thumbnails import render_thumbnail, render_variants_sheet, save_thumbnail
+from whatamicraft.engine.visual.thumbnails import render_thumbnail, render_variants_sheet, save_thumbnail
 
 
 def _surface_digest(surf: ca.ImageSurface) -> str:
@@ -36,13 +36,13 @@ class ThumbnailSpecsTests(unittest.TestCase):
     def test_thumbnail_specs_is_pure_zero_cairo(self):
         code = (
             "import sys; sys.modules['cairo'] = None; "
-            "from thumbnail_specs import build_thumbnail_plan, THUMBNAIL_STYLES; "
+            "from whatamicraft.engine.script.thumbnail_specs import build_thumbnail_plan, THUMBNAIL_STYLES; "
             "plan = build_thumbnail_plan({'id': 'magma_block', 'material': 'mix:magma_block', 'answer': ['MAGMA', 'BLOCK'], 'clues': []}); "
             "assert plan.family == 'heat' and plan.style in THUMBNAIL_STYLES"
         )
         res = subprocess.run(
             [sys.executable, '-c', code],
-            cwd=Path(__file__).resolve().parents[2] / 'whatamicraft' / 'engine',
+            cwd=Path(__file__).resolve().parents[2],
             capture_output=True,
             text=True,
             check=False,
@@ -119,7 +119,7 @@ class ThumbnailRendererTests(unittest.TestCase):
 
     def test_thumbnail_never_renders_secret_block_material(self):
         """Hard visual spoiler guard: thumbnail rendering must NEVER draw card['material']."""
-        import art
+        import whatamicraft.engine.visual.art as art
         orig_texture = art.texture
         for block_id in ('magma_block', 'soul_sand', 'honey_block', 'blue_ice'):
             card = self.cards[block_id]
@@ -139,7 +139,7 @@ class ThumbnailRendererTests(unittest.TestCase):
 
     def test_pipeline_stream_embeds_cover_as_frame_zero(self):
         import io
-        from pipeline import stream
+        from whatamicraft.engine.production.pipeline import stream
 
         card = self.cards['magma_block']
         cover = render_thumbnail(card, style='split_peek', width=90, aspect='9:16')

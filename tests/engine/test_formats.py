@@ -4,8 +4,8 @@ _ENG = str(_Path(__file__).resolve().parents[2] / 'whatamicraft' / 'engine')
 if _ENG not in _sys.path:
     _sys.path.insert(0, _ENG)
 import unittest
-from generate import load_cards
-from formats import compile09, compile_short
+from whatamicraft.engine.generate import load_cards
+from whatamicraft.engine.formats.formats import compile09, compile_short
 
 
 class FormatTests(unittest.TestCase):

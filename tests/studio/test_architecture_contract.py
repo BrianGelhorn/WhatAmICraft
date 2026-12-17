@@ -43,6 +43,21 @@ class ArchitectureRegression(unittest.TestCase):
         self.assertEqual(result['nodes']['art']['tests'], ['test_art'])
         self.assertNotIn('test_art', result['nodes'])
 
+    def test_nested_stage_import_preserves_dependency_and_path(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for stage, filename, code in (
+                ('planning', 'composer.py', 'from whatamicraft.engine.visual.art import draw'),
+                ('visual', 'art.py', 'import cairo'),
+            ):
+                target = root / stage / filename
+                target.parent.mkdir()
+                target.write_text(code)
+            result = audit.scan(root, baseline=None)
+        self.assertEqual(result['nodes']['art']['path'], 'visual/art.py')
+        self.assertEqual(result['nodes']['composer']['cairo'], ['composer', 'art', 'cairo'])
+        self.assertIn('pistas:composer>art', {x['key'] for x in result['issues']})
+
     def test_unknown_syntax_dynamic_and_new_files_are_not_green(self):
         r = self.sample({'composer': 'import (', 'difficulty': '__import__("art")', 'new_module': ''})
         self.assertEqual({i['key'] for i in r['issues']}, {'scope:composer', 'dynamic:difficulty', 'scope:new_module'})

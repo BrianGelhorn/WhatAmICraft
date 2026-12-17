@@ -12,7 +12,7 @@ ROADMAP = HERE / 'roadmap.json'
 
 
 def _action_names():
-    folder = ENGINE / 'shots'
+    folder = ENGINE / 'visual' / 'shots'
     if not folder.is_dir():
         return []
     names = []
@@ -28,17 +28,17 @@ def _action_names():
 
 
 def _card_coverage():
-    eng = str(ENGINE)
+    eng = str(ENGINE.parents[1])
     added = False
     if eng not in sys.path:
         sys.path.insert(0, eng)
         added = True
     try:
-        import composer
-        import knowledge
+        import whatamicraft.engine.planning.composer as composer
+        import whatamicraft.engine.data.knowledge as knowledge
         data = knowledge.read()
-        from block_catalog import catalog
-        from epilogue_specs import EPILOGUE_SPECS, select_epilogue
+        from whatamicraft.engine.data.block_catalog import catalog
+        from whatamicraft.engine.script.epilogue_specs import EPILOGUE_SPECS, select_epilogue
         manual = composer.check_manual(data, catalog())
         derived = composer.compose(data)
         derived.update(composer.automatic(data))
@@ -53,7 +53,7 @@ def _card_coverage():
 
 
 def _registered_epilogues():
-    path = ENGINE / 'epilogues.py'
+    path = ENGINE / 'visual' / 'epilogues.py'
     if not path.is_file():
         return 0
     tree = ast.parse(path.read_text(), filename=path.name)
@@ -67,7 +67,7 @@ def _registered_epilogues():
 
 
 def live_metrics(plan):
-    k = json.loads((ENGINE / 'knowledge.json').read_text())
+    k = json.loads((ENGINE / 'data' / 'knowledge.json').read_text())
     actions = _action_names()
     cards_total, cards_manual, cards_derived, coverage = _card_coverage()
     arch = architecture.scan(with_history=False)

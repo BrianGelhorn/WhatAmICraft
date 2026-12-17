@@ -21,9 +21,10 @@ if (__name__ == "__main__" and not os.environ.get("WAC_RUNTIME_ACTIVE")
     os.execv("/bin/bash", ["bash", str(ROOT.parent.parent / "deploy" / "runtime.sh"), "/usr/bin/python3", *sys.argv])
 
 DATA = Path(os.environ.get("WAC_DATA", Path.home() / ".local/share/whatamicraft"))
+REPO = ROOT.parents[1]
 ENGINE = ROOT.parent / "engine"
-if str(ENGINE) not in sys.path:
-    sys.path.insert(0, str(ENGINE))
+if str(REPO) not in sys.path:
+    sys.path.insert(0, str(REPO))
 os.environ["OPENBLAS_NUM_THREADS"] = os.environ["OMP_NUM_THREADS"] = "1"
 LIMITS = {".json": 128*1024, ".png": 8*1024**2, ".mp4": 64*1024**2}
 STATES = ("ready", "published", "rejected")
@@ -33,7 +34,7 @@ REMOTE = "/usr/bin/python3 -m whatamicraft.studio.inventory"
 
 
 def catalog():
-    from generate import load_cards, select
+    from whatamicraft.engine.generate import load_cards, select
     cards = load_cards()
     return {key: cards[key] for key in select(cards, None, len(cards), 42)}
 
@@ -50,9 +51,9 @@ def complete(folder, key):
 
 def validate(folder, key, cards):
     import cairo
-    from verify import verify
-    from script_writer import VOICE, script
-    from timeline import LENGTH, SHORT_LENGTH, SHORT_REVEAL as REVEAL
+    from whatamicraft.engine.quality.verify import verify
+    from whatamicraft.engine.script.script_writer import VOICE, script
+    from whatamicraft.engine.script.timeline import LENGTH, SHORT_LENGTH, SHORT_REVEAL as REVEAL
     meta, cover, video = paths(folder, key)
     if not complete(folder, key):
         raise ValueError("Trío incompleto")
@@ -87,8 +88,8 @@ def validate(folder, key, cards):
 
 def instrumental(source, destination, key, cards, info):
     """Reuse a validated picture track. Only the music and effects are remixed."""
-    from script_writer import VOICE, script
-    from short_audio import soundtrack
+    from whatamicraft.engine.script.script_writer import VOICE, script
+    from whatamicraft.engine.sound.short_audio import soundtrack
     if info.get("edition") != 8 or info.get("voice") != VOICE:
         return
     if destination.exists():

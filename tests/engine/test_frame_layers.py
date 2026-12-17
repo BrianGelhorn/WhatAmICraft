@@ -9,10 +9,10 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from frame_layers import STAGE_IDS, STAGE_VIDEO_FILES, compose_frame, inspect_layers, render_stage_videos
-from formats import frame as f09_frame, setup
-from generate import load_cards
-from short_audio import soundtrack
+from whatamicraft.engine.visual.frame_layers import STAGE_IDS, STAGE_VIDEO_FILES, compose_frame, inspect_layers, render_stage_videos
+from whatamicraft.engine.formats.formats import frame as f09_frame, setup
+from whatamicraft.engine.generate import load_cards
+from whatamicraft.engine.sound.short_audio import soundtrack
 
 
 class FrameLayerTests(unittest.TestCase):

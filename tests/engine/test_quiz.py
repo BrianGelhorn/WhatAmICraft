@@ -9,13 +9,13 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from composer import compose
-from difficulty import check
-from knowledge import read
-import pacing_check as pc
-from quiz_audio import render_quiz_audio
-from quiz_cues import build_cues
-from quiz_layers import STAGE_IDS, compose_frame, inspect_layers
+from whatamicraft.engine.planning.composer import compose
+from whatamicraft.engine.planning.difficulty import check
+from whatamicraft.engine.data.knowledge import read
+import whatamicraft.engine.quality.pacing_check as pc
+from whatamicraft.engine.sound.quiz_audio import render_quiz_audio
+from whatamicraft.engine.script.quiz_cues import build_cues
+from whatamicraft.engine.visual.quiz_layers import STAGE_IDS, compose_frame, inspect_layers
 
 
 class SnappyPipelineTests(unittest.TestCase):
@@ -68,7 +68,7 @@ class SnappyPipelineTests(unittest.TestCase):
         self.assertEqual(f0, f_end)
 
     def test_compile_quiz_is_edition_10(self):
-        from formats import compile_quiz
+        from whatamicraft.engine.formats.formats import compile_quiz
         (frame_fn, sound_fn), meta = compile_quiz(self.cards['magma_block'], voice='off')
         self.assertEqual(meta['edition'], 10)
         self.assertEqual(meta['style'], 'quiz')

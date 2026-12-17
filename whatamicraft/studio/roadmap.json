@@ -94,7 +94,7 @@
         "Integrar audio por eventos declarativos para no editar quiz_audio.py a mano cada vez que se agrega un remate."
       ],
       "deliverables": [
-        "Registro engine/epilogues.py (o equivalente modular) y acciones actualizadas en engine/actions.py.",
+        "Registro engine/visual/epilogues.py (o equivalente modular) y acciones actualizadas en engine/visual/shots/.",
         "Tests de contrato de remates/SFX + actualización de architecture.py con 0 ciclos nuevos y 0 cruces a Cairo.",
         "Tres demos con el mismo generador: soul_sand, honey_block y blue_ice. Revisar en local/prototipos/etapa1-revision/."
       ],
@@ -176,7 +176,7 @@
       "status_label": "En motor (reutilizable)",
       "blocks": "magma_block, soul_sand, soul_soil, campfire, furnace, netherrack y familia fuego/calor",
       "detail": "Los dos patos tuestan un malvavisco sobre el bloque revelado (llamas cálidas o azules en Soul) y lo comparten con corazón y SFX declarativos.",
-      "source": "engine/epilogues.py + engine/epilogue_specs.py",
+      "source": "engine/visual/epilogues.py + engine/script/epilogue_specs.py",
       "engine_id": "mallow_share"
     },
     {
@@ -188,7 +188,7 @@
       "status_label": "En motor (reutilizable)",
       "blocks": "slime_block, honey_block, hay_block, piston, sticky_piston, camas y bloques elásticos/pegajosos",
       "detail": "El patito rebota sobre el material revelado hasta atrapar la coronita con chispas mientras papá pato celebra desde la plataforma.",
-      "source": "engine/epilogues.py + engine/epilogue_specs.py",
+      "source": "engine/visual/epilogues.py + engine/script/epilogue_specs.py",
       "engine_id": "crown_bounce"
     },
     {
@@ -299,7 +299,7 @@
       "status_label": "En motor (respaldo universal)",
       "blocks": "Respaldo para fichas sin remate de familia específico.",
       "detail": "Remate universal tierno sobre plataforma compartida con el bloque revelado girando, salto sincronizado, chispas y corazón.",
-      "source": "engine/epilogues.py + engine/epilogue_specs.py",
+      "source": "engine/visual/epilogues.py + engine/script/epilogue_specs.py",
       "engine_id": "high_wing"
     },
     {
@@ -310,8 +310,8 @@
       "status": "in_engine",
       "status_label": "En motor (a pulir en Etapa 2)",
       "blocks": "boat, torch, craft, fall, grow, wall, smelt, palette, flood, lift, bounce",
-      "detail": "Escenas de 3 s ya integradas en engine/actions.py. Se unificarán con acting(), apoyo visible y SFX por evento.",
-      "source": "engine/actions.py"
+      "detail": "Escenas de 3 s ya integradas en engine/visual/shots/. Se unificarán con acting(), apoyo visible y SFX por evento.",
+      "source": "engine/visual/shots/"
     },
     {
       "id": "act-sticky-piston",
@@ -322,7 +322,7 @@
       "status_label": "En motor (reutilizable)",
       "blocks": "slime_block, honey_block, piston, sticky_piston",
       "detail": "Demuestra visualmente qué bloque se pega y cuál no con patito pasajero, acting(), barra LED e indicadores claros.",
-      "source": "engine/actions.py (sticky_piston / lift)"
+      "source": "engine/visual/shots/ (sticky_piston / lift)"
     },
     {
       "id": "act-acting-core",
@@ -333,7 +333,7 @@
       "status_label": "En motor (reutilizable)",
       "blocks": "Todos los bloques",
       "detail": "Módulo puro con firma determinista por clave para que los patos tengan vida orgánica y estable entre renders.",
-      "source": "engine/animation_life.py"
+      "source": "engine/visual/animation_life.py"
     },
     {
       "id": "ges-curious-cube",
@@ -344,7 +344,7 @@
       "status_label": "En motor (reutilizable)",
       "blocks": "Todos los bloques en modo Pulso",
       "detail": "Patito apoyado en la cara superior del cubo giratorio asomándose a la ventanita de textura, con firma determinista por bloque.",
-      "source": "engine/epilogues.py (curious_duck)"
+      "source": "engine/visual/epilogues.py (curious_duck)"
     },
     {
       "id": "ges-dry-off",
@@ -355,7 +355,7 @@
       "status_label": "En motor (reutilizable)",
       "blocks": "Transición de una pista de agua a una seca (ej. magma_block, ice)",
       "detail": "El pato entra por el borde solo después de leer la pista y se sacude gotas al pasar de una escena de agua a una seca.",
-      "source": "engine/epilogues.py (dry_off)"
+      "source": "engine/visual/epilogues.py (dry_off)"
     },
     {
       "id": "ges-props-pack",

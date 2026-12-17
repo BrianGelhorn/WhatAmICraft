@@ -13,13 +13,13 @@ import wave
 
 import numpy as np
 
-from generate import load_cards
-from script_writer import (CUTS, LENGTH, REVEAL, STARTS, WINDOWS, assets, clip,
+from whatamicraft.engine.generate import load_cards
+from whatamicraft.engine.script.script_writer import (CUTS, LENGTH, REVEAL, STARTS, WINDOWS, assets, clip,
                            script, spoken)
-from formats import compile_short
-from short_audio import SR, cues, speech
-from short_scene import split_caption
-from pipeline import stream
+from whatamicraft.engine.formats.formats import compile_short
+from whatamicraft.engine.sound.short_audio import SR, cues, speech
+from whatamicraft.engine.visual.short_scene import split_caption
+from whatamicraft.engine.production.pipeline import stream
 
 
 class ShortTests(unittest.TestCase):
@@ -80,7 +80,7 @@ class ShortTests(unittest.TestCase):
             self.assertIn('deep slate', spoken('deepslate diamond ore'))
 
     def test_stereo_and_voice_windows(self):
-        from short_audio import soundtrack
+        from whatamicraft.engine.sound.short_audio import soundtrack
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder)/'voice.wav'
             with wave.open(str(path),'wb') as out:

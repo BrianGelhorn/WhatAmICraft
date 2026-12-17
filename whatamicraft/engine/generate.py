@@ -6,16 +6,20 @@ import random
 import sys
 import time
 from tempfile import TemporaryDirectory
-from block_catalog import ROOT, catalog
-from render import render
-from studio import compile_episode
-from formats import compile_short, compile_quiz
-from thumbnail_specs import THUMBNAIL_STYLES, build_thumbnail_plan
-from thumbnails import render_thumbnail
-from timeline import LENGTH
-from verify import verify
-from knowledge import read, DB
-from composer import compose, automatic, check_manual, variety, diversify
+# Keep the existing direct script invocation working.
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from whatamicraft.engine.data.block_catalog import ROOT, catalog
+from whatamicraft.engine.production.render import render
+from whatamicraft.engine.formats.studio import compile_episode
+from whatamicraft.engine.formats.formats import compile_short, compile_quiz
+from whatamicraft.engine.script.thumbnail_specs import THUMBNAIL_STYLES, build_thumbnail_plan
+from whatamicraft.engine.visual.thumbnails import render_thumbnail
+from whatamicraft.engine.script.timeline import LENGTH
+from whatamicraft.engine.quality.verify import verify
+from whatamicraft.engine.data.knowledge import read, DB
+from whatamicraft.engine.planning.composer import compose, automatic, check_manual, variety, diversify
 
 def load_cards(source='all',path=ROOT/'catalog.json',db_path=DB,take=0):
     data=read(db_path)
@@ -29,7 +33,7 @@ def load_cards(source='all',path=ROOT/'catalog.json',db_path=DB,take=0):
         if cards.keys() & derived.keys():
             raise ValueError("Colisión entre catálogo y datos")
         cards.update(derived)
-    from difficulty import check
+    from whatamicraft.engine.planning.difficulty import check
     for c in cards.values():check(c)
     return cards
 
@@ -105,7 +109,7 @@ def run(cards, chosen, out, draft, workers, *, classic=False, short=False, voice
         if classic and voice=='kokoro':
             raise ValueError('La voz se usa con el formato corto.')
         if v09:
-            from formats import compile09
+            from whatamicraft.engine.formats.formats import compile09
             compiled, edition = compile09(card, voice, v09)
         elif classic:
             compiled, edition = compile_episode(card), {}

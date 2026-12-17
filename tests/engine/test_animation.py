@@ -6,12 +6,12 @@ if _ENG not in _sys.path:
     _sys.path.insert(0, _ENG)
 import unittest
 from unittest.mock import patch
-from animation import swim, handoff, cube_pose
-from animation_life import acting
-from formats import compile_quiz
-from generate import load_cards
-from quiz_cues import build_cues, natural_profile
-from quiz_layers import compose_frame
+from whatamicraft.engine.visual.animation import swim, handoff, cube_pose
+from whatamicraft.engine.visual.animation_life import acting
+from whatamicraft.engine.formats.formats import compile_quiz
+from whatamicraft.engine.generate import load_cards
+from whatamicraft.engine.script.quiz_cues import build_cues, natural_profile
+from whatamicraft.engine.visual.quiz_layers import compose_frame
 
 
 class AnimationTests(unittest.TestCase):
@@ -52,12 +52,12 @@ class AnimationTests(unittest.TestCase):
 
     def test_only_one_duck_during_water_and_no_overlay_on_gift(self):
         q = natural_profile(build_cues(self.magma), card=self.magma)
-        with patch('mix_art.duck') as draw, patch('epilogues.duck') as pair:
+        with patch('whatamicraft.engine.visual.mix_art.duck') as draw, patch('whatamicraft.engine.visual.epilogues.duck') as pair:
             compose_frame(q['clue2']+.5,144,card=self.magma,cues=q)
             draw.assert_called_once()
             self.assertIn('face',draw.call_args.kwargs)
             pair.assert_not_called()
-            with patch('quiz_layers.label') as label:
+            with patch('whatamicraft.engine.visual.quiz_layers.label') as label:
                 compose_frame(q['epilogue']+1,144,card=self.magma,cues=q)
                 self.assertEqual(pair.call_count,2)
                 label.assert_not_called()
@@ -88,7 +88,7 @@ class AnimationTests(unittest.TestCase):
     def test_pulse_duck_positions_and_quiet_decision(self):
         (frame,_),meta = compile_quiz(self.magma, 'off', pulse=True)
         q = meta['cues']
-        with patch('epilogues.duck') as duck:
+        with patch('whatamicraft.engine.visual.epilogues.duck') as duck:
             frame(1.1,144)
             duck.assert_called_once()
             duck.reset_mock()

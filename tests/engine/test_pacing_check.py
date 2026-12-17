@@ -7,7 +7,7 @@ if _ENG not in _sys.path:
 import unittest
 import numpy as np
 
-import pacing_check as pc
+import whatamicraft.engine.quality.pacing_check as pc
 
 
 def valid_sample_cues():

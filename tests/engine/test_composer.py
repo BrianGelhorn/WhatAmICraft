@@ -5,11 +5,11 @@ if _ENG not in _sys.path:
     _sys.path.insert(0, _ENG)
 from copy import deepcopy
 import unittest
-from composer import compose, variants, diversify, visual, variety, signature
-from knowledge import read
-from generate import load_cards,select
-from studio import compile_episode
-from sound_cues import events
+from whatamicraft.engine.planning.composer import compose, variants, diversify, visual, variety, signature
+from whatamicraft.engine.data.knowledge import read
+from whatamicraft.engine.generate import load_cards,select
+from whatamicraft.engine.formats.studio import compile_episode
+from whatamicraft.engine.sound.sound_cues import events
 
 class Composed(unittest.TestCase):
     @classmethod

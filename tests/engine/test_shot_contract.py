@@ -6,14 +6,14 @@ if _ENG not in _sys.path:
     _sys.path.insert(0, _ENG)
 import unittest
 
-from shots import ACTIONS
-from block_catalog import catalog, material_reveal, MATERIAL_REVEALS
-from sound_cues import events
-from shots import SHOT_SPECS
-from shots.common import HEAT, LAND
-from quiz_cues import action_theme
-from quiz_layers import _shot_supports_natural
-from timeline import BOUNDS, REVEAL
+from whatamicraft.engine.visual.shots import ACTIONS
+from whatamicraft.engine.data.block_catalog import catalog, material_reveal, MATERIAL_REVEALS
+from whatamicraft.engine.sound.sound_cues import events
+from whatamicraft.engine.visual.shots import SHOT_SPECS
+from whatamicraft.engine.visual.shots.common import HEAT, LAND
+from whatamicraft.engine.script.quiz_cues import action_theme
+from whatamicraft.engine.visual.quiz_layers import _shot_supports_natural
+from whatamicraft.engine.script.timeline import BOUNDS, REVEAL
 
 
 class ShotContractTests(unittest.TestCase):

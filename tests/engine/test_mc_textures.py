@@ -12,8 +12,8 @@ import zipfile
 
 import cairo as ca
 
-from generate import load_cards
-import mc_textures as mct
+from whatamicraft.engine.generate import load_cards
+import whatamicraft.engine.visual.mc_textures as mct
 
 
 class MinecraftTextureLoaderTests(unittest.TestCase):

@@ -11,9 +11,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from shots import ACTIONS
-from animation import trajectory
-from epilogue_specs import (
+from whatamicraft.engine.visual.shots import ACTIONS
+from whatamicraft.engine.visual.animation import trajectory
+from whatamicraft.engine.script.epilogue_specs import (
     DEFAULT_EPILOGUE,
     EPILOGUE_SPECS,
     clue_sfx,
@@ -22,10 +22,10 @@ from epilogue_specs import (
     select_epilogue,
     uses_soul_flame,
 )
-from epilogues import EPILOGUES
-from formats import compile_quiz
-from generate import load_cards
-import pacing_check as pc
+from whatamicraft.engine.visual.epilogues import EPILOGUES
+from whatamicraft.engine.formats.formats import compile_quiz
+from whatamicraft.engine.generate import load_cards
+import whatamicraft.engine.quality.pacing_check as pc
 
 
 class EpilogueContractTests(unittest.TestCase):
@@ -42,7 +42,7 @@ class EpilogueContractTests(unittest.TestCase):
     def test_epilogue_specs_is_pure_zero_cairo(self):
         code = (
             "import sys; sys.modules['cairo'] = None; "
-            "from epilogue_specs import select_epilogue, epilogue_sfx, EPILOGUE_SPECS; "
+            "from whatamicraft.engine.script.epilogue_specs import select_epilogue, epilogue_sfx, EPILOGUE_SPECS; "
             "assert select_epilogue({'id': 'magma_block', 'clues': []}) == 'mallow_share'; "
             "assert select_epilogue({'id': 'slime_block', 'clues': []}) == 'crown_bounce'; "
             "assert select_epilogue({'id': 'blue_ice', 'clues': []}) == 'high_wing'; "
@@ -50,7 +50,7 @@ class EpilogueContractTests(unittest.TestCase):
         )
         res = subprocess.run(
             [sys.executable, '-B', '-c', code],
-            cwd=str(Path(__file__).resolve().parents[2] / 'whatamicraft' / 'engine'),
+            cwd=str(Path(__file__).resolve().parents[2]),
             capture_output=True, text=True, check=False,
         )
         self.assertEqual(res.returncode, 0, res.stderr)
@@ -109,7 +109,7 @@ class EpilogueContractTests(unittest.TestCase):
         # Curious duck runs on ANY block in pulse mode (e.g. blue_ice, honey_block, slime_block)
         for bid in ('blue_ice', 'honey_block', 'slime_block'):
             (frame, _), _ = compile_quiz(self.cards[bid], 'off', pulse=True)
-            with patch('epilogues.duck') as duck_mock:
+            with patch('whatamicraft.engine.visual.epilogues.duck') as duck_mock:
                 frame(1.1, 144)
                 duck_mock.assert_called_once()
 
@@ -117,7 +117,7 @@ class EpilogueContractTests(unittest.TestCase):
         for bid in ('ice', 'magma_block', 'soul_sand'):
             (frame, _), meta = compile_quiz(self.cards[bid], 'off', pulse=True)
             q = meta['cues']
-            with self.subTest(bid=bid), patch('epilogues.dry_off') as dry_mock:
+            with self.subTest(bid=bid), patch('whatamicraft.engine.visual.epilogues.dry_off') as dry_mock:
                 frame(q['clue3_end'] + 0.2, 144)
                 self.assertEqual(dry_mock.call_count, int(bid != 'soul_sand'))
 
@@ -129,13 +129,13 @@ class EpilogueContractTests(unittest.TestCase):
         self.assertEqual(clue_sfx('sticky_piston', pulse=True), clue_sfx('lift', pulse=True))
 
     def test_bounce_audio_lands_on_contact_in_short_and_cached_tails(self):
-        from epilogues import crown_bounce
+        from whatamicraft.engine.visual.epilogues import crown_bounce
         for length in (4., 4.25):
             events = epilogue_sfx('crown_bounce', pulse=True, duration=length)
             contacts = [ev.offset for ev in events if ev.kind == 'bounce']
             self.assertEqual(len(contacts), 4)
             for sec in contacts:
-                with patch('epilogues.trajectory', wraps=trajectory) as path:
+                with patch('whatamicraft.engine.visual.epilogues.trajectory', wraps=trajectory) as path:
                     import cairo
                     ctx = cairo.Context(cairo.ImageSurface(cairo.FORMAT_ARGB32, 90, 160))
                     ctx.scale(1 / 12, 1 / 12)
@@ -143,11 +143,11 @@ class EpilogueContractTests(unittest.TestCase):
                     self.assertAlmostEqual(trajectory(*path.call_args.args), 0., places=6)
 
     def test_no_double_tail_or_wrong_family_on_cached_voice(self):
-        from quiz_cues import build_cues
+        from whatamicraft.engine.script.quiz_cues import build_cues
         card = self.cards['slime_block']
         cached = build_cues(card)
         cached.update(total=26, epilogue=21.75)
-        with patch('formats.load_cached_voice', return_value=(None, cached)):
+        with patch('whatamicraft.engine.formats.formats.load_cached_voice', return_value=(None, cached)):
             for pulse in (False, True):
                 _, meta = compile_quiz(card, pulse=pulse)
                 self.assertEqual(meta['seconds'], 26)

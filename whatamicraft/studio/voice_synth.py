@@ -20,7 +20,7 @@ for _p in (str(HERE), str(ENGINE)):
         sys.path.insert(0, _p)
 
 import inventory
-from quiz_cues import build_cues
+from whatamicraft.engine.script.quiz_cues import build_cues
 
 VOICE_ID = 'yl2ZDV1MzN4HbQJbMihG'  # Alex - Upbeat, Energetic and Clear
 VOICE_NAME = 'Alex (ElevenLabs)'

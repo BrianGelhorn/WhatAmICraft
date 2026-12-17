@@ -15,7 +15,7 @@ import tempfile
 import unittest
 from zipfile import ZipFile
 
-from knowledge import (
+from whatamicraft.engine.data.knowledge import (
     Index,
     MANIFEST_URL,
     RELEASE_RE,
@@ -28,15 +28,15 @@ from knowledge import (
     sync_latest,
     write_atomic,
 )
-import composer
-from composer import automatic, check_manual, compose
-from difficulty import check as check_difficulty
-from generate import load_cards, select
-import script_writer
-from studio import compile_episode
-from sound_cues import events
-import block_catalog
-from block_catalog import catalog
+import whatamicraft.engine.planning.composer as composer
+from whatamicraft.engine.planning.composer import automatic, check_manual, compose
+from whatamicraft.engine.planning.difficulty import check as check_difficulty
+from whatamicraft.engine.generate import load_cards, select
+import whatamicraft.engine.script.script_writer as script_writer
+from whatamicraft.engine.formats.studio import compile_episode
+from whatamicraft.engine.sound.sound_cues import events
+import whatamicraft.engine.data.block_catalog as block_catalog
+from whatamicraft.engine.data.block_catalog import catalog
 
 
 def build_synthetic_jar(

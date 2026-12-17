@@ -5,11 +5,11 @@ if _ENG not in _sys.path:
     _sys.path.insert(0, _ENG)
 from copy import deepcopy
 import unittest
-from generate import load_cards
-from knowledge import read
-from composer import variants,diversify
-from difficulty import check
-from studio import compile_episode
+from whatamicraft.engine.generate import load_cards
+from whatamicraft.engine.data.knowledge import read
+from whatamicraft.engine.planning.composer import variants,diversify
+from whatamicraft.engine.planning.difficulty import check
+from whatamicraft.engine.formats.studio import compile_episode
 
 class Difficulty(unittest.TestCase):
     def test_every_route(self):

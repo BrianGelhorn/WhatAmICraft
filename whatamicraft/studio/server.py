@@ -258,7 +258,7 @@ class Studio:
 
     def creative(self, key, *, archived=False):
         """Identify the local asset, not a promise that a platform displayed it."""
-        from intro_specs import RECIPES, CONCEPTS, concept
+        from whatamicraft.engine.script.intro_specs import RECIPES, CONCEPTS, concept
         try:
             meta, cover, _ = self.media(key)
             info = json.loads(meta.read_bytes())
@@ -307,7 +307,7 @@ class Studio:
                 post['creative']=archive[key]
 
     def card_summary(self, key):
-        from timeline import SHORT_LENGTH as LENGTH
+        from whatamicraft.engine.script.timeline import SHORT_LENGTH as LENGTH
         card = self.q.cards[key]
         current = self.flag('edition:'+key,'base')
         versions = {}
@@ -358,8 +358,8 @@ class Studio:
         return card
 
     def _ensure_thumbnails(self, key):
-        from thumbnail_specs import build_thumbnail_plan
-        from thumbnails import save_thumbnail
+        from whatamicraft.engine.script.thumbnail_specs import build_thumbnail_plan
+        from whatamicraft.engine.visual.thumbnails import save_thumbnail
         meta, cover, _ = self.media(key)
         tdir = cover.parent / 'thumbnails'
         tdir.mkdir(parents=True, exist_ok=True)

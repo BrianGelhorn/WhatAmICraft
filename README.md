@@ -8,8 +8,16 @@ Motor determinista de videos cortos (quizzes de bloques de Minecraft) y Estudio 
 WhatAmICraft/
 ├── whatamicraft/
 │   ├── paths.py               # Rutas locales (~/.local/share/whatamicraft y ~/.cache/whatamicraft)
-│   ├── engine/                # Motor determinista: Minecraft 26.4 offline, pistas, texturas oficiales,
-│   │                          # capas Cairo (quiz_layers), audio ASMR (quiz_audio), miniaturas y remates
+│   ├── engine/
+│   │   ├── generate.py        # Entrada: coordina la generación
+│   │   ├── data/              # Catálogo, reglas y conocimiento de Minecraft
+│   │   ├── planning/          # Selección y dificultad de las pistas
+│   │   ├── script/            # Guion, tiempos y especificaciones
+│   │   ├── formats/           # Adapta el plan a clásico, corto y quiz
+│   │   ├── visual/            # Dibujo, animaciones (shots/), texturas y portadas
+│   │   ├── sound/             # Eventos de audio, mezcla y voz
+│   │   ├── production/        # Render y ensamble final
+│   │   └── quality/           # Verificación y ritmo
 │   └── studio/                # Estudio web local (server.py), inventario (inventory.py), APIs sociales,
 │                              # ElevenLabs (elevenlabs.py), arquitectura y plan
 ├── tests/                     # Toda la suite de pruebas separada del código de producción
@@ -33,7 +41,7 @@ python3 -m whatamicraft.studio.server token
 
 ### Generar un video de prueba (sin tocar el inventario)
 ```bash
-PYTHONPATH=whatamicraft/engine python3 whatamicraft/engine/generate.py --block magma_block --out local/prototipos/test-magma
+python3 -m whatamicraft.engine.generate --block magma_block --out local/prototipos/test-magma
 ```
 
 ### Correr pruebas y auditoría de arquitectura

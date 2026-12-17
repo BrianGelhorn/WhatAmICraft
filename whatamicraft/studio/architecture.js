@@ -112,7 +112,7 @@ const FLOW_NODES = [
   {id:'difficulty',  label:'Dificultad',     file:'difficulty.py',    ico:'⚖️', x:332,  y:134, accent:'#a9ea68', files:['difficulty']},
   {id:'script',      label:'Guion y tiempos', file:'quiz_cues.py',  ico:'📝', x:490,  y:134, accent:'#69d8f4', files:['quiz_cues','script_writer','timeline']},
   {id:'img_backdrop',label:'1. Fondo',       file:'quiz_layers.py', ico:'🌌', x:656,  y:36,  accent:'#f5a553', files:['quiz_layers','art']},
-  {id:'img_subject', label:'2. Escena',      file:'quiz_layers.py', ico:'🧱', x:816,  y:36,  accent:'#f5a553', files:['quiz_layers','animation','animation_life','campfire','mix_art','actions']},
+  {id:'img_subject', label:'2. Escena',      file:'quiz_layers.py', ico:'🧱', x:816,  y:36,  accent:'#f5a553', files:['quiz_layers','animation','animation_life','campfire','mix_art','shots']},
   {id:'img_fx',      label:'3. Efectos',     file:'quiz_layers.py', ico:'✨', x:976,  y:36,  accent:'#f5a553', files:['quiz_layers','music']},
   {id:'img_overlay', label:'4. Textos/HUD',  file:'quiz_layers.py', ico:'🏷️', x:1136, y:36,  accent:'#f5a553', files:['quiz_layers','short_scene']},
   {id:'audio',       label:'Audio ASMR',     file:'quiz_audio.py',  ico:'🔊', x:896,  y:230, accent:'#b695ff', files:['quiz_audio','short_audio','voice_bank']},
@@ -463,7 +463,7 @@ window.mountArchitecture = function(root, token = '') {
 
     const n = nodes[selectedFile];
     const tray = n ? `<div class="n8-tray"><div class="n8-tray-head">
-      <h3><code>${esc(selectedFile)}.py</code> <span class="n8-chip">${esc(n.role)}</span> <span class="n8-chip good">← ${n.users.length} lo usan</span> <span class="n8-chip info">→ ${new Set(n.edges.filter(e=>known(e.to)||e.to==='cairo').map(e=>e.to)).size} importa</span></h3>
+      <h3><code>${esc(n.path || selectedFile+'.py')}</code> <span class="n8-chip">${esc(n.role)}</span> <span class="n8-chip good">← ${n.users.length} lo usan</span> <span class="n8-chip info">→ ${new Set(n.edges.filter(e=>known(e.to)||e.to==='cairo').map(e=>e.to)).size} importa</span></h3>
       <span style="font-size:12px;color:#7f979e">${n.functions.length} funciones · ${n.affected.length} posibles afectados</span>
     </div>
     <div class="n8-route">${n.edges.map(e => `<button type="button" ${known(e.to)?`data-file="${esc(e.to)}"`:'disabled'}>L${e.line} → ${esc(e.to)}${e.symbols?' ('+esc(e.symbols)+')':''}</button>`).join('') || '<span class="n8-chip">Sin imports internos</span>'}</div></div>` : '';
