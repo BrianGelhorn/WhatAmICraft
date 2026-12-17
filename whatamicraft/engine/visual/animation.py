@@ -1,4 +1,4 @@
-"""Primary poses sampled by episode time; shared by Snappy and Natural."""
+"""Primary poses sampled by episode time; used by Standard."""
 from dataclasses import dataclass
 from math import sin, pi
 from whatamicraft.engine.visual.animation_life import Acting, acting, ease, signature

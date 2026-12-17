@@ -13,11 +13,9 @@ from tempfile import TemporaryDirectory
 
 from whatamicraft.engine.data.block_catalog import ROOT, catalog, compile_card, FACTS
 from whatamicraft.engine.visual.shots import ACTIONS
-from whatamicraft.engine.sound.sound_cues import events
-from whatamicraft.engine.formats.studio import compile_episode
+from whatamicraft.engine.formats.formats import compile_quiz
 from whatamicraft.engine.generate import select, run
 from whatamicraft.engine.production.pipeline import stream
-from whatamicraft.engine.formats.episode import episode
 
 class EngineTest(unittest.TestCase):
     @classmethod
@@ -44,16 +42,14 @@ class EngineTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 compile_card('ice',dict(self.raw['ice'],**{field:value}))
 
-    def test_all_actions_and_audio(self):
+    def test_all_actions(self):
         tested=set()
         for key,card in self.cards.items():
-            frame,sound=compile_episode(card)
+            (frame,sound),meta=compile_quiz(card, "off")
+            self.assertEqual(meta["style"], "standard")
+            self.assertTrue(callable(sound))
             if card['id'] not in ('note_block','daylight_detector'):
                 tested.update(q['action'] for q in card['clues'])
-                cues=list(events(card))
-                self.assertTrue(all(0<=u<14 for u,_,_ in cues))
-                for i in range(3):
-                    self.assertTrue(any(3*i<=u<3*(i+1) for u,_,_ in cues))
             for t in [0,.15,.9,1.9,3.3,4.61,6,7.2,8.66,9.33,10.5,12.16,13.8]:
                 self.assertEqual(frame(t,144).get_height(),256,key)
         self.assertTrue({'lily','timbre','hop','terrain','grow','wall','fall','bounce'}<=tested)
@@ -63,12 +59,12 @@ class EngineTest(unittest.TestCase):
         for key in ['ice','packed_ice','honey_block']:
             card=self.cards[key]
             index=next(i for i,r in enumerate(card['clues']) if r['action'] in ('lily','timbre','hop'))
-            frame,_=compile_episode(card)
+            (frame,_),_=compile_quiz(card, "off")
             for n in range(0,46,9):
                 frame(3*index+n/30,180)
 
     def test_parallel_order_and_pixels(self):
-        frame,_=compile_episode(self.cards['sand'])
+        (frame,_),_=compile_quiz(self.cards['sand'])
         output=[]
         for workers in [1,3]:
             sink=io.BytesIO()
@@ -85,11 +81,5 @@ class EngineTest(unittest.TestCase):
             self.assertEqual(p.read_text(),'untouched')
             self.assertEqual(list(Path(td).iterdir()),[p])
 
-    def test_solar_reference(self):
-        original,_=episode('control')
-        selected,_=compile_episode(self.cards['daylight_detector'])
-        for t in [.51,4.5,7.4,9.5,11.22,12.47]:
-            a,b=original(t,180),selected(t,180)
-            self.assertEqual(bytes(a.get_data()),bytes(b.get_data()))
 if __name__=='__main__':
     unittest.main()

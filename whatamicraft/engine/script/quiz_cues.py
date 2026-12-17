@@ -1,41 +1,23 @@
-"""Generalized A6c Snappy cue sheet & timeline builder for ANY Minecraft block.
+"""Generalized A6c Standard cue sheet & timeline builder for ANY Minecraft block.
 Pure script/timing module (zero Cairo imports, zero cycles).
 
-Produces a 19-second cognitive-paced cue structure matching Magma-A6c-Snappy:
+Produces a 19-second cognitive-paced cue structure matching Magma-A6c-Standard:
 - Intro (0.00 - 2.50 s): mystery block + viewfinder brackets
-- Clue 1 / 3 PTS (2.50 - 5.68 s): macro texture lens + processing beat (~1.0 s)
-- Clue 2 / 2 PTS (5.68 - 9.88 s): animated scene 1 + 1-to-1 snappy text + processing beat (~1.1 s)
-- Clue 3 / 1 PT  (9.88 - 13.78 s): animated scene 2 + 1-to-1 snappy text + processing beat (~0.88 s)
+- Clue 1 / 3 PTS (2.50 - 5.68 s): action scene or distinctive visual detail + processing beat (~1.0 s)
+- Clue 2 / 2 PTS (5.68 - 9.88 s): animated scene 1 + 1-to-1 standard text + processing beat (~1.1 s)
+- Clue 3 / 1 PT  (9.88 - 13.78 s): animated scene 2 + 1-to-1 standard text + processing beat (~0.88 s)
 - Lock-in (13.78 - 15.66 s): 1.88 s extended incremental charge-up ("GOT IT?")
 - Reveal + CTA (15.66 - 19.00 s): revealed block on pedestal + "Drop your score! 3 / 2 / 1"
 """
 import json
 from pathlib import Path
 
-from whatamicraft.engine.data.block_catalog import snappy_copy
+from whatamicraft.engine.data.block_catalog import standard_copy
 from whatamicraft.engine.script.epilogue_specs import EPILOGUE_SPECS, select_epilogue
 
 WATER_ACTIONS = frozenset({'bubbles', 'soak', 'buoy'})
 FIRE_ACTIONS = frozenset({'fire', 'bake', 'forge', 'react'})
 ENERGY_ACTIONS = frozenset({'current', 'signal', 'timbre', 'play', 'drive'})
-
-# Curated A6c macro texture hooks for featured blocks (zero block-name leakage).
-MACRO_HOOKS = {
-    'magma_block': ('Clue one:', 'glowing cracks!'),
-    'blue_ice': ('Clue one:', 'frozen crystal shine!'),
-    'obsidian': ('Clue one:', 'deep volcanic glass!'),
-    'soul_sand': ('Clue one:', 'eerie trapped faces!'),
-    'redstone_block': ('Clue one:', 'pure crimson power!'),
-    'copper_block': ('Clue one:', 'warm metallic plates!'),
-    'piston': ('Clue one:', 'wood and iron frame!'),
-    'sticky_piston': ('Clue one:', 'green slime grip!'),
-}
-
-# Preferred scene clue order when a block has an already-voiced A6c take.
-VOICED_SCENE_ORDER = {
-    'magma_block': ('bubbles', 'fire'),
-}
-
 
 def action_theme(action: str) -> str:
     from whatamicraft.engine.visual.shots import SHOT_SPECS
@@ -52,7 +34,7 @@ def action_theme(action: str) -> str:
 
 
 def split_two_lines(text: str, max_line: int = 20):
-    """Wrap a short snappy clue into 2 balanced headline lines."""
+    """Wrap a short standard clue into 2 balanced headline lines."""
     text = ' '.join(text.strip().split())
     if len(text) <= max_line:
         return ('', text)
@@ -69,87 +51,42 @@ def split_two_lines(text: str, max_line: int = 20):
     return best
 
 
-def _select_snappy_clues(card: dict):
-    """Choose 1 macro clue + 2 animated scene clues with 1-to-1 text/animation alignment."""
-    clues = list(card.get('clues', []))
-    if not clues:
-        raise ValueError(f"Card {card.get('id')} has no clues")
+def _select_standard_clues(card: dict):
+    """Show the actual interaction, keeping the decisive clue last."""
+    rows = list(card['clues'])
+    if len(rows) != 3:
+        raise ValueError(f"Expected three clues for {card['id']}")
+    actions = [row['action'] for row in rows]
+    # The recorded Magma script describes a visible detail, then water and fire.
+    detail = card['id'] == 'magma_block' and 'bubbles' in actions and 'fire' in actions
+    if detail:
+        rows.sort(key=lambda r: {'bubbles': 1, 'fire': 2}.get(r['action'], 0))
+    elif actions == ['silence', 'timbre', 'swatch']:
+        from whatamicraft.engine.data.block_palettes import PIGMENTS
+        if tuple(PIGMENTS).index(rows[2]['target']) % 2:
+            rows[0], rows[1] = rows[1], rows[0]
+    elif actions[0] == 'tool' and actions[1] != 'strata':
+        # Prefer a demonstration to a generic pickaxe; ores already vary by tier.
+        rows[0], rows[1] = rows[1], rows[0]
 
-    block_id = card.get('id', '')
-    if block_id in VOICED_SCENE_ORDER:
-        wanted = VOICED_SCENE_ORDER[block_id]
-        by_act = {c['action']: c for c in clues}
-        if all(a in by_act for a in wanted):
-            scene2, scene3 = by_act[wanted[0]], by_act[wanted[1]]
-            rest = [c for c in clues if c is not scene2 and c is not scene3]
-            clue1_src = rest[0] if rest else clues[0]
-            h1, k1 = MACRO_HOOKS[block_id]
-            return _pack_clues(card, clue1_src, (h1, k1), scene2, scene3)
-
-    # General rule for ANY block: prefer the 2 richest animated scenes (non-generic tool)
-    # for Clue 2 & Clue 3 while keeping real funnel progression.
-    non_tool = [c for c in clues if c.get('action') != 'tool']
-    if len(non_tool) >= 2:
-        scene2, scene3 = non_tool[0], non_tool[1]
-        rest = [c for c in clues if c is not scene2 and c is not scene3]
-        clue1_src = rest[0] if rest else clues[0]
-    elif len(clues) >= 3:
-        clue1_src, scene2, scene3 = clues[0], clues[1], clues[2]
-    else:
-        clue1_src = clues[0]
-        scene2 = clues[min(1, len(clues) - 1)]
-        scene3 = clues[-1]
-
-    if block_id in MACRO_HOOKS:
-        lines1 = MACRO_HOOKS[block_id]
-    else:
-        c1_text = snappy_copy(clue1_src)
-        h1, k1 = split_two_lines(c1_text)
-        lines1 = (h1 or 'Clue one:', k1)
-    return _pack_clues(card, clue1_src, lines1, scene2, scene3)
-
-
-def _pack_clues(card, clue1_src, lines1, scene2, scene3):
-    t2 = snappy_copy(scene2)
-    t3 = snappy_copy(scene3)
-    # Keep text cards crisp & within Netflix/BBC <= 18 CPS readability budget
-    h2, k2 = split_two_lines(t2)
-    h3, k3 = split_two_lines(t3)
-    return [
-        {
-            'points': 3,
-            'kicker': 'CLUE 1  •  3 POINTS',
-            'visual': 'macro',
-            'action': 'macro',
-            'theme': 'neutral',
-            'fact': clue1_src.get('fact', 'macro'),
-            'lines': [lines1[0], lines1[1]],
-            'text': ' '.join(p for p in lines1 if p).strip(),
-            'row': clue1_src,
-        },
-        {
-            'points': 2,
-            'kicker': 'NOT YET?  •  2 POINTS',
-            'visual': 'shot',
-            'action': scene2['action'],
-            'theme': action_theme(scene2['action']),
-            'fact': scene2.get('fact', scene2['action']),
-            'lines': [h2 or 'Clue two:', k2],
-            'text': t2,
-            'row': scene2,
-        },
-        {
-            'points': 1,
-            'kicker': 'LAST CLUE!  •  1 POINT',
-            'visual': 'shot',
-            'action': scene3['action'],
-            'theme': action_theme(scene3['action']),
-            'fact': scene3.get('fact', scene3['action']),
-            'lines': [h3 or 'Last clue:', k3],
-            'text': t3,
-            'row': scene3,
-        },
-    ]
+    clues = []
+    for i, row in enumerate(rows):
+        macro = detail and i == 0
+        action = 'macro' if macro else row['action']
+        text = 'Clue one: glowing cracks!' if macro else standard_copy(row)
+        h, k = ('Clue one:', 'glowing cracks!') if macro else split_two_lines(text)
+        clues.append({
+            'points': 3 - i,
+            'kicker': ('CLUE 1  •  3 POINTS', 'NOT YET?  •  2 POINTS', 'LAST CLUE!  •  1 POINT')[i],
+            'visual': 'macro' if macro else 'shot',
+            'action': action,
+            'theme': action_theme(action),
+            'fact': 'glowing_cracks' if macro else row.get('fact', action),
+            'lines': [h or ('Clue one:', 'Clue two:', 'Last clue:')[i], k],
+            'text': text,
+            'row': row,
+        })
+    return clues
 
 
 def _word_count(text: str) -> int:
@@ -181,8 +118,8 @@ def load_cached_voice(block_id: str, cache_roots=()):
     ]
     for root in roots:
         folder = Path(root) / block_id
-        wav = folder / 'snappy-timed.wav'
-        meta = folder / 'snappy-cues.json'
+        wav = folder / 'standard-timed.wav'
+        meta = folder / 'standard-cues.json'
         if wav.is_file() and meta.is_file():
             try:
                 return wav, json.loads(meta.read_text())
@@ -191,10 +128,10 @@ def load_cached_voice(block_id: str, cache_roots=()):
     return None, None
 
 
-def build_cues(card: dict, *, voice_cues: dict = None) -> dict:
-    """Build a complete, pacing-validated A6c Snappy cue sheet for `card`."""
+def build_cues(card: dict, *, voice_cues: dict = None, saved_clues=None) -> dict:
+    """Build a complete, pacing-validated A6c Standard cue sheet for `card`."""
     answer = ' '.join(card['answer'])
-    snappy_clues = _select_snappy_clues(card)
+    standard_clues = saved_clues or _select_standard_clues(card)
 
     if voice_cues:
         total = int(voice_cues['total'])
@@ -206,32 +143,46 @@ def build_cues(card: dict, *, voice_cues: dict = None) -> dict:
         tempo = float(voice_cues.get('tempo', 0.95))
         has_voice = True
         if voice_cues.get('epilogue') is not None and voice_cues.get('clues'):
-            snappy_clues = voice_cues['clues']
+            standard_clues = voice_cues['clues']
+        elif words:
+            # Never play an older script over a different action or clue order.
+            def normalized(text):
+                return ''.join(ch for ch in text.casefold() if ch.isalnum())
+
+            for i, clue in enumerate(standard_clues, 1):
+                start, end = voice_cues[f'clue{i}'], voice_cues[f'clue{i}_end']
+                spoken = ' '.join(w['word'] for w in words if start <= w['start'] < end)
+                if normalized(spoken) != normalized(clue['text']):
+                    raise ValueError(f"Alex: la toma de {card['id']} no coincide con la pista {i}.")
     else:
         import math
         tempo = 0.95
         sec_per_word = 0.375  # ~160 WPM cognitive sweet spot
         intro_text = 'Guess the Minecraft block in three clues!'
         c1 = round(max(2.50, 0.18 + _word_count(intro_text) * sec_per_word + 0.55), 3)
-        c1e = round(c1 + max(1.90, _word_count(snappy_clues[0]['text']) * sec_per_word), 3)
+        c1e = round(c1 + max(1.90, _word_count(standard_clues[0]['text']) * sec_per_word), 3)
         c2b = round(c1e + 1.00, 3)
         c2 = round(c2b + 0.78, 3)
-        c2e = round(c2 + max(1.90, _word_count(snappy_clues[1]['text']) * sec_per_word), 3)
+        c2e = round(c2 + max(1.90, _word_count(standard_clues[1]['text']) * sec_per_word), 3)
         c3b = round(c2e + 1.05, 3)
         c3 = round(c3b + 0.78, 3)
-        c3e = round(c3 + max(1.90, _word_count(snappy_clues[2]['text']) * sec_per_word), 3)
+        c3e = round(c3 + max(1.90, _word_count(standard_clues[2]['text']) * sec_per_word), 3)
         lk = round(c3e + 0.88, 3)
         rev = round(lk + 1.88, 3)  # signature 1.88 s extended incremental charge-up
-        cta = round(rev + 1.25, 3)
-        total = max(19, int(math.ceil(cta + 2.15)))
+        from whatamicraft.engine.quality.pacing_check import MAX_CPS
+        # Allow longer names to stay readable without retiming recorded takes.
+        reveal_ms = max(1250, math.ceil(1000 * len(f'{answer}!') / MAX_CPS))
+        cta = round(rev + reveal_ms / 1000, 3)
+        # Share the 3.40 s ending between answer and CTA, reserving 2 s for the CTA.
+        total = max(19, math.ceil(round(max(rev + 3.40, cta + 2.0), 3)))
         has_voice = False
         words = _synthetic_words([
             (0.18, c1 - 0.55, intro_text),
-            (c1, c1e, snappy_clues[0]['text']),
+            (c1, c1e, standard_clues[0]['text']),
             (c2b, c2 - 0.12, 'Not yet?'),
-            (c2, c2e, snappy_clues[1]['text']),
+            (c2, c2e, standard_clues[1]['text']),
             (c3b, c3 - 0.12, 'Last clue:'),
-            (c3, c3e, snappy_clues[2]['text']),
+            (c3, c3e, standard_clues[2]['text']),
             (lk, lk + 0.58, 'Got it?'),
             (rev, rev + 0.95, f"It's {answer}!"),
             (cta, cta + 1.18, 'Drop your score!'),
@@ -242,23 +193,23 @@ def build_cues(card: dict, *, voice_cues: dict = None) -> dict:
     else:
         text_cards = [
             {'id': 'intro', 'text': 'GUESS THE MINECRAFT BLOCK', 'start': 0.0, 'end': c1},
-            {'id': 'clue1', 'text': snappy_clues[0]['text'], 'start': c1, 'end': c2b},
-            {'id': 'clue2', 'text': snappy_clues[1]['text'], 'start': c2b, 'end': c3b},
-            {'id': 'clue3', 'text': snappy_clues[2]['text'], 'start': c3b, 'end': lk},
+            {'id': 'clue1', 'text': standard_clues[0]['text'], 'start': c1, 'end': c2b},
+            {'id': 'clue2', 'text': standard_clues[1]['text'], 'start': c2b, 'end': c3b},
+            {'id': 'clue3', 'text': standard_clues[2]['text'], 'start': c3b, 'end': lk},
             {'id': 'lock', 'text': 'GOT IT?', 'start': lk, 'end': rev},
             {'id': 'reveal', 'text': f'{answer}!', 'start': rev, 'end': cta},
             {'id': 'cta', 'text': 'Drop your score! 3 / 2 / 1', 'start': cta, 'end': float(total - 0.25)},
         ]
 
     # Clean 1-line bottom payoff explaining why (avoids duplicating block name top & bottom)
-    decisive = snappy_clues[1] if card['id'] in VOICED_SCENE_ORDER else snappy_clues[2]
+    decisive = standard_clues[1] if card['id'] == 'magma_block' else standard_clues[2]
     reveal_note = decisive['text']
     if len(reveal_note) > 36:
         reveal_note = '3 clues  •  solved!'
 
     result = {
-        'mode': 'snappy',
-        'style': 'quiz',
+        'mode': 'standard',
+        'style': 'standard',
         'block_id': card['id'],
         'answer': answer,
         'reveal_note': reveal_note,
@@ -270,7 +221,7 @@ def build_cues(card: dict, *, voice_cues: dict = None) -> dict:
         'clue2_bridge': c2b, 'clue2': c2, 'clue2_end': c2e,
         'clue3_bridge': c3b, 'clue3': c3, 'clue3_end': c3e,
         'lock': lk, 'reveal': rev, 'cta': cta,
-        'clues': snappy_clues,
+        'clues': standard_clues,
         'text_cards': text_cards,
         'words': words,
     }

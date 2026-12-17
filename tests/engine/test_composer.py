@@ -8,8 +8,7 @@ import unittest
 from whatamicraft.engine.planning.composer import compose, variants, diversify, visual, variety, signature
 from whatamicraft.engine.data.minecraft_data import read
 from whatamicraft.engine.generate import load_cards,select
-from whatamicraft.engine.formats.studio import compile_episode
-from whatamicraft.engine.sound.sound_cues import events
+from whatamicraft.engine.formats.formats import compile_quiz
 
 class Composed(unittest.TestCase):
     @classmethod
@@ -41,11 +40,7 @@ class Composed(unittest.TestCase):
                     for source in r['evidence']:
                         if source.startswith('recipe/'):
                             self.assertIn(source.split('/',1)[1],self.d['recipes'])
-                audio=list(events(c))
-                for j in range(3):
-                    self.assertTrue(any(3*j<=t<3*j+3 for t,_,_ in audio))
-                self.assertTrue(all(0<=t<14 for t,_,_ in audio))
-                frame,_=compile_episode(c)
+                (frame,_),_=compile_quiz(c)
                 for t in (.78,4.63,8.57,12.04):
                     self.assertEqual(frame(t,144).get_height(),256)
 
@@ -73,5 +68,5 @@ class Composed(unittest.TestCase):
                 self.assertEqual(len(set(variety(cards[k]) for k in keys[:n])),n)
 
     def test_portal_tween(self):
-        f,_=compile_episode(self.v['obsidian'][0])
+        (f,_),_=compile_quiz(self.v['obsidian'][0], 'off')
         for i in range(90):f(6+i/30,144)

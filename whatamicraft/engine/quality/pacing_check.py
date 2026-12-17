@@ -49,7 +49,6 @@ def validate_cues(cues: dict) -> PacingReport:
     rep = PacingReport()
     fail = rep.failures.append
 
-    mode = cues.get('mode', 'snappy')
     total = float(cues['total'])
     c1 = float(cues['clue1'])
     c1_end = float(cues['clue1_end'])
@@ -59,7 +58,7 @@ def validate_cues(cues: dict) -> PacingReport:
     c3b = float(cues['clue3_bridge'])
     c3 = float(cues['clue3'])
     c3_end = float(cues['clue3_end'])
-    end_clues = float(cues['count3'] if mode == 'flow' else cues['lock'])
+    end_clues = float(cues['lock'])
     rev = float(cues['reveal'])
 
     words = [w for w in cues.get('words', []) if any(ch.isalnum() for ch in w['word'])]
@@ -158,11 +157,10 @@ def validate_pcm_continuity(pcm: np.ndarray, sr: int, cues: dict) -> PacingRepor
         fail(f'min_250ms_rms={min_rms:.4f} < {MIN_WINDOW_RMS} (empty/silent drop detected)')
 
     beat_rms = []
-    mode = cues.get('mode', 'snappy')
     spans = [
         (float(cues['clue1_end']), float(cues['clue2_bridge'])),
         (float(cues['clue2_end']), float(cues['clue3_bridge'])),
-        (float(cues['clue3_end']), float(cues['count3'] if mode == 'flow' else cues['lock'])),
+        (float(cues['clue3_end']), float(cues['lock'])),
     ]
     for b0, b1 in spans:
         seg = arr[int(b0 * sr):int(b1 * sr)]

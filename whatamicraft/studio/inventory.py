@@ -52,8 +52,6 @@ def complete(folder, key):
 def validate(folder, key, cards):
     import cairo
     from whatamicraft.engine.quality.verify import verify
-    from whatamicraft.engine.script.script_writer import VOICE, script
-    from whatamicraft.engine.script.timeline import LENGTH, SHORT_LENGTH, SHORT_REVEAL as REVEAL
     meta, cover, video = paths(folder, key)
     if not complete(folder, key):
         raise ValueError("Trío incompleto")
@@ -62,16 +60,10 @@ def validate(folder, key, cards):
         raise ValueError("Ficha distinta de la versión de producción")
     if info.get("edition") == 10:
         if (not isinstance(info.get("seconds"), int) or not 15 <= info["seconds"] <= 30
-                or info.get("style") not in ("quiz", "snappy", "natural-pulse", "slime-pulse")
+                or info.get("style") != "standard"
                 or not info.get("lines") or not info.get("shots")):
-            raise ValueError("La ficha no corresponde al formato Quiz")
-    elif info.get("edition") == 8:
-        rows, lines = script(cards[key])
-        if (info.get("seconds") != SHORT_LENGTH or info.get("reveal") != REVEAL
-                or info.get("voice") not in (VOICE, "off") or info.get("lines") != lines
-                or info.get("shots") != [row["fact"] for row in rows]):
-            raise ValueError("La ficha no corresponde al guion de 9 segundos")
-    elif info.get("edition", 7) != 7:
+            raise ValueError("La ficha no corresponde al formato Standard")
+    else:
         raise ValueError("Edición desconocida")
     png = cairo.ImageSurface.create_from_png(str(cover))
     if (png.get_width(), png.get_height()) != (1080, 1920):
@@ -80,35 +72,10 @@ def validate(folder, key, cards):
                                     "-show_entries", "stream=width,height", "-of", "csv=p=0", video])
     if size.strip() != b"1080,1920":
         raise ValueError("Resolución incorrecta")
-    expected_len = info["seconds"] if info.get("edition") == 10 else (SHORT_LENGTH if info.get('edition')==8 else LENGTH)
+    expected_len = info["seconds"]
     with redirect_stdout(sys.stderr):
         verify(video, expected_len)
     return info
-
-
-def instrumental(source, destination, key, cards, info):
-    """Reuse a validated picture track. Only the music and effects are remixed."""
-    from whatamicraft.engine.script.script_writer import VOICE, script
-    from whatamicraft.engine.sound.short_audio import soundtrack
-    if info.get("edition") != 8 or info.get("voice") != VOICE:
-        return
-    if destination.exists():
-        raise ValueError("Ya existe la versión sin voz")
-    _, pic, video = paths(source, key)
-    with tempfile.TemporaryDirectory(dir=destination.parent) as temp:
-        root = Path(temp)
-        mix = root / "mix.wav"
-        staged = root / "instrumental"
-        staged.mkdir()
-        meta, cover, mp4 = paths(staged, key)
-        soundtrack(mix, card=cards[key], rows=script(cards[key])[0], voices=())
-        subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-i", video, "-i", mix,
-                        "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac",
-                        "-b:a", "224k", "-movflags", "+faststart", mp4], check=True)
-        cover.hardlink_to(pic)
-        meta.write_text(json.dumps(dict(info, voice="off"), indent=2) + "\n")
-        validate(staged, key, cards)
-        staged.rename(destination)
 
 
 class Inventory:
@@ -200,9 +167,7 @@ class Inventory:
         return not self.used(key)
 
     def accept(self, folder, key, token):
-        info = validate(folder, key, self.cards)
-        if info.get("edition") == 8:
-            instrumental(folder, folder / "instrumental", key, self.cards, info)
+        validate(folder, key, self.cards)
         with self.locked() as state:
             if not self.check(state, key, token):
                 return "skipped"

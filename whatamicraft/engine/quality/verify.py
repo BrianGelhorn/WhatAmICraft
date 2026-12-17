@@ -5,7 +5,7 @@ import subprocess
 import sys
 import numpy as np
 
-from whatamicraft.engine.script.timeline import FPS, LENGTH, SHORT_LENGTH
+from whatamicraft.engine.script.timeline import FPS
 
 
 def verify(path, expected=None, *, cues=None):
@@ -17,10 +17,9 @@ def verify(path, expected=None, *, cues=None):
     assert video["width"] in (540, 1080) and video["height"] * 9 == video["width"] * 16
     frames_count = int(video["nb_frames"])
     length = frames_count // FPS
+    assert 15 <= length <= 30
     if expected is not None:
-        assert length == expected and 9 <= length <= 30
-    else:
-        assert length in (LENGTH, SHORT_LENGTH) or 15 <= length <= 30
+        assert length == expected
     assert video["avg_frame_rate"] == f"{FPS}/1" and frames_count == FPS * length
     assert audio["codec_name"] == "aac" and audio["channels"] == 2
     assert abs(float(audio["duration"]) - length) < 1 / FPS

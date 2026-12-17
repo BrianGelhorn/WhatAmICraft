@@ -9,7 +9,7 @@ from whatamicraft.engine.generate import load_cards
 from whatamicraft.engine.data.minecraft_data import read
 from whatamicraft.engine.planning.composer import variants,diversify
 from whatamicraft.engine.planning.difficulty import check
-from whatamicraft.engine.formats.studio import compile_episode
+from whatamicraft.engine.formats.formats import compile_quiz
 
 class Difficulty(unittest.TestCase):
     def test_every_route(self):
@@ -34,14 +34,14 @@ class Difficulty(unittest.TestCase):
         for r in [dict(action='assemble',target='emerald'),dict(action='matrix',incoming=True,grid=['emerald']*9),
                   dict(action='craft',target='ice'),dict(action='matrix',incoming=False,target='emerald')]:
             bad['clues'][2]=r
-            with self.assertRaises(ValueError):compile_episode(bad)
+            with self.assertRaises(ValueError):compile_quiz(bad)
     def test_two_other_subjects(self):
         stock=load_cards()
         self.assertIn('chime',[r['target'] for r in stock['packed_ice']['clues']])
         self.assertIn('wax',[r['action'] for r in stock['copper_block']['clues']])
         self.assertIn('desert',[r['target'] for r in stock['sand']['clues']])
 
-    def test_funnel_narrowing_and_snappy_copy(self):
+    def test_funnel_narrowing_and_standard_copy(self):
         stock = load_cards()
         for key, card in stock.items():
             f = card.get('funnel')
@@ -53,8 +53,8 @@ class Difficulty(unittest.TestCase):
             self.assertGreaterEqual(rem[2], 1)
             self.assertIn(f['tier'], ('Fácil', 'Media', 'Difícil'))
             for r in card['clues']:
-                self.assertTrue(r.get('snappy'), f'Missing snappy copy on {key}:{r}')
-                self.assertNotIn(key.replace('_', ' '), r['snappy'].lower())
+                self.assertTrue(r.get('standard'), f'Missing standard copy on {key}:{r}')
+                self.assertNotIn(key.replace('_', ' '), r['standard'].lower())
         # Verify real narrowing funnel on flagship blocks
         magma = stock['magma_block']['funnel']
         self.assertTrue(magma['unique'])

@@ -81,7 +81,7 @@ wpm = rep_cues.metrics.get('speech_wpm', 0)
 min_rms = rep_pcm.metrics.get('min_250ms_rms', 0)
 recall_s = rep_cues.metrics.get('final_recall_sec', 0)
 checks = [
-    {'label': f'Formato Quiz · 1080×1920 · 30 fps ({total}s)', 'ok': True},
+    {'label': f'Standard · 1080×1920 · 30 fps ({total}s)', 'ok': True},
     {'label': f'Ritmo hablado {wpm} WPM (135–205)', 'ok': 135 <= wpm <= 205},
     {'label': f'Ventana recall final {recall_s:.2f}s (1.8–3.2s)', 'ok': 1.8 <= recall_s <= 3.2},
     {'label': f'Audio 116 BPM sin clipping (pico {audio_stats["peak"]})', 'ok': audio_stats['peak'] < 0.99},
@@ -91,7 +91,7 @@ checks = [
 out = {
     'block': block_id,
     'answer': ' '.join(checked['answer']),
-    'style': 'quiz_snappy',
+    'style': 'standard',
     'blocks': [{'id': k, 'answer': ' '.join(v['answer'])} for k, v in sorted(cards.items())],
     'stages': {
         'knowledge': {
@@ -104,7 +104,7 @@ out = {
         },
         'composer': {
             'ms': round((t2 - t1) * 1000),
-            'clues': [{'fact': c['fact'], 'action': c['action'], 'caption': c['caption'], 'snappy': c.get('snappy', ''), 'color': c.get('color', 'a4ff76')} for c in card['clues']],
+            'clues': [{'fact': c['fact'], 'action': c['action'], 'caption': c['caption'], 'standard': c.get('standard', ''), 'color': c.get('color', 'a4ff76')} for c in card['clues']],
         },
         'difficulty': {
             'ms': round((t3 - t2) * 1000),
@@ -115,7 +115,7 @@ out = {
         },
         'script': {
             'ms': round((t4 - t3) * 1000),
-            'style': 'Formato Quiz (Snappy)',
+            'style': 'Standard',
             'duration_sec': total,
             'bpm': cues['bpm'],
             'has_voice': cues['has_voice'],
@@ -165,7 +165,7 @@ out = {
         },
         'assemble': {
             'ms': 18,
-            'style': 'Formato Quiz (Snappy)',
+            'style': 'Standard',
             'video': 'H.264 · yuv420p · 1080×1920',
             'audio': 'AAC estéreo · 192–224 kbps · 48 kHz',
             'frames': total * 30,
@@ -197,18 +197,18 @@ try:
         from whatamicraft.engine.planning.composer import compose
         from whatamicraft.engine.data.minecraft_data import read
         card=compose(read())['magma_block']
-    elif sys.argv[1]=='short_audio':
-        from whatamicraft.engine.script.script_writer import script
-        from whatamicraft.engine.sound.short_audio import soundtrack
+    elif sys.argv[1]=='quiz_audio':
+        from whatamicraft.engine.script.quiz_cues import build_cues
+        from whatamicraft.engine.sound.quiz_audio import render_quiz_audio
         card=json.load(sys.stdin)
-        rows,lines=script(card)
-        before=json.dumps([card,rows,lines],sort_keys=True)
+        cues=build_cues(card)
+        before=json.dumps([card,cues],sort_keys=True)
         path=Path('/tmp/check.wav')
-        soundtrack(path,card=card,rows=rows,voices=())
+        render_quiz_audio(path,cues)
         with wave.open(str(path)) as audio:
             if not audio.getnframes():
                 raise ValueError('no audio')
-        if before!=json.dumps([card,rows,lines],sort_keys=True) or script(card)!=(rows,lines):
+        if before!=json.dumps([card,cues],sort_keys=True) or build_cues(card)!=cues:
             sys.exit(35)
     else:
         from whatamicraft.engine.planning.difficulty import check
@@ -271,8 +271,8 @@ def probe():
             else:
                 verdict = 'same' if output == normal[1] else 'different'
             rows[name] = {'normal':normal[0], 'isolated':test, 'verdict':verdict}
-        audio, _ = one('short_audio', False, card)
-        rows['short_audio'] = {'verdict':{'ok':'same', 'different':'different'}.get(audio, 'unknown')}
+        audio, _ = one('quiz_audio', False, card)
+        rows['quiz_audio'] = {'verdict':{'ok':'same', 'different':'different'}.get(audio, 'unknown')}
         if scan()['revision'] != report['revision']:
             return {'error':'El código cambió durante la prueba. Volvé a analizar.'}, 409
         return {'revision':report['revision'], 'results':rows}, 200
@@ -391,7 +391,7 @@ def simulate(block_id='magma_block'):
 
 
 def render_media(block_id='magma_block'):
-    """Render (or return cached) A6c Snappy preview MP4s for all 4 stages + isolated RAW layers + audio WAV + final MP4."""
+    """Render (or return cached) A6c Standard preview MP4s for all 4 stages + isolated RAW layers + audio WAV + final MP4."""
     if not isinstance(block_id, str) or not re.fullmatch(r'[a-z0-9_]{1,48}', block_id):
         return {'error': 'Bloque inválido.'}, 400
     if not MEDIA_LOCK.acquire(blocking=False):

@@ -1,4 +1,4 @@
-"""A6c Snappy 4-stage Cairo frame compositor (generalized for any Minecraft block).
+"""A6c Standard 4-stage Cairo frame compositor (generalized for any Minecraft block).
 
 Each frame is built across 4 explicit, inspectable visual layers:
 1) backdrop  - A6 sky gradient, theme-aware glow, parallax voxel skyline & cavern rim
@@ -19,7 +19,7 @@ from whatamicraft.engine.visual.art import WHITE, View, glow, label, poly, rect,
 from whatamicraft.engine.visual.music import burst
 from whatamicraft.engine.visual.animation import swim, cube_pose
 from whatamicraft.engine.script.epilogue_specs import DEFAULT_EPILOGUE, has_water_before
-from whatamicraft.engine.visual.short_scene import CENTER, GOLD, MINT, draw_shot
+from whatamicraft.engine.visual.clue_scene import CENTER, GOLD, MINT, draw_shot, motion, diagram
 from whatamicraft.engine.script.timeline import ease
 
 STAGE_IDS = ('backdrop', 'subject', 'fx', 'overlay')
@@ -198,45 +198,6 @@ def stage_backdrop(c, t, card, cues):
     glow(c, 512, 332, 639, '070a1b', .91)
 
 
-def _intro_cube_with_peek(c, mat, cx, cy, size, yaw, open_u=1.0):
-    """Floating mystery cube with a small 3D corner peek-window revealing real block texture."""
-    v = View(c, cx, cy, size, yaw, .36)
-    v.block('mystery', 0, 0, 0)
-    # Recessed peek-window on the front visible face (upper-right corner, ~5% of face area)
-    if v.co > 0.12 and open_u > 0.02:
-        co = 1
-        q = _quintic(open_u)
-        w0 = 0.46 - 0.22 * q
-        bottom = 0.46 - 0.23 * q
-        pts = [
-            v.p(w0, 0.46, 0.5 * co),
-            v.p(0.46, 0.46, 0.5 * co),
-            v.p(0.46, bottom, 0.5 * co),
-            v.p(w0, bottom, 0.5 * co),
-        ]
-        c.save()
-        c.move_to(*pts[0])
-        for px, py in pts[1:]:
-            c.line_to(px, py)
-        c.close_path()
-        c.clip()
-        v.block(mat, 0, 0, 0)
-        c.restore()
-        # Crisp dark inset bezel + warm gold corner highlight
-        c.save()
-        c.move_to(*pts[0])
-        for px, py in pts[1:]:
-            c.line_to(px, py)
-        c.close_path()
-        c.set_source_rgba(0.06, 0.04, 0.12, 0.90)
-        c.set_line_width(4)
-        c.stroke_preserve()
-        c.set_source_rgba(*_hex_rgb('ffd480'), 0.33 * q)
-        c.set_line_width(2.5)
-        c.stroke()
-        c.restore()
-
-
 # --- Stage 2: Main Subject / Animated Scene (transparent ARGB32 layer, zero text/FX) ---
 def stage_subject(c, t, card, cues):
     seg = _segment_info(t, cues)
@@ -254,7 +215,7 @@ def stage_subject(c, t, card, cues):
         return
     if phase == 'intro' and cues.get('natural'):
         y, angle = cube_pose(cues.get('animation_key', card['id']), t * (1.09 if cues.get('pulse') else 1.))
-        _intro_cube_with_peek(c, mat, 516, y, 370, angle, open_u=_clamp((t-.55)/.90))
+        _cube(c, 'mystery', 516, y, 370, angle)
         if cues.get('pulse'):
             from whatamicraft.engine.visual.epilogues import curious_duck
             curious_duck(c, View(c, 516, y, 370, angle, .36), t, cues['clue1'],
@@ -265,7 +226,7 @@ def stage_subject(c, t, card, cues):
         cx, cy = 518, 903 + 18 * sin(t * 3.0)
         sz = 346 + 68 * z + 16 * sin(t * 4.2)
         yaw = .52 - .38 * z + .24 * sin(t * 2.0)
-        _intro_cube_with_peek(c, mat, cx, cy, sz, yaw, open_u=_clamp((t - 0.05) / 0.45))
+        _cube(c, 'mystery', cx, cy, sz, yaw)
     elif phase == 'clue':
         dt = seg['dt']
         u = seg['u']
@@ -274,7 +235,11 @@ def stage_subject(c, t, card, cues):
         sc = 1.0 if cues.get('natural') else 0.95 + 0.05 * _quintic(dt / 0.34)
         c.save()
         c.translate(540, 920); c.scale(sc, sc); c.translate(-540, -920)
-        if clue['visual'] == 'macro':
+        program = clue.get('program', {})
+        motion(c, program, u)
+        if program.get('renderer') == 'diagram':
+            diagram(c, u, clue)
+        elif clue['visual'] == 'macro':
             x, y = 518, 928
             lt = (.18 + .94*u) if cues.get('natural') else u * 1.98
             r = 379 + 10 * sin(3.5 * lt)
@@ -285,7 +250,7 @@ def stage_subject(c, t, card, cues):
             c.restore()
         else:
             row_opt = dict(clue['row'], fade_arrows=True)
-            duration = (cues['clue3_bridge'] if idx == 1 else cues['lock']) - (t - dt)
+            duration = cues[('clue2_bridge', 'clue3_bridge', 'lock')[idx]] - (t - dt)
             anim_key = cues.get('animation_key', cues['block_id'])
             if cues.get('pulse') and has_water_before(cues.get('clues', []), idx):
                 from whatamicraft.engine.visual.epilogues import dry_off
@@ -305,7 +270,7 @@ def stage_subject(c, t, card, cues):
                                pulse=cues.get('pulse', False), animation_key=anim_key)
                 ACTIONS[clue['action']](c, 3.0 * u, row_opt, 'mystery')
             else:
-                draw_shot(c, (idx - 1) * 2 + 1.98 * u, idx - 1, card, row_opt)
+                draw_shot(c, u, idx, card, row_opt)
         c.restore()
     elif phase == 'lock':
         # Smooth quintic deceleration into EXACT reveal position, scale & yaw (0.47 rad)!
@@ -376,7 +341,7 @@ def stage_fx_back(c, t, card, cues):
 def stage_fx(c, t, card, cues):
     if cues.get('natural'):
         seg = _segment_info(t, cues)
-        if seg['phase'] == 'clue' and seg['idx'] == 0:
+        if seg['phase'] == 'clue' and seg['clue']['visual'] == 'macro':
             _stroke_ring(c, 518, 928, 379+10*sin(3.5*(.18+.94*seg['u'])), 'ffd78b', .58, 5)
         return
     seg = _segment_info(t, cues)
@@ -654,7 +619,7 @@ def _render_four_layers(ts, w, h, *, card, cues):
 
 
 def compose_frame(t, w=1080, *, card, cues, until=None):
-    """Render a full or partial A6c Snappy frame at timestamp `t`."""
+    """Render a full or partial A6c Standard frame at timestamp `t`."""
     h = w * 16 // 9
     total = float(cues['total'])
     last_frame = (int(total * 30) - 1) / 30.0
@@ -698,7 +663,7 @@ def compose_frame(t, w=1080, *, card, cues, until=None):
 
 
 def sample_timestamps(cues):
-    """Key moments showing the upgraded arc (Intro peek-window, Escena, GOT IT? aligned, Revelación)."""
+    """Key moments showing the upgraded arc (Mystery intro, Escena, GOT IT? aligned, Revelación)."""
     lk, rev = cues['lock'], cues['reveal']
     return [
         ('Intro · 0.7s', 0.70),

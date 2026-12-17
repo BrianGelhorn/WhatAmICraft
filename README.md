@@ -10,10 +10,10 @@ WhatAmICraft/
 │   ├── paths.py               # Rutas locales (~/.local/share/whatamicraft y ~/.cache/whatamicraft)
 │   ├── engine/
 │   │   ├── generate.py        # Entrada: coordina la generación
-│   │   ├── data/              # Catálogo, reglas y conocimiento de Minecraft
+│   │   ├── data/              # Catálogo, reglas, paletas y datos de Minecraft
 │   │   ├── planning/          # Selección y dificultad de las pistas
 │   │   ├── script/            # Guion, tiempos y especificaciones
-│   │   ├── formats/           # Adapta el plan a clásico, corto y quiz
+│   │   ├── formats/           # Adapta el plan a Standard, el único formato
 │   │   ├── visual/            # Dibujo, animaciones (shots/), texturas y portadas
 │   │   ├── sound/             # Eventos de audio, mezcla y voz
 │   │   ├── production/        # Render y ensamble final
@@ -27,6 +27,8 @@ WhatAmICraft/
 ├── local/                     # Assets locales ignorados por Git (videos, voces, prototipos, investigación)
 └── pyproject.toml
 ```
+
+See the [engine data guide](docs/data.md) for episode cards, clue rules, and Minecraft data synchronization.
 
 ## Uso rápido
 
@@ -46,7 +48,7 @@ python3 -m whatamicraft.engine.generate --block magma_block --out local/prototip
 
 ### Correr pruebas y auditoría de arquitectura
 ```bash
-# Toda la suite (motor + Estudio, 196 pruebas)
+# Toda la suite (motor + Estudio)
 python3 -m unittest discover -s tests -t .
 
 # Solo motor o solo Estudio
@@ -61,3 +63,5 @@ python3 whatamicraft/studio/architecture.py
 
 - `~/.local/share/whatamicraft/`: inventario (`ready/`, `published/`, `rejected/`), base SQLite (`social.sqlite3`), credenciales (`accounts.json`, `narration/elevenlabs.json`) y tomas cacheadas de ElevenLabs Alex (`narration/alex/`).
 - `~/.cache/whatamicraft/`: JAR oficial de Minecraft 26.4 (`minecraft/`) y caché de simulaciones (`sim_media/`).
+
+[Revisión por fragmentos y reutilización de escenas](docs/fragmentos.md)

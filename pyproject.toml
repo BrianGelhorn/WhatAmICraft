@@ -13,4 +13,3 @@ include = ["whatamicraft*"]
 
 [tool.setuptools.package-data]
 "whatamicraft.engine.data" = ["*.json"]
-"whatamicraft.engine.formats" = ["*.json"]

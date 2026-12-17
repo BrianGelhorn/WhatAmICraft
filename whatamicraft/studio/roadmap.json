@@ -65,7 +65,7 @@
       "horizon": "Base actual",
       "status": "done",
       "status_label": "Completada",
-      "goal": "Motor oficial en Edición 10 Snappy con Minecraft 26.4 offline, 0 cruces a Cairo, 4 capas visuales inspeccionables y vista de Arquitectura.",
+      "goal": "Motor oficial en Edición 10 Standard con Minecraft 26.4 offline, 0 cruces a Cairo, 4 capas visuales inspeccionables y vista de Arquitectura.",
       "scope": [
         "Sincronización oficial offline con Mojang 26.4 (1.313 bloques) y base declarativa en block_rules.json.",
         "Embudo real 3→2→1 PTS, 66 fichas compuestas y validador automático pacing_check.",
@@ -99,7 +99,7 @@
         "Tres demos con el mismo generador: soul_sand, honey_block y blue_ice. Revisar en local/prototipos/etapa1-revision/."
       ],
       "verification": "100% de tests en verde, auditoría limpia y revisión visual de 3 MP4 generados automáticamente por el motor.",
-      "reversion": "Para generar sin los remates automáticos, usar Snappy de base con una toma sin cierre pregrabado. Los cambios de esta etapa son locales, sin commit."
+      "reversion": "Para generar sin los remates automáticos, usar Standard de base con una toma sin cierre pregrabado. Los cambios de esta etapa son locales, sin commit."
     },
     {
       "id": "etapa-2",
@@ -342,7 +342,7 @@
       "family": "Intro universal",
       "status": "in_engine",
       "status_label": "En motor (reutilizable)",
-      "blocks": "Todos los bloques en modo Pulso",
+      "blocks": "Todos los bloques con remate automático",
       "detail": "Patito apoyado en la cara superior del cubo giratorio asomándose a la ventanita de textura, con firma determinista por bloque.",
       "source": "engine/visual/epilogues.py (curious_duck)"
     },

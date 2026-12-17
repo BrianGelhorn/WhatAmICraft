@@ -43,10 +43,10 @@ FACTS = {
 }
 
 
-def snappy_copy(row, *, rules=None):
-    """Return punchy Snappy spoken copy for a clue row, read from block_rules.json."""
-    if row.get('snappy'):
-        return row['snappy']
+def standard_copy(row, *, rules=None):
+    """Return punchy Standard spoken copy for a clue row, read from block_rules.json."""
+    if row.get('standard'):
+        return row['standard']
     cfg = rules or _RULES
     action = row.get('action', '')
     target = row.get('target', '')
@@ -54,16 +54,16 @@ def snappy_copy(row, *, rules=None):
     tpl = cfg.get('copy_templates', {})
     # 1. Exact exception fact
     exc_spec = cfg.get('exceptions', {}).get('facts', {}).get(fact)
-    if exc_spec and exc_spec.get('snappy'):
-        return exc_spec['snappy']
+    if exc_spec and exc_spec.get('standard'):
+        return exc_spec['standard']
     # 2. Exact action:target or action:count
     for key in (f'{action}:{target}', f"{action}:{row.get('count', '')}", action):
         if key in tpl:
             return tpl[key]
     # 3. Matching behavior tag
     for entry in cfg.get('tag_clues', ()):
-        if entry.get('action') == action and entry.get('target') == target and entry.get('snappy'):
-            return entry['snappy']
+        if entry.get('action') == action and entry.get('target') == target and entry.get('standard'):
+            return entry['standard']
     return row.get('caption', '')
 
 
@@ -99,7 +99,7 @@ def compile_card(key, card, *, rules=None):
             raise ValueError('La pista revela la respuesta')
         names.append(name)
         row = dict(fact=name, action=fact.action, target=fact.target, caption=text, color=color)
-        row['snappy'] = snappy_copy(row, rules=cfg)
+        row['standard'] = standard_copy(row, rules=cfg)
         rows.append(row)
     if key in fixed and names != fixed[key]:
         raise ValueError('El episodio de referencia tiene tiempos fijos')

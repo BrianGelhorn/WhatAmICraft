@@ -1,5 +1,5 @@
 """Compose short mysteries from independent, evidence-backed scene candidates.
-Rules, tags, relations and Snappy spoken copy are loaded from block_rules.json via block_catalog."""
+Rules, tags, relations and Standard spoken copy are loaded from block_rules.json via block_catalog."""
 from itertools import combinations
 from collections import Counter, defaultdict
 from whatamicraft.engine.data.minecraft_data import Index, read
@@ -13,7 +13,7 @@ from whatamicraft.engine.data.block_catalog import (
     WOOL_COLORS,
     RELATIONS as _JSON_RELATIONS,
     ROCKS,
-    snappy_copy,
+    standard_copy,
 )
 
 
@@ -132,8 +132,8 @@ def candidates(ix,key):
         seen_tags.add(dedup)
         extra = list(spec.get('extra_evidence', ()))
         row = hint(spec['action'], spec['target'], spec['caption'], 'tags/block/' + spec['tag'], *extra)
-        if spec.get('snappy'):
-            row['snappy'] = spec['snappy']
+        if spec.get('standard'):
+            row['standard'] = spec['standard']
         yield row
     # World/physics relations read directly from block_rules.json via block_catalog
     for rel in _JSON_RELATIONS:
@@ -142,8 +142,8 @@ def candidates(ix,key):
         if key in roles and set(roles).union(needs) <= ix.blocks:
             entry = roles[key]
             row = hint(rel['action'], rel['target'], entry['caption'], rel['source'], role=key)
-            if entry.get('snappy'):
-                row['snappy'] = entry['snappy']
+            if entry.get('standard'):
+                row['standard'] = entry['standard']
             yield row
     if key=='copper_block' and 'copper' in ix.tags[key]:
         rid='waxed_copper_block_from_honeycomb'
@@ -186,7 +186,7 @@ def compose(data,take=0):
                 r['subject']=k
             if k.replace('_',' ') in r['caption'].lower() or len(r['caption'])>32:
                 continue
-            r['snappy'] = snappy_copy(r)
+            r['standard'] = standard_copy(r)
             pool.append(r)
         pools[k]=pool
     freq=Counter(signature(r) for pool in pools.values() for r in pool)
@@ -219,7 +219,7 @@ def compose(data,take=0):
             continue
         theme=THEME[key]
         _, chosen, funnel = options[take%len(options)]
-        rows=[dict(r,color=col,snappy=snappy_copy(r)) for r,col in zip(chosen,COLORS[theme])]
+        rows=[dict(r,color=col,standard=standard_copy(r)) for r,col in zip(chosen,COLORS[theme])]
         cards[key]=dict(id=key,theme=theme,answer=key.upper().split('_'),
             source='java-'+data['java']+'+rules06',family='mix',
             clues=rows,funnel=funnel,options=len(options),take=take%len(options))
@@ -317,7 +317,7 @@ def family_candidates(index, key):
 
 
 def automatic(data=None):
-    """Compile family-based mysteries (ores, beacon metals, wools) with funnel & Snappy copy."""
+    """Compile family-based mysteries (ores, beacon metals, wools) with funnel & Standard copy."""
     index = Index(read() if data is None else data)
     cards = {}
     signatures = defaultdict(list)
@@ -336,7 +336,7 @@ def automatic(data=None):
             theme = ['frost', 'amber', 'reef'][WOOL_COLORS.index(item) % 3]
         for row, color in zip(rows, COLORS[theme]):
             row['color'] = color
-            row['snappy'] = snappy_copy(row)
+            row['standard'] = standard_copy(row)
             text = row['caption']
             if len(text) > 32 or not text.isprintable() or key.replace('_', ' ') in text.lower():
                 raise ValueError(f'Pista fuera de formato: {key}')

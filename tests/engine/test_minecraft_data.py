@@ -32,9 +32,7 @@ import whatamicraft.engine.planning.composer as composer
 from whatamicraft.engine.planning.composer import automatic, check_manual, compose
 from whatamicraft.engine.planning.difficulty import check as check_difficulty
 from whatamicraft.engine.generate import load_cards, select
-import whatamicraft.engine.script.script_writer as script_writer
-from whatamicraft.engine.formats.studio import compile_episode
-from whatamicraft.engine.sound.sound_cues import events
+from whatamicraft.engine.formats.formats import compile_quiz
 import whatamicraft.engine.data.block_catalog as block_catalog
 from whatamicraft.engine.data.block_catalog import catalog
 
@@ -304,12 +302,6 @@ def validate_access_contract(data):
         errors.append(f'composer.compose: se perdieron fichas mix (actual={len(mix_cards)}, esperado>=19)')
 
     all_cards = {**auto_cards, **mix_cards, **manual_cards}
-    for blk in script_writer.OPENERS:
-        if blk != 'concrete_powder':
-            req_block('script_writer.OPENERS', blk)
-        if blk not in all_cards:
-            errors.append(f'script_writer.OPENERS: falta ficha generada para {blk}')
-
     for cid, card in all_cards.items():
         for row in card['clues']:
             for ev in row.get('evidence', ()):
@@ -420,12 +412,11 @@ class Offline(unittest.TestCase):
     def test_all_shots(self):
         for name,card in self.cards.items():
             with self.subTest(name=name):
-                frame,_=compile_episode(card)
+                (frame,_),_=compile_quiz(card, "off")
                 self.assertEqual(len(card['clues']),3)
                 for i,row in enumerate(card['clues']):
                     self.assertTrue(row['evidence'])
                     self.assertLessEqual(len(row['caption']),32)
-                    self.assertTrue(any(3*i<=t<3*i+3 for t,_,_ in events(card)))
                 for t in (1.75,4.73,8.24,11.87):
                     self.assertEqual(frame(t,144).get_height(),256)
 
@@ -528,7 +519,7 @@ class SyncAndUpgradeTests(unittest.TestCase):
             self.assertEqual(len(manual_cards), len(catalog()))
             for c in (*auto_cards.values(), *mix_cards.values(), *manual_cards.values()):
                 check_difficulty(c)
-            frame, _ = compile_episode(mix_cards['magma_block'])
+            (frame, _), _ = compile_quiz(mix_cards['magma_block'], 'off')
             self.assertEqual(frame(1.5, 144).get_height(), 256)
 
             # 3) Running sync again on the same version is a no-op (no JAR re-download)

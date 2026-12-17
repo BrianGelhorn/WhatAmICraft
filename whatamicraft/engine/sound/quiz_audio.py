@@ -1,4 +1,4 @@
-"""A6c Snappy tactile/ASMR audio synthesizer & clean voice mixer.
+"""A6c Standard tactile/ASMR audio synthesizer & clean voice mixer.
 Pure audio module (zero Cairo imports, zero cycles):
 - Warm 116 BPM kalimba/marimba + velvety sub-bass + soft brushed shaker
 - Sparse, surgical magnetic snap clicks & theme-aware ASMR accents (water droplets, warm embers, pings)

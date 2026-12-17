@@ -458,10 +458,10 @@ class LocalTests(unittest.TestCase):
         import json
         alt = self.data/'ready/ice/instrumental'
         alt.mkdir()
-        for folder, voice in [(alt.parent,'kokoro-v1-heart'),(alt,'off')]:
+        for folder, voice in [(alt.parent,'alex-cached'),(alt,'off')]:
             for path in inventory.paths(folder,'ice'):
                 path.write_bytes(b'test')
-            inventory.paths(folder,'ice')[0].write_text(json.dumps(dict(edition=8,lines=['Question'],voice=voice)))
+            inventory.paths(folder,'ice')[0].write_text(json.dumps(dict(edition=10,style='standard',seconds=19,lines=['Question'],voice=voice)))
         formats=self.s.snapshot('publicaciones')['cards']['ice']
         self.assertTrue(formats['voice'])
         self.assertEqual(set(formats['versions']),{'base','instrumental'})

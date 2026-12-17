@@ -88,7 +88,7 @@ class EpilogueContractTests(unittest.TestCase):
                 ep_frames = set()
                 for bid in block_ids:
                     card = self.cards[bid]
-                    (frame, sound), meta = compile_quiz(card, 'off', pulse=True)
+                    (frame, sound), meta = compile_quiz(card, 'off', epilogue='auto')
                     self.assertEqual(meta['epilogue_id'], ep_id)
                     self.assertIsNotNone(meta['epilogue'])
                     # Frame inside epilogue has zero overlay text and differs by block material
@@ -108,18 +108,19 @@ class EpilogueContractTests(unittest.TestCase):
 
         # Curious duck runs on ANY block in pulse mode (e.g. blue_ice, honey_block, slime_block)
         for bid in ('blue_ice', 'honey_block', 'slime_block'):
-            (frame, _), _ = compile_quiz(self.cards[bid], 'off', pulse=True)
+            (frame, _), _ = compile_quiz(self.cards[bid], 'off', epilogue='auto')
             with patch('whatamicraft.engine.visual.epilogues.duck') as duck_mock:
                 frame(1.1, 144)
                 duck_mock.assert_called_once()
 
-        # Exercise real water -> dry cuts, and exclude a final water clue.
-        for bid in ('ice', 'magma_block', 'soul_sand'):
-            (frame, _), meta = compile_quiz(self.cards[bid], 'off', pulse=True)
+        # A water shot can now open an episode. Check both transitions.
+        for bid, dry_after in [('ice', 1), ('magma_block', 2), ('soul_sand', 2), ('blue_ice', None)]:
+            (frame, _), meta = compile_quiz(self.cards[bid], 'off', epilogue='auto')
             q = meta['cues']
-            with self.subTest(bid=bid), patch('whatamicraft.engine.visual.epilogues.dry_off') as dry_mock:
-                frame(q['clue3_end'] + 0.2, 144)
-                self.assertEqual(dry_mock.call_count, int(bid != 'soul_sand'))
+            for n in (2, 3):
+                with self.subTest(bid=bid, clue=n), patch('whatamicraft.engine.visual.epilogues.dry_off') as dry_mock:
+                    frame(q[f'clue{n}_end'] + 0.2, 144)
+                    self.assertEqual(dry_mock.call_count, int(dry_after == n - 1))
 
     def test_new_materials_match_declared_families_without_known_ids(self):
         for spec in EPILOGUE_SPECS.values():
@@ -148,13 +149,13 @@ class EpilogueContractTests(unittest.TestCase):
         cached = build_cues(card)
         cached.update(total=26, epilogue=21.75)
         with patch('whatamicraft.engine.formats.formats.load_cached_voice', return_value=(None, cached)):
-            for pulse in (False, True):
-                _, meta = compile_quiz(card, pulse=pulse)
+            for ending in (None, 'auto'):
+                _, meta = compile_quiz(card, epilogue=ending)
                 self.assertEqual(meta['seconds'], 26)
                 self.assertEqual(meta['epilogue'], 21.75)
                 self.assertEqual(meta['epilogue_id'], 'crown_bounce')
         _, meta = compile_quiz(card, 'off', epilogue='high_wing')
-        self.assertEqual(meta['style'], 'natural')
+        self.assertEqual(meta['style'], 'standard')
         self.assertEqual(meta['epilogue_id'], 'high_wing')
 
     def test_reusable_actions_and_trajectory_physics(self):
@@ -167,7 +168,7 @@ class EpilogueContractTests(unittest.TestCase):
 
         # Render slime_block and honey_block pulse frames through clue 2 & 3 (lift/bounce)
         for bid in ('slime_block', 'honey_block'):
-            (frame, _), meta = compile_quiz(self.cards[bid], 'off', pulse=True)
+            (frame, _), meta = compile_quiz(self.cards[bid], 'off', epilogue='auto')
             q = meta['cues']
             for t in (0.9, q['clue2'] + 0.5, q['clue3'] + 0.5, q['epilogue'] + 2.1):
                 surf = frame(t, 144)

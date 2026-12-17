@@ -2,8 +2,7 @@
 from math import pi,cos,sin,exp
 import cairo as ca
 from whatamicraft.engine.visual.art import WHITE,INK,rect,glow,poly,grad,View,label,title,landscape,sparkle
-from whatamicraft.engine.script.timeline import ease,sat,REVEAL
-from whatamicraft.engine.visual.scene import transition
+from whatamicraft.engine.script.timeline import ease,sat
 from whatamicraft.engine.visual.music import burst
 from whatamicraft.engine.visual.reference import CONTROLS
 
@@ -78,23 +77,18 @@ def signal(c,power,mode,t):
     if n==0:
         label(c,'OFF',561,y+22,32,WHITE,154,7)
 
-def stage(c,t,values,torch=False,reveal=False,mode_hint=False):
+def stage(c,t,values,torch=False,mode_hint=False):
     day,near,inv,power=values
     sky(c,t,day)
     x=590 if torch else 540
-    k=291 if not reveal else 328
+    k=291
     y=919+5*sin(t*4)
-    pitch=.31 if not reveal else .59+.07*sin(4*t)
+    pitch=.31
     yaw=.52+.204*sin(t*2.48)
     v=View(c,x,y,k,yaw,pitch)
     glow(c,x,y,475,'65d7ff' if inv>.5 else 'ffc444',.3+power*.38)
-    if reveal:
-        burst(c,540,948,t-REVEAL,937)
-        v.block('plinth',0,-.31,0,1.51,.22)
-        v.block('lunar' if inv>.5 else 'solar',0,.03,0,1.19,.45)
-    else:
-        v.block('plinth',0,-.58,0,1.48,.17)
-        v.block('mystery',0,0,0,1,1,near*.16)
+    v.block('plinth',0,-.58,0,1.48,.17)
+    v.block('mystery',0,0,0,1,1,near*.16)
     if torch:
         glow(c,x-137,y-60,205,'ffab3e',near*.64)
         flame(c,t,near)
@@ -104,46 +98,3 @@ def stage(c,t,values,torch=False,reveal=False,mode_hint=False):
         label(c,word,540,643,42,color,395,10)
         if 0<inv<1:burst(c,540,934,.38*inv,193,True)
     signal(c,power,inv,t)
-
-def frame(t,w=1080,*,data,controls=CONTROLS):
-    s=ca.ImageSurface(ca.FORMAT_RGB24,w,w*16//9)
-    c=ca.Context(s)
-    c.scale(w/1080,w/1080)
-    c.set_line_join(ca.LINE_JOIN_ROUND)
-    now=t if t<13.68 else t-14
-    if now<9:
-        i=max(0,int(now/3))
-        u=max(0,now-3*i)
-        row=data['clues'][i]
-        stage(c,now,controls[i](u),i==0,False,i==2)
-        label(c,row['caption'],518,1390,69,WHITE,805,13)
-        for j,r in enumerate(data['clues']):
-            x=202+224*j
-            rect(c,x,1469,196,16,'494d67')
-            rect(c,x,1469,196*sat((now-3*j)/3),16,r['color'])
-        label(c,'CLUE   '+str(i+1)+'  /  3',532,1542,38,row['color'])
-    elif now<REVEAL:
-        sky(c,now,0)
-        u=(now-9)*2
-        j=int(u)
-        glow(c,540,908,560,'68ebfc',.53)
-        cam=View(c,540,917,345+27*exp(-8*(u-j)),.5+2*pi*ease(u/3),.31)
-        cam.block('mystery',0,0,0,1,1,.22*exp(-9*(u-j)))
-        title(c,str(3-j),540,1310,22,WHITE,'ffdc51','b4561b',1+.16*exp(-8*(u-j)))
-        label(c,'LOCK IN YOUR GUESS',540,1488,54)
-    else:
-        age=now-REVEAL
-        stage(c,now,controls[2](max(0,age-.16)),False,True,True)
-        for j,word in enumerate(data['answer']):
-            tint,shade=[('ffcb31','be5b1c'),('88f6ff','2f68a1')][j]
-            title(c,word,534,288+157*j,17.2,WHITE,tint,shade,1+.075*exp(-5*age)*sin(18*age))
-        label(c,'Which clue gave it away?',527,1398,63,WHITE,815)
-        for j,row in enumerate(data['clues']):
-            title(c,str(j+1),332+208*j,1518,11,WHITE,row['color'],'514373')
-        if age<.18:rect(c,0,0,1080,1920,'fffed2',.82*(1-ease(age/.18)))
-    if now<REVEAL:
-        label(c,'M I N E C R A F T',540,195,36,'82ffee')
-        title(c,'GUESS THE',540,302,13.2)
-        title(c,'BLOCK',540,452,22,'fffac2','ffce26','b75118')
-    if t>13:transition(c,t)
-    return s

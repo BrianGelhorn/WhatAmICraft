@@ -1,15 +1,13 @@
 """Offline entry point. Use a fresh destination for every take."""
-import argparse
 from pathlib import Path
 import subprocess
 import tempfile
-from whatamicraft.engine.script.timeline import FPS, LENGTH
-from whatamicraft.engine.formats.episode import episode
+from whatamicraft.engine.script.timeline import FPS
 from whatamicraft.engine.production.pipeline import stream
 
 
-def render(output, width, name, workers=3, *, compiled=None, cover_time=None, length=LENGTH, cover_frame=None, embed_cover_frame=False):
-    frame,soundtrack=compiled or episode(name)
+def render(output, width, workers=3, *, compiled, cover_time=0.70, length, cover_frame=None, embed_cover_frame=False):
+    frame,soundtrack=compiled
     height = width * 16 // 9
     output = Path(output).resolve()
     cover = output.with_suffix('.png')
@@ -26,7 +24,7 @@ def render(output, width, name, workers=3, *, compiled=None, cover_time=None, le
             if embed_cover_frame:
                 first_frame = cover_surf
         else:
-            frame(cover_time if cover_time is not None else 0.09 if name=='note' else (1.18 if name in ('solar','control') else 0.50), width).write_to_png(str(dst / 'cover.png'))
+            frame(cover_time, width).write_to_png(str(dst / 'cover.png'))
         args = [
             'ffmpeg', '-v', 'error', '-nostdin',
             '-f', 'rawvideo', '-pixel_format', 'bgr0',
@@ -46,15 +44,3 @@ def render(output, width, name, workers=3, *, compiled=None, cover_time=None, le
                 raise SystemExit('Falló FFmpeg')
         (dst / 'movie.mp4').rename(output)
         (dst / 'cover.png').rename(cover)
-    if compiled is None:
-        print(output)
-
-
-if __name__ == '__main__':
-    parser = argparse.ArgumentParser()
-    parser.add_argument('output', nargs='?', default='WhatAmICraft-03.mp4')
-    parser.add_argument("--episode",default='solar')
-    parser.add_argument('--draft', action='store_true')
-    parser.add_argument('--workers',type=int,default=3,choices=range(1,9))
-    args = parser.parse_args()
-    render(args.output, 540 if args.draft else 1080,args.episode,args.workers)

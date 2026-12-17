@@ -33,7 +33,7 @@ class Isolation(unittest.TestCase):
             self.assertEqual(status, 200)
             self.assertEqual(data['results']['composer']['verdict'], 'blocked')
             self.assertEqual(data['results']['difficulty']['verdict'], 'unknown')
-            self.assertEqual(data['results']['short_audio']['verdict'], 'different')
+            self.assertEqual(data['results']['quiz_audio']['verdict'], 'different')
 
     def test_changed_revision(self):
         with patch('architecture_probe.Path.is_file',return_value=True), \

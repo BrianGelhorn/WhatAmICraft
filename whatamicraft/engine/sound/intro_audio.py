@@ -7,7 +7,7 @@ from whatamicraft.engine.sound.quiz_audio import _load_voice_48k, render_quiz_au
 
 SR = 48000
 BANK = Path(__file__).resolve().parents[3]/'local/audio/edwin-arenas/intros'
-VOICE = Path.home()/'.local/share/whatamicraft/narration/alex/slime_block/snappy-timed.wav'
+VOICE = Path.home()/'.local/share/whatamicraft/narration/alex/slime_block/standard-timed.wav'
 
 
 def sample(key):

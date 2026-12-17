@@ -8,13 +8,11 @@ import unittest
 
 from whatamicraft.engine.visual.shots import ACTIONS
 from whatamicraft.engine.data.block_catalog import catalog
-from whatamicraft.engine.formats.classic_reveal import block_reveal, BLOCK_REVEALS
-from whatamicraft.engine.sound.sound_cues import events
 from whatamicraft.engine.visual.shots import SHOT_SPECS
 from whatamicraft.engine.visual.shots.common import HEAT, LAND
 from whatamicraft.engine.script.quiz_cues import action_theme
 from whatamicraft.engine.visual.quiz_layers import _shot_supports_natural
-from whatamicraft.engine.script.timeline import BOUNDS, REVEAL
+from whatamicraft.engine.script.timeline import BOUNDS
 
 
 class ShotContractTests(unittest.TestCase):
@@ -42,29 +40,6 @@ class ShotContractTests(unittest.TestCase):
                          [(.27, 'swish', 0), (LAND, 'impact', 0)])
         self.assertEqual(SHOT_SPECS['bounce'].cues({}),
                          [(b, 'jump', i) for i, b in enumerate(BOUNDS[:4])])
-
-    def test_classic_events_consume_registry_cues(self):
-        for card in self.cards.values():
-            if card['id'] in ('note_block', 'daylight_detector'):
-                continue
-            emitted = list(events(card))
-            for index, row in enumerate(card['clues']):
-                spec = SHOT_SPECS.get(row['action'])
-                if not spec or spec.cues is None:
-                    continue
-                for t, s, n in spec.cues(row):
-                    self.assertIn((index * 3 + t, s, n), emitted, card['id'])
-
-    def test_classic_blocks_declare_reveal_behaviour(self):
-        for material in ('ice', 'packed_ice', 'honey_block', 'sand', 'concrete_powder', 'slime_block', 'daylight_detector', 'note_block'):
-            self.assertIn(material, BLOCK_REVEALS)
-        for material, reveal in BLOCK_REVEALS.items():
-            self.assertIn('cues', reveal, material)
-            self.assertIn('stand', reveal, material)
-        for card in self.cards.values():
-            self.assertIn('cues', block_reveal(card['id']))
-        ice = next(c for c in self.cards.values() if c['id'] == 'ice')
-        self.assertIn((REVEAL + .94, 'swish', 1), list(events(ice)))
 
     def test_metadata_drives_quiz_wiring(self):
         self.assertEqual(action_theme('torch'), 'fire')

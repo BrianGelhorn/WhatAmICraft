@@ -17,7 +17,7 @@ def valid_sample_cues():
         words.append({'word': f'w{idx}', 'start': round(t, 3), 'end': round(t + 0.27, 3)})
         t += 0.34
     return {
-        'mode': 'snappy',
+        'mode': 'standard',
         'total': 19,
         'clue1': 2.50, 'clue1_end': 4.70,
         'clue2_bridge': 5.68, 'clue2': 6.46, 'clue2_end': 8.69,
@@ -37,7 +37,7 @@ def valid_sample_cues():
 
 
 class PacingCheckTests(unittest.TestCase):
-    def test_valid_snappy_passes(self):
+    def test_valid_standard_passes(self):
         rep = pc.validate_cues(valid_sample_cues())
         self.assertTrue(rep.ok, rep.failures)
 

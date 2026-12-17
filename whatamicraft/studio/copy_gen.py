@@ -55,7 +55,7 @@ _FAMILY_HOOKS = {
     'redstone': [
         'Only Redstone pros guess this Minecraft block in 3 clues',
         'Can you name this signal-powered Minecraft block in 3 clues?',
-        '3 clues to guess this classic Redstone block in Minecraft',
+        '3 clues to guess this Redstone block in Minecraft',
         'Real engineers spot this powered Minecraft block by clue 2',
     ],
     'ore': [
@@ -102,6 +102,122 @@ _FALLBACK_TAG_POOLS = [
     ['#shorts', '#minecraft', '#minecraftquiz', '#gaming', '#whatamicraft'],
     ['#shorts', '#minecraft', '#minecraftchallenge', '#minecraftshorts', '#whatamicraft'],
 ]
+
+_NETWORK_TAG_MAP = {
+    'youtube': {
+        '#reels': '#shorts',
+        '#fbreels': '#shorts',
+        '#facebookreels': '#shorts',
+        '#igreels': '#shorts',
+        '#instagramreels': '#shorts',
+        '#tiktok': '#shorts',
+        '#fyp': '#shorts',
+        '#foryou': '#shorts',
+        '#foryoupage': '#shorts',
+        '#minecraftreels': '#minecraftshorts',
+        '#minecrafttiktok': '#minecraftshorts',
+    },
+    'facebook': {
+        '#shorts': '#reels',
+        '#youtubeshorts': '#reels',
+        '#ytshorts': '#reels',
+        '#igreels': '#reels',
+        '#instagramreels': '#reels',
+        '#tiktok': '#reels',
+        '#fyp': '#reels',
+        '#foryou': '#reels',
+        '#foryoupage': '#reels',
+        '#minecraftshorts': '#minecraftreels',
+        '#minecrafttiktok': '#minecraftreels',
+        '#mcyt': '#minecraftgaming',
+    },
+    'instagram': {
+        '#shorts': '#reels',
+        '#youtubeshorts': '#reels',
+        '#ytshorts': '#reels',
+        '#fbreels': '#reels',
+        '#facebookreels': '#reels',
+        '#tiktok': '#reels',
+        '#fyp': '#reels',
+        '#foryou': '#reels',
+        '#foryoupage': '#reels',
+        '#minecraftshorts': '#minecraftreels',
+        '#minecrafttiktok': '#minecraftreels',
+        '#mcyt': '#minecraftcommunity',
+    },
+    'tiktok': {
+        '#shorts': '#fyp',
+        '#youtubeshorts': '#fyp',
+        '#ytshorts': '#fyp',
+        '#reels': '#fyp',
+        '#fbreels': '#fyp',
+        '#facebookreels': '#fyp',
+        '#igreels': '#fyp',
+        '#instagramreels': '#fyp',
+        '#minecraftshorts': '#minecrafttiktok',
+        '#minecraftreels': '#minecrafttiktok',
+        '#mcyt': '#minecraftgaming',
+    },
+}
+_NETWORK_NATIVE_TAGS = {
+    'youtube': {'#shorts', '#youtubeshorts', '#minecraftshorts'},
+    'facebook': {'#reels', '#facebookreels', '#fbreels', '#minecraftreels'},
+    'instagram': {'#reels', '#instagramreels', '#igreels', '#minecraftreels'},
+    'tiktok': {'#fyp', '#foryou', '#foryoupage', '#tiktok', '#minecrafttiktok'},
+}
+_NETWORK_DEFAULT_TAG = {
+    'youtube': '#shorts',
+    'facebook': '#reels',
+    'instagram': '#reels',
+    'tiktok': '#fyp',
+}
+
+
+def adapt_caption_for_network(caption: str, net: str) -> str:
+    """Adapt platform-specific hashtags in a caption for the target social network (idempotent)."""
+    text = str(caption or '')
+    target = str(net or '').strip().lower()
+    if not text or target not in _NETWORK_TAG_MAP:
+        return text
+    if not _HASHTAG_RE.search(text):
+        return text
+
+    tag_map = _NETWORK_TAG_MAP[target]
+    native_tags = _NETWORK_NATIVE_TAGS[target]
+    default_tag = _NETWORK_DEFAULT_TAG[target]
+
+    def _map_tag(raw_tag: str) -> str:
+        return tag_map.get(raw_tag.lower(), raw_tag)
+
+    lines = text.splitlines()
+    # Find last non-empty line to check if it's a dedicated hashtag footer
+    last_idx = next((i for i in range(len(lines) - 1, -1, -1) if lines[i].strip()), -1)
+    has_tag_footer = False
+    if last_idx >= 0:
+        tokens = lines[last_idx].strip().split()
+        has_tag_footer = bool(tokens) and all(_HASHTAG_RE.fullmatch(tok) for tok in tokens)
+
+    # Map inline hashtags in all non-footer lines
+    for i, line in enumerate(lines):
+        if has_tag_footer and i == last_idx:
+            continue
+        lines[i] = _HASHTAG_RE.sub(lambda m: _map_tag(m.group(0)), line)
+
+    if has_tag_footer:
+        mapped: list[str] = []
+        seen: set[str] = set()
+        for tok in lines[last_idx].strip().split():
+            new_tok = _map_tag(tok)
+            low = new_tok.lower()
+            if low not in seen:
+                seen.add(low)
+                mapped.append(new_tok)
+        all_tags_low = {t.lower() for line in lines[:last_idx] for t in _HASHTAG_RE.findall(line)} | seen
+        if all_tags_low.isdisjoint(native_tags):
+            mapped.insert(0, default_tag)
+        lines[last_idx] = ' '.join(mapped)
+
+    return '\n'.join(lines)
 
 
 def openclaw_cmd() -> list[str] | None:
@@ -255,7 +371,7 @@ def validate_copy(
 
     tags = _HASHTAG_RE.findall(c)
     if len(tags) < 3:
-        return False, 'La descripción necesita al menos 3 hashtags relevantes (#shorts, #minecraft, etc.).'
+        return False, 'La descripción necesita al menos 3 hashtags relevantes (#minecraft, #minecraftquiz, etc.).'
 
     recent = recent or []
     used_titles = {str(r.get('title') or '').strip().lower() for r in recent if r.get('title')}
@@ -367,7 +483,7 @@ def _build_ai_prompt(
         '2. ZERO SPOILERS: NEVER include any word from forbidden_spoiler_words (or singular/plural/hashtag variants) in title OR description.\n'
         '3. Title: 35-85 chars, single line, scroll-stopping curiosity hook tailored to the clues/mechanics/difficulty. '
         'Must feel distinct from recent_titles_do_not_repeat (vary angle: veteran test, clue-1 trap, mechanic tease, speed challenge, etc.).\n'
-        '4. Description: 2-3 short lively lines + blank line + 4-5 rotated hashtags (include #shorts and #minecraft, NEVER spoiler tags). '
+        '4. Description: 2-3 short lively lines + blank line + 4-5 rotated hashtags (always include #minecraft plus Minecraft/quiz/gaming tags; Studio adapts platform tags automatically for YouTube Shorts, Facebook Reels, Instagram Reels, and TikTok; NEVER include spoiler tags). '
         'Tie line 1 to the vibe/clues without giving away the answer; make line 2 a fresh engagement question/CTA '
         'that does NOT repeat recent_description_openers_do_not_repeat.\n'
         '5. Output ONLY valid JSON: {"title": "...", "description": "..."}\n'

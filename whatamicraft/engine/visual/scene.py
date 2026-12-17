@@ -4,25 +4,7 @@ import cairo as ca
 from whatamicraft.engine.visual.block_appearance import appearance_key
 from whatamicraft.engine.visual.art import INK, WHITE, View, landscape, title, label, rect, glow, sparkle, poly, grad
 from whatamicraft.engine.visual.music import burst
-from whatamicraft.engine.script.timeline import BOUNDS, HEIGHT, LIFTS, REVEAL, ease, sat
-
-
-def scenery(c, t):
-    landscape(c, t)
-    c.save()
-    c.set_operator(ca.OPERATOR_HSL_COLOR)
-    rect(c, 0, 0, 1080, 1920, grad(0, 1620, '232146', '146686', '15babc', '146354', '112137'), 0.72)
-    c.restore()
-    x = 838 + 22 * sin(2 * pi * t / 14)
-    glow(c, x, 671, 342, 'ffe296', 0.56)
-    rect(c, x - 58, 611, 116, 116, 'fff4ae', 0.94)
-    for i in range(4):
-        rect(c, x - 118 + 48 * i + 30 * sin(2 * pi * t / 14), 680 + i * 20, 134 - i * 19, 7, 'ffdf8c', 0.66)
-    for i in range(24):
-        y = 1260 - (t * 65 + i * 157) % 910
-        x = 540 + 451 * sin(i * 917 + 0.2 * sin(2 * pi * t / 7))
-        a = sat((y - 530) / 210) * sat((1260 - y) / 100)
-        rect(c, x, y, 11, 11, 'e2ff7c', a * 0.75)
+from whatamicraft.engine.script.timeline import BOUNDS, HEIGHT, LIFTS, ease, sat
 
 
 def duck(c, x, y, k, yaw, flight, land, *, face=None, roll=0., reach=0.):
@@ -139,76 +121,3 @@ def raise_blocks(c, u, clue, material):
     if u < 2.8 and lift > 0.96:
         x, y = cam.p(1.32, heights[-1] + 0.38, 0)
         sparkle(c, x, y, 19 + 10 * sin(10 * u), 'fffdd5', lift)
-
-
-def transition(c, t):
-    for when, half in [(3, 0.175), (6, 0.175), (13.68, 0.295)]:
-        if abs(t - when) >= half:
-            continue
-        for j in range(25):
-            x = 540 + (t - when) * 2100 / half + (j - 12) * 14
-            for offset, width, col in [(-836, 105, 'ffcb48'), (-744, 1488, '7b2cf2'), (-641, 1250, '20194d'), (742, 91, '75ffd4')]:
-                rect(c, x + offset, 80 * j, width, 80, col)
-
-
-def frame(t, w=1080, *, data):
-    surf = ca.ImageSurface(ca.FORMAT_RGB24, w, w * 16 // 9)
-    c = ca.Context(surf)
-    c.scale(w / 1080, w / 1080)
-    c.set_line_join(ca.LINE_JOIN_ROUND)
-    if t >= 13.68:
-        t -= 14
-    scenery(c, t)
-    if t < REVEAL:
-        i = max(0, min(2, int(t // 3)))
-        clue = data['clues'][i]
-        col = clue['color']
-        u = max(0, t - i * 3)
-        if t < 9:
-            if clue['action'] == 'lift':
-                raise_blocks(c, u, clue, appearance_key(data))
-            else:
-                jump(c, u, 'mystery', col)
-            label(c, clue['caption'], 532, 1410, 67, WHITE, 780, 13)
-            for j, row in enumerate(data['clues']):
-                x = 210 + 224 * j
-                rect(c, x, 1475, 196, 16, '494d67')
-                rect(c, x, 1475, 196 * sat((t - 3 * j) / 3), 16, row['color'])
-            label(c, 'CLUE   ' + str(i + 1) + '  /  3', 540, 1544, 38, col)
-        else:
-            p = (t - 9) * 2
-            n = int(p)
-            j = p - n
-            glow(c, 540, 932, 525, '9fff5c', 0.37 + 0.25 * exp(-6 * j))
-            k = 338 + 35 * exp(-8 * j)
-            cam = View(c, 540, 927, k, 0.5 + ease(p / 3) * 2 * pi, 0.36)
-            cam.block('mystery', 0, 0, 0, 1, 1, 0.29 * exp(-11 * j))
-            title(c, str(3 - n), 540, 1318, 22, WHITE, 'a6ff70', '448259', 1 + 0.17 * exp(-9 * j))
-            label(c, 'LOCK IN YOUR GUESS', 540, 1491, 50, WHITE)
-        label(c, 'M I N E C R A F T', 540, 195, 36, '82ffee')
-        title(c, 'GUESS THE', 540, 302, 13.2)
-        title(c, 'BLOCK', 540, 452, 22, 'fffac2', 'ffce26', 'b75118', 1 + 0.028 * exp(-6 * u))
-    else:
-        age = t - REVEAL
-        for j in range(19):
-            c.save()
-            c.translate(540, 1020)
-            c.rotate(j * 2 * pi / 19 + 0.25 * age)
-            g = ca.LinearGradient(0, 0, 735, 0)
-            g.add_color_stop_rgba(0, 0.84, 1, 0.55, 0.56)
-            g.add_color_stop_rgba(1, 0.98, 1, 0.45, 0)
-            poly(c, [(0, 0), (730, 0), (727, 94)], g)
-            c.restore()
-        burst(c, 540, 1000, age, 771)
-        jump(c, age, appearance_key(data), 'a8ff49', True)
-        for j, word in enumerate(data['answer']):
-            s = min(22, 830 / (6 * len(word) - 1))
-            top, base, edge = [('eeffc2', '88f437', '269156'), (WHITE, 'c3f9fe', '5489b6')][j]
-            title(c, word, 540, 274 + 177 * j, s, top, base, edge, 1 + 0.09 * exp(-5 * age) * sin(16 * age))
-        label(c, 'Which clue gave it away?', 540, 1410, 65, WHITE, 806)
-        for j, row in enumerate(data['clues']):
-            title(c, str(j + 1), 332 + 208 * j, 1517, 11, WHITE, row['color'], '514373')
-        if age < 0.18:
-            rect(c, 0, 0, 1080, 1920, 'fffed2', 0.81 * (1 - ease(age / 0.18)))
-    transition(c, t if t >= 0 else t + 14)
-    return surf

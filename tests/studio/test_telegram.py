@@ -125,7 +125,7 @@ class TelegramWorkflowTests(unittest.TestCase):
         folder.mkdir(parents=True, exist_ok=True)
         meta, cover, video = inventory.paths(folder, key)
         meta.write_text(json.dumps({
-            'edition': 10, 'style': 'quiz', 'seconds': 24, 'voice': 'alex-cached',
+            'edition': 10, 'style': 'standard', 'seconds': 24, 'voice': 'alex-cached',
             'epilogue_id': epilogue, 'shots': ['fire:gold', 'bubbles:down'], 'lines': ['Clue 1'],
         }), encoding='utf-8')
         cover.write_bytes(b'\x89PNG\r\n\x1a\ncover')
@@ -238,10 +238,14 @@ class TelegramWorkflowTests(unittest.TestCase):
         self.assertTrue((self.data / 'ready/magma_block').is_dir())
         self.assertFalse((self.data / 'pending_review/magma_block').exists())
         posts_magma = [p for p in self.studio.snapshot('publicaciones')['posts'] if p['key'] == 'magma_block']
-        self.assertEqual({p['net'] for p in posts_magma}, {'instagram', 'youtube', 'tiktok'})
+        by_net = {p['net']: p for p in posts_magma}
+        self.assertEqual(set(by_net), {'instagram', 'youtube', 'tiktok'})
         self.assertTrue(all(p['phase'] == 'queued' for p in posts_magma))
         self.assertNotIn('magma', posts_magma[0]['title'].lower())
-        self.assertIn('#shorts', posts_magma[0]['caption'].lower())
+        self.assertIn('#shorts', by_net['youtube']['caption'].lower())
+        self.assertIn('#reels', by_net['instagram']['caption'].lower())
+        self.assertNotIn('#shorts', by_net['instagram']['caption'].lower())
+        self.assertNotIn('#shorts', by_net['tiktok']['caption'].lower())
         self.assertIn('Aprobado y programado', self.fake_tg.messages()[-1]['text'])
 
         # 4. Approve second video (slime_block) -> scheduled on next free day (no slot collision!)
@@ -322,12 +326,12 @@ class TelegramWorkflowTests(unittest.TestCase):
         gate = threading.Event()
         done = threading.Event()
 
-        def fake_produce(data_dir, **kwargs):
+        def fake_daily(block):
             gate.wait(timeout=3)
             done.set()
-            return {'status': 'produced', 'key': 'red_sandstone', 'voice': {'cached': False, 'cost': 95}}
+            return 'Producción diaria terminada'
 
-        with patch('auto_produce.produce_one', side_effect=fake_produce) as mocked:
+        with patch.object(bot,'_daily_video',side_effect=fake_daily) as mocked:
             bot.process_update({
                 'update_id': 30,
                 'callback_query': {
@@ -348,13 +352,46 @@ class TelegramWorkflowTests(unittest.TestCase):
             self.assertTrue(any('Ya hay una corrida en curso' in t for t in texts_during))
             gate.set()
             self.assertTrue(done.wait(timeout=3))
-            # Wait briefly for worker thread to send final message
             for _ in range(30):
-                if any('Corrida terminada: Red Sandstone' in m['text'] for m in self.fake_tg.messages()):
+                if not bot._active_job:
                     break
                 threading.Event().wait(0.05)
-            mocked.assert_called_once()
-            self.assertTrue(any('Corrida terminada: Red Sandstone' in m['text'] for m in self.fake_tg.messages()))
+            mocked.assert_called_once_with(None)
+            self.assertTrue(any(b'Producci' in raw and b'diaria terminada' in raw
+                                for _,raw,_ in self.fake_tg.requests))
+
+    def test_manual_calls_exact_daily_job_and_limits_requested_block(self):
+        import auto_produce
+        import subprocess
+        bot=ApprovalBot(self.data,studio=self.studio)
+        jobs=[dict(name='whatamicraft-creative-lab',job_id='lab'),
+              dict(name='whatamicraft-daily-video',job_id='daily')]
+        def run(cmd,**kwargs):
+            self.assertEqual(cmd[:4],['oc','automations','run','daily'])
+            self.assertIn('--wait',cmd)
+            self.assertNotIn('--force',cmd)
+            self.assertEqual(auto_produce.take_daily_selection(self.data),'ice')
+            self.assertIsNone(auto_produce.take_daily_selection(self.data))
+            return subprocess.CompletedProcess(cmd,0,'{"ok":true,"summary":"OK"}','')
+        with patch.object(bot,'_openclaw_cmd',return_value=['oc']), patch(
+                'telegram_bot.read_openclaw_crons',return_value=jobs), patch(
+                'telegram_bot.subprocess.run',side_effect=run) as cli:
+            self.assertEqual(bot._daily_video('ice'),'OK')
+            jobs[-1]['receipt_status']='running'
+            with self.assertRaises(RuntimeError):
+                bot._daily_video()
+            jobs.pop()
+            with self.assertRaises(RuntimeError):
+                bot._daily_video()
+            cli.assert_called_once()
+        with auto_produce.daily_selection(self.data,'ice'), patch(
+                'telegram_api.public_status',return_value={'max_pending':1}), patch(
+                'review_queue.list_pending_videos',return_value=[{'status':'pending'}]), patch(
+                'voice_synth.ensure_alex_voice') as voice:
+            result=auto_produce.produce_one(self.data,allow_ai_copy=False,send_telegram=False)
+            self.assertEqual(result['status'],'skipped_max_pending')
+            voice.assert_not_called()
+        self.assertIsNone(auto_produce.take_daily_selection(self.data))
 
     def test_failed_scene_and_video_feedback_prompt_flow(self):
         tg.settings(self.data, {

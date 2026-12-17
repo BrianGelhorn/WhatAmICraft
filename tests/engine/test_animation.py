@@ -1,4 +1,4 @@
-"""Time sampling, scene isolation and the Natural production route."""
+"""Time sampling, scene isolation and Standard episodes with an epilogue."""
 from pathlib import Path as _Path
 import sys as _sys
 _ENG = str(_Path(__file__).resolve().parents[2] / 'whatamicraft' / 'engine')
@@ -43,8 +43,8 @@ class AnimationTests(unittest.TestCase):
     def test_catalog_compilation_and_frames(self):
         for key, card in self.cards.items():
             with self.subTest(key=key):
-                (frame,_),meta = compile_quiz(card, 'off', natural=True)
-                self.assertEqual(meta['bpm'],102)
+                (frame,_),meta = compile_quiz(card, 'off', epilogue='auto')
+                self.assertEqual(meta['bpm'],110)
                 self.assertIsNotNone(meta['epilogue'])
                 self.assertIn(meta['epilogue_id'], ('mallow_share', 'crown_bounce', 'high_wing'))
                 for t in ('clue1','clue2','clue3','reveal'):
@@ -64,7 +64,7 @@ class AnimationTests(unittest.TestCase):
 
     def test_take_is_reproducible_and_loop_closes(self):
         def sample(n):
-            (frame,_),meta = compile_quiz(self.magma, 'off', natural=True, take=n)
+            (frame,_),meta = compile_quiz(self.magma, 'off', epilogue='auto', take=n)
             self.assertEqual(bytes(frame(0,144).get_data()),bytes(frame(meta['seconds']-1/30,144).get_data()))
             return bytes(frame(meta['cues']['clue2']+.4,144).get_data())
         self.assertEqual(sample(1),sample(1))
@@ -72,8 +72,11 @@ class AnimationTests(unittest.TestCase):
 
     def test_pulse_changes_music_not_reading_or_speech(self):
         for card in (self.magma, self.cards['blue_ice']):
-            plain = compile_quiz(card, 'off', natural=True)[1]['cues']
-            pulse = compile_quiz(card, 'off', pulse=True)[1]['cues']
+            plain = natural_profile(build_cues(card), card=card)
+            plain['animation_key'] = card['id']
+            from whatamicraft.engine.script.fragments import choreograph
+            choreograph(plain, card['id'], {clue['action'] for clue in plain['clues']})
+            pulse = compile_quiz(card, 'off', epilogue='auto')[1]['cues']
             self.assertEqual(pulse['bpm'], 110)
             for field, value in plain.items():
                 if field not in ('pulse', 'bpm'):
@@ -86,7 +89,7 @@ class AnimationTests(unittest.TestCase):
         self.assertAlmostEqual(y[-1]-y[0], 266)
 
     def test_pulse_duck_positions_and_quiet_decision(self):
-        (frame,_),meta = compile_quiz(self.magma, 'off', pulse=True)
+        (frame,_),meta = compile_quiz(self.magma, 'off', epilogue='auto')
         q = meta['cues']
         with patch('whatamicraft.engine.visual.epilogues.duck') as duck:
             frame(1.1,144)

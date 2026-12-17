@@ -210,7 +210,7 @@ window.mountRoadmap = function mountRoadmap(root, token = '') {
                   <details>
                     <summary style="cursor:pointer">Selección automática · ${live.epilogue_coverage[it.engine_id].length} de ${esc(live.cards_total)} fichas</summary>
                     <div class="rm-blocks">${esc(live.epilogue_coverage[it.engine_id].join(', '))}</div>
-                    <small>Natural / Pulso · sin forzar el remate</small>
+                    <small>Standard · remate automático</small>
                   </details>` : ''}
                 <small>Origen: ${esc(it.source)}</small>
               </article>
