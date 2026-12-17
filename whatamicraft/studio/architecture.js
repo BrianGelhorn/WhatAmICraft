@@ -28,9 +28,11 @@ css.textContent = `
 #architecture .wire-done{stroke:var(--c-lime);stroke-width:2.8}
 #architecture .wire-flow{fill:none;stroke:var(--c-lime);stroke-width:3;stroke-dasharray:8 10;stroke-linecap:round;animation:n8dash .65s linear infinite;filter:drop-shadow(0 0 6px rgba(169,234,104,.65))}
 #architecture .wire-conflict{fill:none;stroke:var(--c-amber);stroke-width:2.2;stroke-dasharray:6 6;opacity:.85;animation:n8dash 1.2s linear infinite}
-#architecture .wire-in{stroke:var(--c-lime);stroke-width:2.6;opacity:1}
-#architecture .wire-out{stroke:var(--c-cyan);stroke-width:2.6;opacity:1}
 #architecture .wire-cycle{stroke:var(--c-violet);stroke-width:2.2;stroke-dasharray:4 5;opacity:.95}
+#architecture .wire-in{stroke:var(--c-lime);stroke-width:2.6}
+#architecture .wire-out{stroke:var(--c-cyan);stroke-width:2.6}
+#architecture .n8-mnode.rel-in{border-color:var(--c-lime);background:#16241c}
+#architecture .n8-mnode.rel-out{border-color:var(--c-cyan);background:#13242b}
 #architecture .wire-dim{opacity:.10}
 @keyframes n8dash{to{stroke-dashoffset:-36}}
 #architecture .n8-node{position:absolute;background:linear-gradient(180deg,#151f25 0%,#10181d 100%);border:1.5px solid #2a3c45;border-radius:13px;padding:10px 11px;cursor:pointer;transition:transform .16s,border-color .2s,box-shadow .2s,opacity .2s;box-shadow:0 6px 20px rgba(0,0,0,.35);text-align:left;color:#eaf2f0}
@@ -88,8 +90,6 @@ css.textContent = `
 #architecture .n8-mnode{position:absolute;width:138px;height:38px;padding:5px 9px;border-radius:9px;background:#121b20;border:1.3px solid #263840;color:#dce9ec;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:5px;transition:border-color .16s,opacity .16s,transform .14s;font:11.5px ui-monospace,monospace}
 #architecture .n8-mnode:hover{border-color:var(--c-cyan);transform:translateY(-1px)}
 #architecture .n8-mnode.sel{border-color:var(--c-lime);background:#1a2b20;color:#fff;box-shadow:0 0 0 2px rgba(169,234,104,.28)}
-#architecture .n8-mnode.rel-in{border-color:var(--c-lime);background:#16241c}
-#architecture .n8-mnode.rel-out{border-color:var(--c-cyan);background:#13242b}
 #architecture .n8-mnode.rel-warn{border-color:var(--c-amber);background:#291d14;color:#ffd2a3}
 #architecture .n8-mnode.ext{border-style:dashed;border-color:#9e6230;background:#221813;color:var(--c-amber)}
 #architecture .n8-mnode.dim{opacity:.18}
@@ -107,17 +107,17 @@ css.textContent = `
 document.head.append(css);
 
 const FLOW_NODES = [
-  {id:'knowledge',   label:'Datos',          file:'knowledge.py',     ico:'📦', x:16,   y:134, accent:'#69d8f4', files:['knowledge','block_catalog']},
-  {id:'composer',    label:'Pistas',         file:'composer.py',      ico:'🧩', x:174,  y:134, accent:'#a9ea68', files:['composer']},
-  {id:'difficulty',  label:'Dificultad',     file:'difficulty.py',    ico:'⚖️', x:332,  y:134, accent:'#a9ea68', files:['difficulty']},
-  {id:'script',      label:'Guion y tiempos', file:'quiz_cues.py',  ico:'📝', x:490,  y:134, accent:'#69d8f4', files:['quiz_cues','script_writer','timeline']},
-  {id:'img_backdrop',label:'1. Fondo',       file:'quiz_layers.py', ico:'🌌', x:656,  y:36,  accent:'#f5a553', files:['quiz_layers','art']},
-  {id:'img_subject', label:'2. Escena',      file:'quiz_layers.py', ico:'🧱', x:816,  y:36,  accent:'#f5a553', files:['quiz_layers','animation','animation_life','campfire','mix_art','actions']},
-  {id:'img_fx',      label:'3. Efectos',     file:'quiz_layers.py', ico:'✨', x:976,  y:36,  accent:'#f5a553', files:['quiz_layers','music']},
-  {id:'img_overlay', label:'4. Textos/HUD',  file:'quiz_layers.py', ico:'🏷️', x:1136, y:36,  accent:'#f5a553', files:['quiz_layers','short_scene']},
-  {id:'audio',       label:'Audio ASMR',     file:'quiz_audio.py',  ico:'🔊', x:896,  y:230, accent:'#b695ff', files:['quiz_audio','short_audio','voice_bank']},
-  {id:'assemble',    label:'Ensamble',       file:'pipeline / render',ico:'🎬', x:1302, y:134, accent:'#69d8f4', files:['pipeline','render','generate']},
-  {id:'verify',      label:'Control',        file:'pacing_check.py',  ico:'✅', x:1460, y:134, accent:'#a9ea68', files:['pacing_check','verify']},
+  {id:'knowledge',   label:'Datos',          primary:'minecraft_data',     ico:'📦', x:16,   y:134, accent:'#69d8f4', role:'Datos'},
+  {id:'composer',    label:'Pistas',         primary:'composer',      ico:'🧩', x:174,  y:134, accent:'#a9ea68', role:'Pistas'},
+  {id:'difficulty',  label:'Dificultad',     primary:'difficulty',    ico:'⚖️', x:332,  y:134, accent:'#a9ea68', role:'Pistas'},
+  {id:'script',      label:'Guion y tiempos', primary:'quiz_cues',  ico:'📝', x:490,  y:134, accent:'#69d8f4', role:'Guion y tiempos'},
+  {id:'img_backdrop',label:'1. Fondo',       primary:'quiz_layers', ico:'🌌', x:656,  y:36,  accent:'#f5a553', role:'Imagen'},
+  {id:'img_subject', label:'2. Escena',      primary:'quiz_layers', ico:'🧱', x:816,  y:36,  accent:'#f5a553', role:'Imagen'},
+  {id:'img_fx',      label:'3. Efectos',     primary:'quiz_layers', ico:'✨', x:976,  y:36,  accent:'#f5a553', role:'Imagen'},
+  {id:'img_overlay', label:'4. Textos/HUD',  primary:'quiz_layers', ico:'🏷️', x:1136, y:36,  accent:'#f5a553', role:'Imagen'},
+  {id:'audio',       label:'Audio ASMR',     primary:'quiz_audio',  ico:'🔊', x:896,  y:230, accent:'#b695ff', role:'Sonido y voz'},
+  {id:'assemble',    label:'Ensamble',       primary:'pipeline',ico:'🎬', x:1302, y:134, accent:'#69d8f4', role:'Ensamble'},
+  {id:'verify',      label:'Control',        primary:'pacing_check',  ico:'✅', x:1460, y:134, accent:'#a9ea68', role:'Control'},
 ];
 const FLOW_W = 134, FLOW_H = 104;
 const FLOW_EDGES = [
@@ -262,7 +262,7 @@ window.mountArchitecture = function(root, token = '') {
         ${n.id !== 'knowledge' ? '<span class="n8-dot l"></span>' : ''}${n.id !== 'verify' ? '<span class="n8-dot r"></span>' : ''}
         <div class="n8-top"><span class="n8-ico" style="box-shadow:inset 0 0 0 1px ${n.accent}55">${n.ico}</span>${badge}</div>
         <div class="n8-title">${esc(n.label)}</div>
-        <span class="n8-file">${esc(n.file)}</span>
+        <span class="n8-file">${esc(stageFiles(n)[0]?.[1].path.split('/').at(-1) || 'Sin archivos')}</span>
         <div class="n8-mini">${mini}</div>
       </button>`;
     }).join('');
@@ -293,14 +293,25 @@ window.mountArchitecture = function(root, token = '') {
     }).join('')}</div>`;
   }
 
+  // The map owns the inventory and roles. A stage only picks a role and a
+  // preferred entry point; this is not a per-render execution trace.
+  function stageFiles(stage) {
+    const roles = stage.id === 'assemble' ? [stage.role, 'Coordinación'] : [stage.role];
+    return Object.entries(nodes)
+      .filter(([name, node]) => roles.includes(node.role))
+      .sort(([a, x], [b, y]) => Number(b === stage.primary) - Number(a === stage.primary)
+        || x.path.localeCompare(y.path));
+  }
+
   function renderStageTray() {
     const meta = FLOW_NODES.find(n => n.id === selectedStage) || FLOW_NODES[0];
     const d = simData?.stages?.[selectedStage];
-    const jumpBtn = `<button type="button" class="n8-ghost" data-jump="${esc(meta.files[0])}">Ver en mapa de archivos →</button>`;
+    const files = stageFiles(meta);
+    const inventory = `<div class="n8-route" aria-label="Archivos del mapa por rol"><span class="n8-chip">Archivos del mapa · ${esc(meta.role)}${meta.id === 'assemble' ? ' y Coordinación' : ''}</span>
+      ${files.map(([name, node]) => `<button type="button" data-jump="${esc(name)}"><code>${esc(node.path)}</code> · ${node.functions.length} fn</button>`).join('') || '<span class="n8-chip">Sin archivos detectados para este rol</span>'}</div>`;
     if (!d) {
-      return `<div class="n8-tray"><div class="n8-tray-head"><h3>${meta.ico} ${esc(meta.label)} <code style="font-size:12px;color:#829aa1">${esc(meta.file)}</code></h3>
-        <div class="n8-group">${jumpBtn}<button type="button" class="n8-run" id="arRunSim2">▶ Simular para ver salida</button></div></div>
-        <div class="n8-pills">${meta.files.filter(known).map(f => `<span class="n8-chip"><code>${esc(f)}.py</code> · ${nodes[f].functions.length} fn</span>`).join('')}</div></div>`;
+      return `<div class="n8-tray"><div class="n8-tray-head"><h3>${meta.ico} ${esc(meta.label)}</h3>
+        <button type="button" class="n8-run" id="arRunSim2">▶ Simular para ver salida</button></div>${inventory}</div>`;
     }
     const rawBtn = `<button type="button" class="n8-ghost" id="arToggleRaw" style="${showRawJson?'border-color:var(--c-cyan);color:var(--c-cyan)':''}">${showRawJson?'{ } Ocultar RAW':'{ } Ver RAW JSON'}</button>`;
     let body = '';
@@ -312,14 +323,14 @@ window.mountArchitecture = function(root, token = '') {
       const cairoBar = chain.length
         ? `<div class="n8-route" style="margin-top:12px"><span class="n8-chip warn">⚠ Acoplamiento Cairo:</span>${chain.map(x => known(x) ? `<button type="button" data-jump="${esc(x)}">${esc(x)}.py</button>` : `<span class="n8-chip warn">${esc(x)}</span>`).join('<span style="color:#6c848c">→</span>')}</div>`
         : `<div class="n8-pills" style="margin-top:12px"><span class="n8-chip good">✓ Aislado de Cairo (sin dependencias gráficas)</span></div>`;
-      body = `<div class="n8-clues">${d.clues.map((c, i) => `<div class="n8-clue" style="border-left-color:#${esc(c.color)}"><b>${3-i} PTS · ${esc(c.caption)}</b>${c.snappy?`<div style="font-size:12px;color:var(--c-cyan);margin:2px 0 4px">🎙 ${esc(c.snappy)}</div>`:''}<code>${esc(c.fact)} · ${esc(c.action)}</code></div>`).join('')}</div>${cairoBar}`;
+      body = `<div class="n8-clues">${d.clues.map((c, i) => `<div class="n8-clue" style="border-left-color:#${esc(c.color)}"><b>${3-i} PTS · ${esc(c.caption)}</b>${c.standard?`<div style="font-size:12px;color:var(--c-cyan);margin:2px 0 4px">🎙 ${esc(c.standard)}</div>`:''}<code>${esc(c.fact)} · ${esc(c.action)}</code></div>`).join('')}</div>${cairoBar}`;
     } else if (selectedStage === 'difficulty') {
       const fn = d.funnel;
       const funnelHtml = fn ? `<div class="n8-beats" style="margin-top:10px">${fn.steps.map(s => `<div class="n8-beat"><span>${s.points} PTS · ${esc(s.fact)}</span>Quedan <b>${s.remaining}</b> de ${fn.universe} bloques</div>`).join('')}</div>` : '';
       body = `<div class="n8-pills"><span class="n8-chip good">✓ ${d.clues_count} pistas validadas</span>${fn?`<span class="n8-chip info">Dificultad: <b>${esc(fn.tier)}</b></span><span class="n8-chip ${fn.unique?'good':'warn'}">${fn.unique?'✓ Respuesta única (→ 1)':'⚠ Quedan '+fn.remaining.at(-1)}</span>`:''}<span class="n8-chip good">✓ Sin Cairo</span></div>${funnelHtml}`;
     } else if (selectedStage === 'script') {
       const labels = {intro:'Intro', clue1:'Pista 1 · 3 PTS', clue2:'Pista 2 · 2 PTS', clue3:'Pista 3 · 1 PT', lock:'Suspenso', reveal:'Revelación', cta:'Cierre'};
-      const sp = `<div class="n8-pills"><span class="n8-chip good">${esc(d.style || 'Formato Quiz')}</span><span class="n8-chip info">Duración: <b>${d.duration_sec}s</b></span>${d.bpm?`<span class="n8-chip">${d.bpm} BPM</span>`:''}${d.lock_sec?`<span class="n8-chip">Suspenso GOT IT?: <b>${d.lock_sec}s</b></span>`:''}<span class="n8-chip ${d.has_voice?'good':''}">${d.has_voice?'🎙 Voz Alex (caché local · 0 créditos)':'🎵 Instrumental (sin TTS)'}</span></div>`;
+      const sp = `<div class="n8-pills"><span class="n8-chip good">${esc(d.style || 'Standard')}</span><span class="n8-chip info">Duración: <b>${d.duration_sec}s</b></span>${d.bpm?`<span class="n8-chip">${d.bpm} BPM</span>`:''}${d.lock_sec?`<span class="n8-chip">Suspenso GOT IT?: <b>${d.lock_sec}s</b></span>`:''}<span class="n8-chip ${d.has_voice?'good':''}">${d.has_voice?'🎙 Voz Alex (caché local · 0 créditos)':'🎵 Instrumental (sin TTS)'}</span></div>`;
       body = `${sp}<div class="n8-beats">${d.beats.map(b => `<div class="n8-beat"><span>${esc(labels[b.id] || b.id || '')} · ${b.t.toFixed(2)}s${b.end?` → ${b.end.toFixed(2)}s`:''}</span>${esc(b.line)}</div>`).join('')}</div>`;
     } else if (selectedStage.startsWith('img_')) {
       const hasIso = Array.isArray(d.raw_frames) && d.raw_frames.length > 0;
@@ -350,7 +361,7 @@ window.mountArchitecture = function(root, token = '') {
     const rawBox = showRawJson
       ? `<div class="n8-raw-box"><div class="n8-raw-head"><span>RAW JSON · ${esc(selectedStage)} (${esc(simData.block)})</span><button type="button" class="n8-ghost" id="arCopyRaw" style="padding:3px 8px;font-size:11px">Copiar</button></div><pre>${esc(rawPayloadFor(selectedStage, d))}</pre></div>`
       : '';
-    return `<div class="n8-tray"><div class="n8-tray-head"><h3>${meta.ico} ${esc(meta.label)} <span class="n8-badge">✓ ${d.ms} ms</span></h3><div class="n8-group">${rawBtn}${jumpBtn}</div></div>${body}${rawBox}</div>`;
+    return `<div class="n8-tray"><div class="n8-tray-head"><h3>${meta.ico} ${esc(meta.label)} <span class="n8-badge">✓ ${d.ms} ms</span></h3><div class="n8-group">${rawBtn}</div></div>${body}${rawBox}${inventory}</div>`;
   }
 
   function renderCodeMap() {
@@ -404,16 +415,25 @@ window.mountArchitecture = function(root, token = '') {
     else if (mapFilter === 'cycles') cyclePairs.forEach(p => p.split('>').forEach(x => litNodes.add(x)));
     else { litNodes.add(selectedFile); relIn.forEach(x => litNodes.add(x)); relOut.forEach(x => litNodes.add(x)); }
 
+    // Imports point from the importing file to its dependency.
+    const edgeKeys = new Set(allEdges.map(({from, to}) => `${from}>${to}`));
+    const markers = Object.entries({
+      base: '#2d3f47', in: 'var(--c-lime)', out: 'var(--c-cyan)',
+      conflict: 'var(--c-amber)', cycle: 'var(--c-violet)',
+    }).map(([name, fill]) =>
+      `<marker id="arch-import-${name}" markerWidth="9" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4 L0 8 Z" fill="${fill}"/></marker>`
+    ).join('');
     const wiresSvg = allEdges.map(e => {
       const a = pos[e.from], b = pos[e.to];
       if (!a || !b) return '';
       const key = `${e.from}>${e.to}`;
+      const offset = edgeKeys.has(`${e.to}>${e.from}`) ? (e.from < e.to ? -6 : 6) : 0;
       const sameCol = a.x === b.x;
       const forward = b.x > a.x;
       const x1 = sameCol ? a.x + a.w : (forward ? a.x + a.w : a.x);
-      const y1 = a.y + a.h / 2;
+      const y1 = a.y + a.h / 2 + offset;
       const x2 = sameCol ? b.x + b.w : (forward ? b.x : b.x + b.w);
-      const y2 = b.y + b.h / 2;
+      const y2 = b.y + b.h / 2 + offset;
       const d = sameCol
         ? `M ${x1} ${y1} C ${x1 + 36} ${y1}, ${x2 + 36} ${y2}, ${x2} ${y2}`
         : (forward ? bezier(x1, y1, x2, y2) : `M ${x1} ${y1} C ${x1 - 50} ${y1 - 24}, ${x2 + 50} ${y2 - 24}, ${x2} ${y2}`);
@@ -434,7 +454,8 @@ window.mountArchitecture = function(root, token = '') {
         else if (isOut) cls = 'wire-base wire-out';
         else cls += ' wire-dim';
       }
-      return `<path class="${cls}" d="${d}"/>` +
+      const arrow = ['in', 'out', 'conflict', 'cycle'].find(name => cls.split(' ').includes(`wire-${name}`)) || 'base';
+      return `<path class="${cls}" d="${d}" marker-end="url(#arch-import-${arrow})"/>` +
         (animateDot ? `<circle r="3.5" fill="#ffc285"><animateMotion dur="0.9s" repeatCount="indefinite" path="${d}"/></circle>` : '');
     }).join('');
 
@@ -463,7 +484,7 @@ window.mountArchitecture = function(root, token = '') {
 
     const n = nodes[selectedFile];
     const tray = n ? `<div class="n8-tray"><div class="n8-tray-head">
-      <h3><code>${esc(selectedFile)}.py</code> <span class="n8-chip">${esc(n.role)}</span> <span class="n8-chip good">← ${n.users.length} lo usan</span> <span class="n8-chip info">→ ${new Set(n.edges.filter(e=>known(e.to)||e.to==='cairo').map(e=>e.to)).size} importa</span></h3>
+      <h3><code>${esc(n.path || selectedFile+'.py')}</code> <span class="n8-chip">${esc(n.role)}</span> <span class="n8-chip good">← ${n.users.length} lo usan</span> <span class="n8-chip info">→ ${new Set(n.edges.filter(e=>known(e.to)||e.to==='cairo').map(e=>e.to)).size} importa</span></h3>
       <span style="font-size:12px;color:#7f979e">${n.functions.length} funciones · ${n.affected.length} posibles afectados</span>
     </div>
     <div class="n8-route">${n.edges.map(e => `<button type="button" ${known(e.to)?`data-file="${esc(e.to)}"`:'disabled'}>L${e.line} → ${esc(e.to)}${e.symbols?' ('+esc(e.symbols)+')':''}</button>`).join('') || '<span class="n8-chip">Sin imports internos</span>'}</div></div>` : '';
@@ -477,6 +498,7 @@ window.mountArchitecture = function(root, token = '') {
           <button type="button" class="${mapFilter==='cycles'?'on':''}" data-filter="cycles">Ciclos (${report.issues.filter(i=>i.rule==='cycle').length})</button>
         </div>
         <div class="n8-legend">
+          <span>Archivo que importa → dependencia</span>
           <span><i style="background:var(--c-lime)"></i>Lo usan</span>
           <span><i style="background:var(--c-cyan)"></i>Importa</span>
           <span><i style="background:var(--c-amber)"></i>Conflicto</span>
@@ -484,7 +506,7 @@ window.mountArchitecture = function(root, token = '') {
         </div>
       </div>
       <div class="n8-stage" style="width:${svgW}px;height:${svgH}px">
-        <svg class="n8-wires" viewBox="0 0 ${svgW} ${svgH}">${wiresSvg}</svg>
+        <svg class="n8-wires" viewBox="0 0 ${svgW} ${svgH}"><defs>${markers}</defs>${wiresSvg}</svg>
         ${colHeaders}${nodesHtml}
       </div>
     </div>${tray}`;
@@ -499,7 +521,7 @@ window.mountArchitecture = function(root, token = '') {
       const txt = {same:'✓ Misma salida sin Cairo', blocked:'✗ Falla sin Cairo', different:'Cambió', unknown:'No concluyente'}[v] || '—';
       return `<span class="n8-chip ${cls}"><b>${lbl}:</b> ${txt}</span>`;
     };
-    return `<div class="n8-probe-bar"><div class="n8-group"><b style="font-size:12.5px">Aislamiento sin Cairo (Magma):</b>${tag('composer','Pistas')}${tag('difficulty','Dificultad')}${tag('short_audio','Guion/Audio')}</div>
+    return `<div class="n8-probe-bar"><div class="n8-group"><b style="font-size:12.5px">Aislamiento sin Cairo (Magma):</b>${tag('composer','Pistas')}${tag('difficulty','Dificultad')}${tag('quiz_audio','Guion/Audio')}</div>
       <button type="button" class="n8-ghost" data-filter-go="cairo">Ver ruta a Cairo →</button></div>`;
   }
 

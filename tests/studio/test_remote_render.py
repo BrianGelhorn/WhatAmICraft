@@ -53,7 +53,7 @@ class RemoteRenderTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             data_dir = Path(td) / 'data'
             (data_dir / 'narration' / 'alex' / 'slime_block').mkdir(parents=True)
-            (data_dir / 'narration' / 'alex' / 'slime_block' / 'snappy-timed.wav').write_bytes(b'wav')
+            (data_dir / 'narration' / 'alex' / 'slime_block' / 'standard-timed.wav').write_bytes(b'wav')
             out_dir = Path(td) / 'out'
             with patch('remote_render.shutil.which', return_value='/usr/bin/fake'), \
                  patch('remote_render.subprocess.run', side_effect=fake_run):

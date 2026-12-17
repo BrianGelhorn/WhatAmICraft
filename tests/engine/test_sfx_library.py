@@ -12,7 +12,7 @@ import unittest
 from unittest.mock import patch
 import wave
 import numpy as np
-from sfx_library import Foley, SR
+from whatamicraft.engine.sound.sfx_library import Foley, SR
 
 
 class TestFoley(unittest.TestCase):

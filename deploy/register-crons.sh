@@ -25,33 +25,10 @@ except Exception:
     done
 done
 
-DAILY_PROMPT="Sos el agente de producción diaria de WhatAmICraft en la mini PC.
-Seguí estos pasos en orden:
-
-1. Ejecutá exactamente:
-PYTHONPATH=$REPO bash $REPO/deploy/runtime.sh /usr/bin/python3 -m whatamicraft.studio.auto_produce --no-ai-copy --no-send
-(Esto delega automáticamente el render al nodo Lenovo configurado en ~/.config/whatamicraft/render.env.)
-
-2. Si la salida JSON devuelve status=\"skipped_max_pending\", terminá sin hacer nada más.
-
-3. Si devuelve status=\"produced\" (con key, staged.lines, staged.shots, staged.epilogue_id y recent_copy):
-   a) Generá con tu propio criterio creativo un TÍTULO y una DESCRIPCIÓN DINÁMICA en inglés para YouTube Shorts, Instagram Reels, TikTok y Facebook Reels:
-      - CERO SPOILERS: jamás menciones el nombre del bloque secreto (ni en título, ni en descripción, ni en hashtags).
-      - Título (35–85 caracteres, 1 sola línea): gancho fresco, curioso y acorde a las pistas/mecánica del bloque; distinto a recent_copy.
-      - Descripción (2–3 líneas cortas y dinámicas + línea en blanco + 4–5 hashtags rotados incluyendo #shorts y #minecraft, sin spoilers): línea 1 engancha con la sensación/dificultad de las pistas; línea 2 invita a comentar de forma variada (sin copiar fórmulas repetidas de recent_copy).
-   b) Guardá y validá ese copy ejecutando:
-      PYTHONPATH=$REPO bash $REPO/deploy/runtime.sh /usr/bin/python3 -m whatamicraft.studio.copy_gen save --key \"<key>\" --title \"<titulo>\" --caption \"<descripcion>\" --source \"ai:openai/gpt-6-luna\"
-      (Si copy_gen rechaza por spoiler o repetición, reescribilo y volvé a guardar hasta que pase.)
-   c) Revisá la imagen indicada en contact_sheet para comprobar que no haya pantalla negra, texto cortado ni spoiler del bloque secreto en la portada. Si detectás un problema visual grave, dejá una nota en review.json.
-   d) Enviá el video junto con su título y descripción a Telegram ejecutando:
-      PYTHONPATH=$REPO bash $REPO/deploy/runtime.sh /usr/bin/python3 -m whatamicraft.studio.telegram_bot send-pending
-
-Reglas estrictas:
-- Nunca publiques ni programes directamente desde acá: el usuario aprobará video + título + descripción en @minecraftquizmonitor_bot.
-- Nunca sintetices más de 1 video por corrida."
+DAILY_PROMPT=$(sed "s|@REPO@|$REPO|g" "$REPO/deploy/daily-prompt.txt")
 
 LAB_PROMPT="Sos el taller creativo de piezas reutilizables de WhatAmICraft en la mini PC (0 créditos de ElevenLabs).
-Objetivo: diseñar e implementar UNA pieza reutilizable nueva por corrida (alternando entre un remate tierno por familia estilo pollito/malvavisco en whatamicraft/engine/epilogues.py + epilogue_specs.py —podés tomar uno de PLANNED_EPILOGUE_SPECS— o una animación de pista reutilizable en whatamicraft/engine/actions.py + block_rules.json).
+Objetivo: diseñar e implementar UNA pieza reutilizable nueva por corrida (alternando entre un remate tierno por familia estilo pollito/malvavisco en whatamicraft/engine/visual/epilogues.py + whatamicraft/engine/script/epilogue_specs.py —podés tomar uno de PLANNED_EPILOGUE_SPECS— o una animación de pista reutilizable en whatamicraft/engine/visual/shots/ + whatamicraft/engine/data/block_rules.json).
 
 Reglas estrictas:
 1. NUNCA edites $REPO directamente. Creá un git worktree persistente (fuera de /tmp para sobrevivir reinicios) en ~/.local/share/whatamicraft/lab-worktrees/<slug> (creando el directorio padre con mkdir -p) con una rama nueva lab/<YYYYMMDD>-<slug> desde HEAD.
@@ -63,7 +40,7 @@ Reglas estrictas:
    - Los tests unitarios de epilogues/actions/animation/roadmap/architecture deben pasar en verde.
    - ANTES de renderizar, hacé un git commit de avance (WIP) en la rama lab/<YYYYMMDD>-<slug> para que nunca se pierda código si se interrumpe la corrida.
    - Para iterar y validar movimiento rápido (delegando el render al nodo Lenovo si está configurado), renderizá primero en borrador usando remote_render desde $REPO (PYTHONPATH=$REPO siempre provee whatamicraft.studio.remote_render aunque trabajes en el worktree):
-     PYTHONPATH=$REPO bash $REPO/deploy/runtime.sh /usr/bin/python3 -m whatamicraft.studio.remote_render render-video --repo ~/.local/share/whatamicraft/lab-worktrees/<slug> --block <bloque> --draft --voice off --keep-failed --out <out_dir> (agregando --natural-pulse --epilogue <id> si es un remate).
+     PYTHONPATH=$REPO bash $REPO/deploy/runtime.sh /usr/bin/python3 -m whatamicraft.studio.remote_render render-video --repo ~/.local/share/whatamicraft/lab-worktrees/<slug> --block <bloque> --draft --voice off --keep-failed --out <out_dir> (agregando --epilogue <id> si es un remate).
    - verify.py imprime exactamente qué segundos fallaron (std <= 1 o luma <= 4) y --keep-failed conserva <base>-failed.mp4 (sincronizado de vuelta a <out_dir>) para sacar contact sheet con ffmpeg sin re-renderizar.
    - Si falla un test, verify.py o el contact sheet se ve flojo, NO borres el ensayo: refiná la animación/código, commiteá el ajuste y volvé a validar con --draft (hasta 3 rondas).
    - Recién cuando el borrador --draft + verify.py + contact sheet estén 100% en verde, hacé UN ÚNICO render final en 1080x1920 (mismo comando remote_render render-video sin --draft, con --keep-failed).
@@ -80,7 +57,7 @@ Reglas estrictas:
    - Enviá igual a Telegram con: PYTHONPATH=$REPO bash $REPO/deploy/runtime.sh /usr/bin/python3 -m whatamicraft.studio.telegram_bot send-pending
    Así el usuario ve el render, lee qué falló y puede responder con un prompt de feedback para que lo modifiques."
 
-echo "Creating cron 1: whatamicraft-daily-video (10:00 ART daily, openai/gpt-6-luna)..."
+echo "Creating cron 1: whatamicraft-daily-video (10:00 ART daily, openai/gpt-6.3-astra)..."
 $OPENCLAW_BIN automations add \
     --name "whatamicraft-daily-video" \
     --display-name "WhatAmICraft · Video diario (Alex + Telegram)" \
@@ -88,8 +65,8 @@ $OPENCLAW_BIN automations add \
     --cron "0 10 * * *" \
     --tz "$TZ_NAME" \
     --session isolated \
-    --model "openai/gpt-6-luna" \
-    --fallbacks "openai/gpt-6.3-astra" \
+    --model "openai/gpt-6.3-astra" \
+    --fallbacks "openai/gpt-6-luna" \
     --timeout-seconds 900 \
     --no-deliver \
     --message "$DAILY_PROMPT"

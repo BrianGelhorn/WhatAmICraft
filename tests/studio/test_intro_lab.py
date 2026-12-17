@@ -12,7 +12,7 @@ import threading
 import intro_lab as lab
 import review_queue as rq
 from telegram_bot import ApprovalBot
-from intro_specs import RECIPES, parts, BASE, concept, STORIES
+from whatamicraft.engine.script.intro_specs import RECIPES, parts, BASE, concept, STORIES
 
 
 class IntroTests(TestCase):
@@ -76,7 +76,7 @@ class IntroTests(TestCase):
         for j in (0,len(STORIES)+1):self.assertEqual(set(group[j:j+len(STORIES)+1]),set(STORIES)|{'fall'})
 
     def test_discovery_and_retired_history(self):
-        from intro_specs import DISCOVERY, ACTIVE, RETIRED, HEADLINES, SYNOPSIS, CONCEPTS
+        from whatamicraft.engine.script.intro_specs import DISCOVERY, ACTIVE, RETIRED, HEADLINES, SYNOPSIS, CONCEPTS
         self.assertEqual(set(STORIES),set(SYNOPSIS))
         self.assertEqual({HEADLINES[k] for k in STORIES},{'Guess the block!'})
         self.assertEqual({concept(k) for k in ACTIVE},set(STORIES)|{'fall'})
@@ -102,7 +102,7 @@ class IntroTests(TestCase):
 
     def test_style_balancing(self):
         import auto_produce,json
-        from thumbnail_specs import THUMBNAIL_STYLES
+        from whatamicraft.engine.script.thumbnail_specs import THUMBNAIL_STYLES
         for j,style in enumerate(THUMBNAIL_STYLES[:-1]):
             f=self.data/'ready'/str(j)/'WhatAmICraft-test.json';f.parent.mkdir(parents=True)
             f.write_text(json.dumps({'thumbnail_style':style,'intro_id':BASE}))

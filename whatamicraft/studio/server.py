@@ -258,7 +258,7 @@ class Studio:
 
     def creative(self, key, *, archived=False):
         """Identify the local asset, not a promise that a platform displayed it."""
-        from intro_specs import RECIPES, CONCEPTS, concept
+        from whatamicraft.engine.script.intro_specs import RECIPES, CONCEPTS, concept
         try:
             meta, cover, _ = self.media(key)
             info = json.loads(meta.read_bytes())
@@ -270,7 +270,7 @@ class Studio:
         group = concept(recipe) if recipe in RECIPES else ''
         label = CONCEPTS.get(group,'')
         if not recipe and info.get('edition')==10:
-            group,label='classic','Quiz original'
+            group,label='standard','Standard'
         folder=cover.parent/'thumbnails'
         style=''
         for variant in THUMBNAIL_STYLES:
@@ -307,7 +307,6 @@ class Studio:
                 post['creative']=archive[key]
 
     def card_summary(self, key):
-        from timeline import SHORT_LENGTH as LENGTH
         card = self.q.cards[key]
         current = self.flag('edition:'+key,'base')
         versions = {}
@@ -318,18 +317,15 @@ class Studio:
                 continue
             if not isinstance(meta,dict):
                 continue
-            ed = meta.get('edition')
-            short = ed == 8
-            snappy = ed == 10
             versions[version] = dict(
-                seconds=meta.get('seconds', LENGTH if short else 14) if snappy else (LENGTH if short else 14),
-                voice=(short or snappy) and meta.get('voice') not in ('off', None),
+                seconds=meta.get('seconds'),
+                voice=meta.get('voice') not in ('off', None),
             )
             if version == current:
                 versions[version].update(reveal=meta.get('reveal'), style=meta.get('style'),
                                          ending=meta.get('epilogue'), difficulty=meta.get('difficulty'))
-            if version == current and (short or snappy) and meta.get('lines'):
-                versions[version]['clue'] = meta['lines'][1 if snappy and len(meta['lines']) > 1 else 0]
+            if version == current and meta.get('lines'):
+                versions[version]['clue'] = meta['lines'][1 if len(meta['lines']) > 1 else 0]
         result = dict(name=title_for(key), clue=card['clues'][0]['caption'],
                       version=current, versions=versions)
         result.update(versions.get(current,{}))
@@ -354,12 +350,11 @@ class Studio:
             raise Problem('Bloque desconocido')
         card = dict(self.q.cards[key])
         card.setdefault('id', key)
-        card.setdefault('material', key)
         return card
 
     def _ensure_thumbnails(self, key):
-        from thumbnail_specs import build_thumbnail_plan
-        from thumbnails import save_thumbnail
+        from whatamicraft.engine.script.thumbnail_specs import build_thumbnail_plan
+        from whatamicraft.engine.visual.thumbnails import save_thumbnail
         meta, cover, _ = self.media(key)
         tdir = cover.parent / 'thumbnails'
         tdir.mkdir(parents=True, exist_ok=True)
@@ -579,6 +574,7 @@ class Studio:
             raise Problem('Confirmá el envío del borrador a TikTok')
         if self.sql("SELECT 1 FROM posts WHERE key<>? AND phase='queued' AND abs(due-?)<60",(key,due)).fetchone():
             raise Problem('Ya hay otro bloque en ese minuto')
+        import copy_gen
         rows=[]
         for net in nets:
             a=self.account(net)
@@ -588,7 +584,8 @@ class Studio:
                 raise Problem('Completá la configuración de '+net+' antes de programar')
             if self.post(key,net):
                 raise Problem('Ya existe una publicación o reserva para '+net)
-            rows.append((key,net,'queued','',due,now(),title,caption,a['uid']))
+            net_caption = copy_gen.adapt_caption_for_network(caption, net)[:2200]
+            rows.append((key,net,'queued','',due,now(),title,net_caption,a['uid']))
         self.sql('BEGIN IMMEDIATE')
         try:
             self.db.executemany('INSERT INTO posts(key,net,phase,remote,due,updated,title,caption,uid) VALUES(?,?,?,?,?,?,?,?,?)',rows)
@@ -730,8 +727,10 @@ class Studio:
                     selected_thumb=self.flag('thumb:'+key)
                     # Freeze before any external handoff, including asynchronous/inbox flows.
                     self.setflag('creative:'+key+':'+net,json.dumps(self.creative(key)))
+                import copy_gen
+                publish_caption = copy_gen.adapt_caption_for_network(row['caption'], net)[:2200]
                 with _video_with_cover_frame0(meta,cover,video,selected_style=selected_thumb) as upload_video:
-                    phase,remote=client.publish(upload_video,row['title'],row['caption'],checkpoint,cover=cover)
+                    phase,remote=client.publish(upload_video,row['title'],publish_caption,checkpoint,cover=cover)
             else:
                 if row['uid']!=self.account(net).get('uid'):
                     raise Problem('Reconectá la cuenta original')
@@ -1027,6 +1026,37 @@ def handler(studio, secret, page=None):
             return (self.headers.get('Host')==f'127.0.0.1:{PORT}' and
                     self.headers.get('Sec-Fetch-Site') in (None,'same-origin','none'))
 
+        def docs(self, clean_path):
+            from urllib.parse import unquote
+            if clean_path == '/docs':
+                self.send_response(302)
+                self.send_header('Location', '/docs/')
+                self.end_headers()
+                return
+            root = (HERE.parents[1] / 'local' / 'mkdocs' / 'site').resolve()
+            rel = unquote(clean_path.removeprefix('/docs/')).lstrip('/')
+            if not rel or rel.endswith('/'):
+                rel += 'index.html'
+            try:
+                target = (root / rel).resolve()
+                target.relative_to(root)
+            except (ValueError, OSError):
+                return self.reply({}, code=404)
+            if not target.is_file():
+                return self.reply({'error': 'El manual no está generado. Ejecutá mkdocs build en el repositorio.'}, code=404)
+            mime = {
+                '.html': 'text/html; charset=utf-8',
+                '.css': 'text/css; charset=utf-8',
+                '.js': 'text/javascript; charset=utf-8',
+                '.json': 'application/json',
+                '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
+                '.gif': 'image/gif', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
+                '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf',
+                '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml',
+                '.gz': 'application/gzip',
+            }.get(target.suffix.lower(), 'application/octet-stream')
+            return self.reply(target.read_bytes(), mime)
+
         def narration(self, post=False):
             from elevenlabs import settings, SettingsError
             if self.headers.get('X-Voice-Panel') != '1':
@@ -1173,6 +1203,8 @@ def handler(studio, secret, page=None):
             if not self.allowed():
                 return self.reply({},code=403)
             clean_path = self.path.split('?', 1)[0]
+            if clean_path == '/docs' or clean_path.startswith('/docs/'):
+                return self.docs(clean_path)
             if clean_path == '/architecture.js':
                 return self.reply((HERE/'architecture.js').read_bytes(),'text/javascript; charset=utf-8')
             if clean_path == '/roadmap.js':
@@ -1214,9 +1246,32 @@ def handler(studio, secret, page=None):
             if self.path=='/hello':
                 return self.reply(hashlib.sha256(secret.encode()).hexdigest().encode(),'text/plain')
             if clean_path in pages:
-                return self.reply((HERE/'studio.html').read_bytes(),'text/html; charset=utf-8')
+                html = (HERE/'studio.html').read_text(encoding='utf-8').replace(
+                    '/*STUDIO_TOKEN*/null', json.dumps(secret), 1
+                )
+                return self.reply(html.encode('utf-8'),'text/html; charset=utf-8')
             if not hmac.compare_digest(self.headers.get('X-Studio',''),secret):
                 return self.reply({},code=403)
+            if clean_path == '/api/attempts':
+                import attempts
+                return self.reply(attempts.dashboard(studio.data))
+            if clean_path == '/api/fragments':
+                import review_queue as rq
+                return self.reply([rq.fragments.summary(studio.data,item)
+                                   for item in rq.list_pending_videos(studio.data)
+                                   if item['status'] == 'pending'])
+            match = re.fullmatch(r'/pending/([a-z0-9_-]{1,64})/([a-f0-9]{64})',clean_path)
+            if match:
+                import review_queue as rq
+                try:
+                    key, revision = match.groups()
+                    rq.fragments.current(studio.data,key,revision)
+                    video = inventory.paths(studio.data/'pending_review'/key,key)[2].read_bytes()
+                    if hashlib.sha256(video).hexdigest() == revision:
+                        return self.reply(video,'video/mp4')
+                except (OSError,ValueError):
+                    pass
+                return self.reply({},code=404)
             if clean_path == '/api/arquitectura':
                 return self.architecture()
             if clean_path == '/api/plan':
@@ -1263,6 +1318,31 @@ def handler(studio, secret, page=None):
                     or (studio is None and self.path not in ('/api/elevenlabs','/api/telegram','/api/cuentas','/api/arquitectura/probar','/api/arquitectura/simular','/api/arquitectura/videos'))
                     or self.headers.get('Content-Type')!='application/json'):
                 return self.reply({},code=403)
+            if self.path == '/api/attempts':
+                import attempts
+                try:
+                    n=int(self.headers.get('Content-Length','0'))
+                    if not 1 <= n <= 12000 or self.headers.get('Transfer-Encoding'):
+                        raise ValueError('Tamaño inválido.')
+                    body=json.loads(self.rfile.read(n))
+                    if not isinstance(body,dict) or not set(body) <= {'op','uid','revision','key','note','lines','intro','cover'}:
+                        raise ValueError('Pedido inválido.')
+                    return self.reply({'id':attempts.action(studio.data,**body)})
+                except (TypeError,ValueError) as exc:
+                    return self.reply({'error':str(exc)},code=400)
+            if self.path == '/api/fragments':
+                import fragment_review as fr
+                try:
+                    n = int(self.headers.get('Content-Length','0'))
+                    if self.headers.get('Transfer-Encoding') or not 1 <= n <= 12000:
+                        raise ValueError('Tamaño inválido.')
+                    payload = json.loads(self.rfile.read(n))
+                    if not isinstance(payload,dict) or set(payload) != {'key','revision','part','prompt'}:
+                        raise ValueError('Revisión incompleta.')
+                    fr.submit(studio.data,origin='Studio',**payload)
+                    return self.reply({'ok':True})
+                except (ValueError,TypeError) as exc:
+                    return self.reply({'error':str(exc)},code=400)
             if self.path == '/api/arquitectura/probar':
                 if (self.headers.get('X-Architecture') != '1' or self.headers.get('Content-Length') != '2'
                         or self.headers.get('Transfer-Encoding') or self.rfile.read(2) != b'{}'):

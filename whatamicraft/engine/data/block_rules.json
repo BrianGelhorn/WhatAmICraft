@@ -1,0 +1,113 @@
+{
+  "schema": 1,
+  "note_source": "https://minecraft.wiki/w/Note_Block#Instruments",
+  "wool_colors": ["white", "light_gray", "gray", "black", "brown", "red", "orange", "yellow", "lime", "green", "cyan", "light_blue", "blue", "purple", "magenta", "pink"],
+  "supported_resources": ["diamond", "emerald", "gold_ingot", "iron_ingot", "netherite_ingot", "copper_ingot", "redstone", "lapis_lazuli", "coal", "quartz"],
+  "rocks": {
+    "#stone_ore_replaceables": "stone",
+    "#deepslate_ore_replaceables": "deepslate",
+    "netherrack": "netherrack"
+  },
+  "metal": {
+    "emerald_block": ["timbre", "bit", "I make note blocks go 8-bit.", "https://minecraft.wiki/w/Note_Block#Instruments"],
+    "iron_block": ["timbre", "vibes", "I give notes a metallic ring.", "https://minecraft.wiki/w/Note_Block#Instruments"],
+    "gold_block": ["timbre", "bell", "I give note blocks a bell tone.", "https://minecraft.wiki/w/Note_Block#Instruments"],
+    "diamond_block": ["vault", "mansion", "Mansions can hide me like this.", "https://minecraft.wiki/w/Woodland_mansion"],
+    "netherite_block": ["buoy", "lava", "Drop me in lava. I float.", "https://www.minecraft.net/en-us/article/nether-update-java"]
+  },
+  "tag_clues": [
+    {"tag": "supports_cactus", "action": "grow", "target": "cactus", "other": "cactus", "caption": "Cactus can grow on me.", "standard": "Cactus grows right on top!"},
+    {"tag": "supports_bamboo", "action": "garden", "target": "bamboo", "other": "bamboo", "caption": "Bamboo grows on me.", "standard": "Bamboo shoots straight out of me!"},
+    {"tag": "supports_nether_wart", "action": "garden", "target": "nether_wart", "other": "nether_wart", "caption": "Nether wart grows on me.", "standard": "Nether wart only grows on me!"},
+    {"tag": "supports_crimson_fungus", "action": "garden", "target": "crimson_fungus", "other": "crimson_fungus", "caption": "I can hold a crimson fungus.", "standard": "Crimson fungus grows right here!"},
+    {"tag": "enables_bubble_column_push_up", "action": "bubbles", "target": "up", "other": "water", "caption": "My bubbles lift you up.", "standard": "Underwater, my bubbles shoot you up!"},
+    {"tag": "enables_bubble_column_drag_down", "action": "bubbles", "target": "down", "other": "water", "caption": "My bubbles pull you down.", "standard": "Underwater, it drags you down!"},
+    {"tag": "soul_fire_base_blocks", "action": "fire", "target": "blue", "other": "soul_fire", "caption": "Fire burns blue on me.", "standard": "Light it up — the fire turns blue!"},
+    {"tag": "infiniburn_overworld", "action": "fire", "target": "gold", "other": "fire", "caption": "Fire can burn on me forever.", "standard": "Fire burns on top forever!"},
+    {"tag": "convertible_to_mud", "action": "soak", "target": "mud", "other": "mud", "caption": "A water bottle turns me to mud.", "standard": "Splash water — instant mud!", "extra_evidence": ["https://www.minecraft.net/en-us/article/block-month--mud"]}
+  ],
+  "relations": [
+    {"action": "terrain", "target": "badlands", "source": "https://www.minecraft.net/en-us/article/around-block--badlands", "needs": [], "roles": {"red_sand": {"caption": "I cover the Badlands.", "standard": "I blanket the Badlands!"}}},
+    {"action": "terrain", "target": "badlands", "source": "https://minecraft.wiki/w/Terrain_features", "needs": [], "roles": {"red_sandstone": {"caption": "I form in the Badlands.", "standard": "I form deep in the Badlands!"}}},
+    {"action": "terrain", "target": "well", "source": "https://www.minecraft.net/en-us/article/desert-well", "needs": [], "roles": {"sandstone": {"caption": "Desert wells are built with me.", "standard": "Desert wells are built out of me!"}}},
+    {"action": "limit", "target": "twelve", "source": "https://minecraft.wiki/w/Piston", "needs": ["stone"], "roles": {"piston": {"caption": "I can push up to 12 blocks.", "standard": "I push up to twelve blocks at once!"}, "sticky_piston": {"caption": "I can push up to 12 blocks.", "standard": "I push up to twelve blocks at once!"}}},
+    {"action": "react", "target": "source", "source": "https://minecraft.wiki/w/Fluid", "needs": ["water", "lava"], "roles": {"obsidian": {"caption": "Water meets a lava source.", "standard": "Water hits a lava source — boom, me!"}}},
+    {"action": "react", "target": "side", "source": "https://minecraft.wiki/w/Fluid", "needs": ["water", "lava"], "roles": {"cobblestone": {"caption": "Water hits flowing lava.", "standard": "Water meets flowing lava to make me!"}}},
+    {"action": "react", "target": "top", "source": "https://minecraft.wiki/w/Fluid", "needs": ["water", "lava"], "roles": {"stone": {"caption": "Lava pours down into water.", "standard": "Lava pours into water — instant me!"}}},
+    {"action": "forge", "target": "basalt", "source": "https://www.minecraft.net/en-us/article/block-week--basalt", "needs": ["lava"], "roles": {"basalt": {"caption": "Lava cools above soul soil.", "standard": "Lava cools over soul soil to make me!"}, "soul_soil": {"caption": "Lava above me can make basalt.", "standard": "Put lava above me to forge basalt!"}, "blue_ice": {"caption": "Beside lava, I help make basalt.", "standard": "Next to lava, I help forge basalt!"}}},
+    {"action": "gate", "target": "nether", "source": "https://minecraft.wiki/w/Nether_portal", "needs": ["nether_portal"], "roles": {"obsidian": {"caption": "I frame a Nether portal.", "standard": "You need me to frame a Nether portal!"}}},
+    {"action": "drive", "target": "push", "source": "https://minecraft.wiki/w/Redstone_component", "needs": ["stone"], "roles": {"piston": {"caption": "I push but don't pull back.", "standard": "I push blocks forward — no pull back!"}, "redstone_block": {"caption": "I can power a piston.", "standard": "Drop me next to a piston to fire it!"}}},
+    {"action": "drive", "target": "pull", "source": "https://minecraft.wiki/w/Sticky_Piston", "needs": ["stone", "redstone_block"], "roles": {"sticky_piston": {"caption": "I pull the cargo back.", "standard": "I push blocks and pull them right back!"}}},
+    {"action": "current", "target": "lamp", "source": "https://www.minecraft.net/en-us/article/block-week-redstone-lamp", "needs": [], "roles": {"redstone_lamp": {"caption": "Power makes me light up.", "standard": "Send redstone power — I light up!"}, "redstone_block": {"caption": "My power never switches off.", "standard": "Constant power — I never turn off!"}}},
+    {"action": "boat", "target": "speed", "source": "https://minecraft.wiki/w/Blue_Ice", "needs": [], "roles": {"blue_ice": {"caption": "Boats go fastest on me.", "standard": "Boats hit top speed sliding on me!"}}},
+    {"action": "torch", "target": "stable", "source": "https://minecraft.wiki/w/Blue_Ice", "needs": [], "roles": {"blue_ice": {"caption": "Torchlight can't melt me.", "standard": "Put a torch right next to me — no melt!"}}},
+    {"action": "fall", "target": "gravity", "source": "https://minecraft.wiki/w/Falling_Block", "needs": [], "roles": {"gravel": {"caption": "No floor? Down I go.", "standard": "Break the floor — I drop straight down!"}, "red_sand": {"caption": "No floor? Down I go.", "standard": "No floor underneath? Straight down!"}}}
+  ],
+  "gravity_blocks": [
+    {
+      "action": "fall",
+      "target": "gravity",
+      "evidence": "physics:gravity",
+      "members": [
+        "sand", "red_sand", "gravel", "suspicious_sand", "suspicious_gravel",
+        "dragon_egg", "#anvil", "#concrete_powders"
+      ]
+    }
+  ],
+  "copy_templates": {
+    "tool:wooden": "Even a wooden pickaxe breaks it!",
+    "tool:stone": "You need at least a stone pickaxe!",
+    "tool:iron": "Bring an iron pickaxe to mine it!",
+    "tool:diamond": "Only a diamond pickaxe can break it!",
+    "bake": "Throw it in a furnace and watch it change!",
+    "smelt": "Smelt it to make clear glass!",
+    "cut:4": "Stonecutter turns one into four!",
+    "cut:2": "Slice it into two clean slabs!",
+    "matrix": "Spot where it goes in the crafting grid!",
+    "wax:honeycomb": "Rub honeycomb on it to lock the color!",
+    "pillar:column": "Stack two to craft sleek pillars!",
+    "strata:stone": "You'll find it buried in regular stone!",
+    "strata:deepslate": "Dig deep — it hides in deepslate!",
+    "strata:netherrack": "Only spawns inside Netherrack!",
+    "refine": "Smelt it to pull out the treasure inside!",
+    "pyramid:beacon": "Stack it up to power a beacon!",
+    "silence:vibrations": "It blocks vibrations from Sculk!",
+    "swatch": "Check this color shade!",
+    "vault:mansion": "Woodland mansions can hide it inside!",
+    "buoy:lava": "Drop it in lava — it floats right back up!",
+    "timbre:bit": "Under a note block, pure 8-bit chiptune!",
+    "timbre:vibes": "Under a note block, metallic vibraphone!",
+    "timbre:bell": "Under a note block, bright golden bell!",
+    "timbre:strings": "Under a note block, acoustic guitar!"
+  },
+  "exceptions": {
+    "fixed": {
+      "daylight_detector": ["dark", "sunrise", "reverse"],
+      "note_block": ["drum", "guitar", "bell"]
+    },
+    "facts": {
+      "glide":       {"blocks": ["ice", "packed_ice"], "action": "boat",    "target": "",       "standard": "Boats fly across me at crazy speed!"},
+      "pond":        {"blocks": ["ice"],           "action": "lily",    "target": "pad",    "standard": "Lily pads sit right on top!"},
+      "chime":       {"blocks": ["packed_ice"],        "action": "timbre",  "target": "chime",  "standard": "Under a note block, glassy chime!"},
+      "melt":        {"blocks": ["ice"],           "action": "torch",   "target": "water",  "standard": "Drop a torch nearby — melts to water!"},
+      "resist":      {"blocks": ["packed_ice"],        "action": "torch",   "target": "stable", "standard": "Put a torch right on it — zero melt!"},
+      "short_jump":  {"blocks": ["honey_block"],         "action": "hop",     "target": "low",    "standard": "Try jumping here — barely off the ground!"},
+      "dunes":       {"blocks": ["sand"],          "action": "terrain", "target": "desert", "standard": "Blankets every desert biome!"},
+      "leave_slime": {"blocks": ["honey_block"],         "action": "lift",    "target": "jelly",  "standard": "Slime won't stick to my side!"},
+      "cling":       {"blocks": ["honey_block"],         "action": "wall",    "target": "",       "standard": "Slide right down my side in slow-mo!"},
+      "gravity":     {"blocks": ["sand", "concrete_powder"],"action": "fall",    "target": "",       "standard": "Break the floor — drops straight down!"},
+      "cactus":      {"blocks": ["sand"],          "action": "grow",    "target": "cactus", "standard": "Cactus grows right on top!"},
+      "dyes":        {"blocks": ["concrete_powder"],        "action": "palette", "target": "",       "standard": "Comes in sixteen bright colors!"},
+      "harden":      {"blocks": ["concrete_powder"],        "action": "flood",   "target": "solid",  "standard": "Touch water — locks solid instantly!"},
+      "carry":       {"blocks": ["slime_block", "honey_block"],"action": "lift",    "target": "STONE",  "standard": "Sticks to blocks and drags them along!"},
+      "leave_honey": {"blocks": ["slime_block"],         "action": "lift",    "target": "honey",  "standard": "Honey blocks slide right past me!"},
+      "rebound":     {"blocks": ["slime_block"],         "action": "bounce",  "target": "",       "standard": "Jump on top and bounce right back up!"},
+      "dark":        {"blocks": ["daylight_detector"],         "action": "signal",  "target": "torch",  "standard": "Torchlight does nothing to me!"},
+      "sunrise":     {"blocks": ["daylight_detector"],         "action": "signal",  "target": "dawn",   "standard": "More sunlight means stronger power!"},
+      "reverse":     {"blocks": ["daylight_detector"],         "action": "signal",  "target": "flip",   "standard": "Flip my mode — works at night too!"},
+      "drum":        {"blocks": ["note_block"],       "action": "play",    "target": "STONE",  "standard": "Put stone underneath for a bass drum!"},
+      "guitar":      {"blocks": ["note_block"],       "action": "play",    "target": "WOOL",   "standard": "Put wool underneath for guitar!"},
+      "bell":        {"blocks": ["note_block"],       "action": "play",    "target": "GOLD",   "standard": "Put gold underneath for a bell!"}
+    }
+  }
+}

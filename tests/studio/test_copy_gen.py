@@ -187,6 +187,95 @@ class CopyGenTests(unittest.TestCase):
         self.assertEqual(summary.get('suggested_title'), ai_copy['title'])
         self.assertEqual(summary.get('suggested_caption'), ai_copy['caption'])
 
+    def test_adapt_caption_for_network_replaces_platform_tags_and_is_idempotent(self):
+        base = (
+            'Three quick visual clues and one tricky Minecraft block.\n'
+            'Comment the clue number where it finally clicked for you.\n\n'
+            '#shorts #minecraft #minecraftshorts #minecrafttrivia #whatamicraft'
+        )
+        fb = copy_gen.adapt_caption_for_network(base, 'facebook')
+        ig = copy_gen.adapt_caption_for_network(base, 'instagram')
+        tt = copy_gen.adapt_caption_for_network(base, 'tiktok')
+        yt = copy_gen.adapt_caption_for_network(base, 'youtube')
+
+        self.assertIn('#reels', fb)
+        self.assertIn('#minecraftreels', fb)
+        self.assertNotIn('#shorts', fb.lower())
+        self.assertNotIn('#minecraftshorts', fb.lower())
+
+        self.assertIn('#reels', ig)
+        self.assertIn('#minecraftreels', ig)
+        self.assertNotIn('#shorts', ig.lower())
+
+        self.assertIn('#fyp', tt)
+        self.assertIn('#minecrafttiktok', tt)
+        self.assertNotIn('#shorts', tt.lower())
+        self.assertNotIn('#reels', tt.lower())
+
+        self.assertEqual(yt, base)
+
+        # Idempotent across all networks
+        for net, adapted in (('facebook', fb), ('instagram', ig), ('tiktok', tt), ('youtube', yt)):
+            self.assertEqual(copy_gen.adapt_caption_for_network(adapted, net), adapted)
+
+        # Neutral hashtags without a platform tag still get each network's native tag
+        neutral = 'Guess this block!\nDrop 1, 2 or 3!\n\n#minecraft #minecraftquiz #whatamicraft'
+        self.assertTrue(copy_gen.adapt_caption_for_network(neutral, 'facebook').endswith('#reels #minecraft #minecraftquiz #whatamicraft'))
+        self.assertTrue(copy_gen.adapt_caption_for_network(neutral, 'youtube').endswith('#shorts #minecraft #minecraftquiz #whatamicraft'))
+        self.assertTrue(copy_gen.adapt_caption_for_network(neutral, 'tiktok').endswith('#fyp #minecraft #minecraftquiz #whatamicraft'))
+
+        # Plain-text caption without hashtags is untouched
+        self.assertEqual(copy_gen.adapt_caption_for_network('Plain caption without tags', 'facebook'), 'Plain caption without tags')
+
+    def test_schedule_adapts_hashtags_per_network(self):
+        ai_copy = {
+            'title': 'Only Nether pros name this purple glowing block by clue 2',
+            'caption': 'Dripping purple light and a tricky bartering clue.\nWhich hint gave it away?\n\n#shorts #minecraft #minecraftshorts #mcyt #whatamicraft',
+            'copy_source': 'ai:openai/gpt-6-luna',
+            'copy_generated_at': 1797370000,
+        }
+        src = self._make_trio('crying_obsidian')
+        rq.stage_video(self.data, 'crying_obsidian', src, copy=ai_copy)
+
+        studio = studio_server.Studio(self.data, {'crying_obsidian': self.card})
+        self.addCleanup(studio.db.close)
+        for net, uid in (('youtube', 'yt-1'), ('facebook', 'fb-1'), ('instagram', 'ig-1'), ('tiktok', 'tt-1')):
+            studio.sql("INSERT INTO accounts VALUES(?,?,?,1700000000,'')", (net, uid, 'WhatAmICraft'))
+        tg.save_config(self.data, {'bot_token': '123456:ABCDEFGHIJKLMNOPQRSTUVWX', 'chat_id': '100'})
+
+        class FakeClient:
+            def missing(self):
+                return []
+
+        studio.client = lambda net: FakeClient()
+        res = rq.approve_video(
+            self.data, 'crying_obsidian', studio=studio,
+            auto_schedule=True, slot_time='19:30',
+            networks=['youtube', 'facebook', 'instagram', 'tiktok'],
+        )
+        self.assertTrue(res['scheduled'])
+        fb_cap = studio.post('crying_obsidian', 'facebook')['caption'].lower()
+        ig_cap = studio.post('crying_obsidian', 'instagram')['caption'].lower()
+        tt_cap = studio.post('crying_obsidian', 'tiktok')['caption'].lower()
+        yt_cap = studio.post('crying_obsidian', 'youtube')['caption'].lower()
+
+        self.assertIn('#reels', fb_cap)
+        self.assertIn('#minecraftreels', fb_cap)
+        self.assertIn('#minecraftgaming', fb_cap)
+        self.assertNotIn('#shorts', fb_cap)
+        self.assertNotIn('#mcyt', fb_cap)
+
+        self.assertIn('#reels', ig_cap)
+        self.assertIn('#minecraftcommunity', ig_cap)
+        self.assertNotIn('#shorts', ig_cap)
+
+        self.assertIn('#fyp', tt_cap)
+        self.assertIn('#minecrafttiktok', tt_cap)
+        self.assertNotIn('#shorts', tt_cap)
+
+        self.assertIn('#shorts', yt_cap)
+        self.assertIn('#minecraftshorts', yt_cap)
+
 
 if __name__ == '__main__':
     unittest.main()

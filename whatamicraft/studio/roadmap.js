@@ -88,7 +88,7 @@ window.mountRoadmap = function mountRoadmap(root, token = '') {
         <section class="grid">
           ${metricCard('Minecraft oficial', live.minecraft_blocks != null ? Number(live.minecraft_blocks).toLocaleString('es-AR') : '—', 'Versión ' + (live.minecraft_version || '—') + ' · offline')}
           ${metricCard('Fichas compuestas', live.cards_total != null ? String(live.cards_total) : '—', (live.cards_manual ?? '—') + ' manuales · ' + (live.cards_derived ?? '—') + ' derivadas')}
-          ${metricCard('Acciones reutilizables', String(live.reusable_actions ?? '—'), 'En engine/actions.py · ' + (live.cairo_crossings ?? 0) + ' cruces a Cairo')}
+          ${metricCard('Acciones reutilizables', String(live.reusable_actions ?? '—'), 'En engine/shots/ · ' + (live.cairo_crossings ?? 0) + ' cruces a Cairo')}
           ${metricCard('Remates enchufables', (live.epilogues_registered ?? 0) + ' / ' + totalRemates, (live.epilogues_prototypes ?? 0) + ' prototipos listos · ' + (live.epilogues_planned ?? 0) + ' planificados')}
         </section>
 
@@ -210,7 +210,7 @@ window.mountRoadmap = function mountRoadmap(root, token = '') {
                   <details>
                     <summary style="cursor:pointer">Selección automática · ${live.epilogue_coverage[it.engine_id].length} de ${esc(live.cards_total)} fichas</summary>
                     <div class="rm-blocks">${esc(live.epilogue_coverage[it.engine_id].join(', '))}</div>
-                    <small>Natural / Pulso · sin forzar el remate</small>
+                    <small>Standard · remate automático</small>
                   </details>` : ''}
                 <small>Origen: ${esc(it.source)}</small>
               </article>
