@@ -29,7 +29,8 @@ def boat(c, u, row, mat):
     for j in range(12):
         d = (u * 2.5 + j / 12) % 1
         sparkle(c, x - 129 - 245 * d, y - 25 - 65 * sin(d * pi) + 15 * sin(j * 4), 14 * (1 - d), 'b7ffff')
-    skiff(c, x, y - 6 + .032 * (x - 540), u)
+    ice = (row.get('animation_key') or row.get('appearance')) == 'ice'
+    skiff(c, x, y - 6 + .032 * (x - 540), u, ice=ice)
 
 
 SPECS = (Shot('boat', boat, cues=cues, theme='water'),)

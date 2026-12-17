@@ -1,6 +1,8 @@
 """Shared drawing helpers and timing constants for reusable three-second shots."""
-from math import sin
+from math import exp, sin
+from whatamicraft.engine.visual.animation_life import acting
 from whatamicraft.engine.visual.art import View, WHITE, INK, rect, poly, grad
+from whatamicraft.engine.script.timeline import ease
 
 LAND = 1.12
 HEAT = 1.45
@@ -28,7 +30,7 @@ def spray(c, x, y, age, color):
         rect(c, x + dx, y + dy, s, s * .33, WHITE, .8)
 
 
-def skiff(c, x, y, u):
+def skiff(c, x, y, u, *, ice=False):
     c.save()
     c.translate(x, y)
     c.rotate(.021 * sin(12 * u))
@@ -36,7 +38,17 @@ def skiff(c, x, y, u):
     poly(c, [(-183, -68), (-124, -122), (170, -122), (201, -68)], 'a4552c', INK, 8)
     poly(c, [(-152, -74), (-116, -109), (150, -109), (172, -74)], '502640', INK, 6)
     from whatamicraft.engine.visual.scene import duck
-    duck(c, 8, -63, 143, -.88, u, 0)
+    if ice:
+        # Acceleration pushes the passenger back; lean into the glide after recovery.
+        kick = exp(-((u - .34) / .24) ** 2)
+        glide = ease((u - .45) / .64)
+        glance = exp(-((u - 1.67) / .37) ** 2)
+        face = acting('ice:skiff', u, u / 3, .76 * kick + .31 * glide)
+        duck(c, 8, -63, 143, -.84 + .37 * glance + face.lean, 0,
+             .18 * kick + .055 * sin(6 * u),
+             face=face, roll=-.16 * kick + .088 * glide + .038 * sin(6 * u - .75))
+    else:
+        duck(c, 8, -63, 143, -.88, u, 0)
     poly(c, [(-186, -74), (202, -74), (153, -4), (-149, -4)], grad(-78, 0, 'f5ac4e', '9f432a'), INK, 9)
     for i in range(3):
         rect(c, -145, -62 + i * 18, 288, 4, '783328', .77)
