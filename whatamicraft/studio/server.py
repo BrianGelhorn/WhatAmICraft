@@ -25,6 +25,7 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
 import inventory
+import publication_retry as retry_policy
 from social_api import Client, NETWORKS, Problem, GrantExpired, TransportError, identifier, legacy_config, write_config
 
 TZ = ZoneInfo('America/Argentina/Buenos_Aires')
@@ -158,7 +159,7 @@ def _video_with_cover_frame0(meta, cover, video, *, selected_style=''):
 
 
 class Studio:
-    def __init__(self, data, cards, client=Client):
+    def __init__(self, data, cards, client=Client, *, recover=True):
         self.data = data
         self.q = inventory.Inventory(data, cards)
         self.cfg = data/'accounts.json'
@@ -174,11 +175,12 @@ class Studio:
         self.db.row_factory = sqlite3.Row
         self.sql = self.db.execute
         self.sql('PRAGMA journal_mode=WAL')
-        self.db.executescript(DB_SCHEMA)
+        self.db.executescript(DB_SCHEMA + retry_policy.SCHEMA)
         if new_db or self.flag('paused') == '':
             self.setflag('paused', '1')
-        self.sql("""UPDATE posts SET phase='review',error='Proceso interrumpido. Verificá la red antes de reintentar.'
-                 WHERE phase IN ('sending','finishing','uploading')""")
+        if recover:
+            for row in self.sql("SELECT * FROM posts WHERE phase IN ('sending','finishing','uploading')").fetchall():
+                retry_policy.fail(self.db, row, 'Proceso interrumpido. Verificá la red antes de reintentar.', now())
         self._reconcile_published()
 
     def _archive_if_published(self, key):
@@ -702,6 +704,7 @@ class Studio:
 
     def dispatch(self,row):
         key,net = row['key'],row['net']
+        preflight = False
         def checkpoint(phase,remote):
             with self.lock:
                 self.sql('UPDATE posts SET phase=?,remote=?,updated=?,error=? WHERE key=? AND net=?',
@@ -713,10 +716,12 @@ class Studio:
                     raise Problem('Horario vencido por más de una hora. Verificá antes de reprogramar.')
                 if self.account(net).get('uid')!=row['uid']:
                     raise Problem('Verificá de nuevo la cuenta original antes de reintentar')
+                preflight = True
                 uid,_=client.account()
                 if str(uid)!=row['uid']:
                     raise Problem('La cuenta cambió')
                 client.check_publishing()
+                preflight = False
                 meta,cover,video=self.media(key)
                 inventory.validate(meta.parent,key,self.q.cards)
                 # Media validation may take minutes on the mini PC.
@@ -748,6 +753,8 @@ class Studio:
                             client.set_youtube_thumbnail(remote,cover)
                     except (OSError, Problem):
                         pass
+            with self.lock:
+                self.sql('DELETE FROM publication_retry WHERE key=? AND net=?',(key,net))
             if phase=='live':
                 with self.lock:
                     self.sql("UPDATE posts SET phase='live',remote=?,published=?,updated=?,error='' WHERE key=? AND net=?",
@@ -761,10 +768,16 @@ class Studio:
                 if isinstance(e, GrantExpired):
                     self.expire(net,e)
                 error = message(e)
-                if isinstance(e,TransportError) and self.post(key,net)['phase'] in ('uploading','finishing','processing'):
+                current = self.post(key,net)
+                if current['phase']=='live':
+                    raise
+                safe_read = (row['phase'] in ('container','processing') and row['remote']
+                             and current['phase']==row['phase'] and current['remote']==row['remote'])
+                safe_start = preflight and current['phase']=='sending' and not current['remote']
+                transient = isinstance(e,TransportError) and (safe_start or safe_read)
+                if isinstance(e,TransportError) and not transient:
                     error = 'Envío sin confirmar. Revisá el perfil antes de repetirlo. '+error
-                self.sql("UPDATE posts SET phase='review',updated=?,error=? WHERE key=? AND net=?",
-                         (now(),error,key,net))
+                retry_policy.fail(self.db,row,error,now(),transient=transient)
 
     def tick(self):
         if not self.jobs.acquire(False):
@@ -774,10 +787,11 @@ class Studio:
                 self.setflag('heartbeat',now())
                 self.setflag('err','')
                 if self.flag('paused')!='1':
-                    row=self.sql("""SELECT * FROM posts WHERE (phase='queued' AND due<=?)
-                       OR (phase IN ('container','processing') AND updated<=?)
+                    row=self.sql("""SELECT p.* FROM posts p LEFT JOIN publication_retry r USING(key,net)
+                       WHERE (r.next_at IS NULL OR r.next_at<=?) AND
+                       ((phase='queued' AND due<=?) OR (phase IN ('container','processing') AND updated<=?))
                        ORDER BY CASE WHEN phase='queued' THEN 0 ELSE 1 END,updated LIMIT 1""",
-                       (now(),now()-30)).fetchone()
+                       (now(),now(),now()-30)).fetchone()
                     if row:
                         if row['phase']=='queued':
                             self.sql("UPDATE posts SET phase='sending',updated=? WHERE key=? AND net=?",

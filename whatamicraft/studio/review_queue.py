@@ -317,7 +317,7 @@ def approve_video(data_dir: Path, key: str, *, studio=None, auto_schedule: bool 
     own_studio = False
     if studio is None:
         from server import Studio
-        studio = Studio(Path(data_dir), inventory.catalog())
+        studio = Studio(Path(data_dir), inventory.catalog(), recover=False)
         own_studio = True
     try:
         snap = studio.snapshot('publicaciones')

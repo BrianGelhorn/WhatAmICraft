@@ -69,7 +69,10 @@ El código y los textos observados no coinciden:
 ## Reintentos, vinculación y retiro
 
 - **Cancelar:** solo borra una fila `queued`. No cancela una subida ya iniciada.
-- **Reintentar:** solo desde `review`, con confirmación `checked` y la misma cuenta original (`uid`). Vuelve a `queued` con hora actual; si el video estuvo más de una hora vencido, primero hay que verificar el destino.
+- **Reintentar automáticamente:** ante errores de transporte (DNS, desconexión, timeout o servicio temporalmente caído) en la verificación previa a subir, Studio espera 1, 3, 5, 10 y 15 minutos entre intentos. Conserva el horario original y la cuenta. No programa reintentos fuera de la primera hora ni para otra fecha argentina. La pausa general sigue teniendo prioridad.
+- **Con ID remoto:** si falla la consulta de estado, solo vuelve a consultar el mismo ID. Nunca reinicia la subida automáticamente. Si pudo haberse enviado un pedido de publicación sin respuesta, cambió la cuenta, venció un permiso o se agotaron los intentos, pasa a revisión.
+- **Telegram:** el bot informa el primer fallo y si hace falta intervención. Si no hay conexión, queda un aviso persistente por bloque y red con la última incidencia. Se retira al confirmar el envío del aviso. La tabla `publication_retry` conserva los reintentos y `publication_alert` los avisos pendientes en `social.sqlite3`.
+- **Reintentar manualmente:** solo desde `review`, con confirmación `checked` y la misma cuenta original (`uid`). Vuelve a `queued` con hora actual; si el video estuvo más de una hora vencido, primero hay que verificar el destino.
 - **Vincular manualmente:** permite pasar a `live` un post que ya se publicó por fuera o cuyo ID no se confirmó. Si ya estaba `live` con otro ID remoto, exige mantenerlo. Admite `published`, `remote`, URL y métricas manuales.
 - **Retirar bloque:** solo si todas las redes están `live`; mueve el bloque de `ready/` a `published/`. No borra videos ni publicaciones.
 - **Resetear inbox (TikTok):** solo para un post `inbox` sin publicación ni métricas y con el ID remoto exacto; no es un reintento de publicación.

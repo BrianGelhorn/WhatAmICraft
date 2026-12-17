@@ -10,6 +10,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 import inventory
+import publication_retry
+from social_api import TransportError, GrantExpired
 from server import Studio, Problem, handler, now, when
 from social_api import Client, NETWORKS, checked_upload, write_config
 
@@ -64,6 +66,97 @@ class LocalTests(unittest.TestCase):
         p=patch('inventory.validate')
         p.start()
         self.addCleanup(p.stop)
+
+    def test_dns_retry_survives_restart_preserves_slot_and_sends_once(self):
+        start=when('2026-12-17T19:30:00-03:00')
+        with patch('server.now',return_value=start) as clock:
+            self.s.action(dict(self.job,due=start))
+            with patch.object(Fake,'account',side_effect=TransportError('DNS')):
+                self.s.tick()
+            row=self.s.post('ice','instagram')
+            self.assertEqual((row['phase'],row['due']),('queued',start))
+            self.assertIn('19:31:00 ART',row['error'])
+            again=Studio(self.data,self.s.q.cards,Fake)
+            self.addCleanup(again.db.close)
+            clock.return_value=start+59
+            again.tick()
+            self.assertFalse(Fake.sent)
+            clock.return_value=start+60
+            again.tick()
+            self.assertEqual(Fake.sent,['instagram'])
+            self.assertEqual(again.post('ice','instagram')['phase'],'processing')
+            self.assertFalse(again.sql('SELECT * FROM publication_retry').fetchall())
+
+    def test_retry_limits_and_telegram_outage(self):
+        start=when('2026-12-17T19:30:00-03:00')
+        with patch('server.now',return_value=start) as clock, patch.object(
+                Fake,'check_publishing',side_effect=TransportError('DNS')):
+            self.s.action(dict(self.job,due=start))
+            for delay in (60,180,300,600,900):
+                self.s.tick()
+                clock.return_value+=delay
+                self.assertEqual(self.s.sql('SELECT next_at FROM publication_retry').fetchone()[0],clock.return_value)
+            self.s.tick()
+        self.assertFalse(Fake.sent)
+        self.assertEqual(self.s.post('ice','instagram')['phase'],'review')
+        def offline(text):
+            raise OSError('offline')
+        self.assertRaises(OSError,publication_retry.deliver,self.data,offline)
+        alerts=[]
+        for _ in range(2):
+            publication_retry.deliver(self.data,alerts.append)
+        self.assertEqual(len(alerts),1)
+        for token in ('ice','instagram','DNS','Revisá'):
+            self.assertIn(token,alerts[0])
+
+    def test_no_automatic_replay_after_handoff(self):
+        self.s.action(self.job)
+        def uncertain(video,title,caption,checkpoint,**kwargs):
+            checkpoint('finishing','id123')
+            raise TransportError('DNS')
+        with patch.object(Fake,'publish',side_effect=uncertain) as publish:
+            self.s.tick()
+            self.s.tick()
+            publish.assert_called_once()
+        self.assertEqual(self.s.post('ice','instagram')['remote'],'id123')
+        self.assertEqual(self.s.post('ice','instagram')['phase'],'review')
+        self.assertFalse(self.s.sql('SELECT * FROM publication_retry').fetchall())
+
+    def test_retry_poll_does_not_repeat_upload(self):
+        start=when('2026-12-17T19:30:00-03:00')
+        with patch('server.now',return_value=start) as clock:
+            self.s.action(dict(self.job,due=start))
+            self.s.tick()
+            clock.return_value+=31
+            with patch.object(Fake,'poll',side_effect=TransportError('timeout')):
+                self.s.tick()
+            self.assertEqual(self.s.post('ice','instagram')['phase'],'processing')
+            clock.return_value+=60
+            self.s.tick()
+        self.assertEqual(Fake.sent,['instagram'])
+        self.assertEqual(self.s.post('ice','instagram')['phase'],'live')
+
+    def test_expired_credentials_require_review(self):
+        self.s.action(self.job)
+        with patch.object(Fake,'account',side_effect=GrantExpired('token vencido')):
+            self.s.tick()
+        self.assertEqual(self.s.post('ice','instagram')['phase'],'review')
+        self.assertFalse(self.s.sql('SELECT * FROM publication_retry').fetchall())
+        self.assertEqual(self.s.sql('SELECT reason FROM publication_alert').fetchone()[0],'token vencido')
+
+    def test_bot_open_does_not_interrupt_active_upload(self):
+        self.s.action(self.job)
+        self.s.sql("UPDATE posts SET phase='uploading'")
+        other=Studio(self.data,self.s.q.cards,Fake,recover=False)
+        other.db.close()
+        self.assertEqual(self.s.post('ice','instagram')['phase'],'uploading')
+
+    def test_retry_respects_art_midnight(self):
+        start=when('2026-12-17T23:59:30-03:00')
+        with patch('server.now',return_value=start), patch.object(Fake,'account',side_effect=TransportError('DNS')):
+            self.s.action(dict(self.job,due=start))
+            self.s.tick()
+        self.assertEqual(self.s.post('ice','instagram')['phase'],'review')
 
     def test_archive_after_confirmation_and_sync(self):
         self.s.action(self.job)

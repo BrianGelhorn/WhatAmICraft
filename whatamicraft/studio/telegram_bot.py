@@ -26,6 +26,7 @@ import intro_lab
 import remote_render
 import review_queue as rq
 import telegram_api as tg
+import publication_retry
 
 TZ = ZoneInfo('America/Argentina/Buenos_Aires')
 NET_LABELS = {'instagram': 'Instagram', 'facebook': 'Facebook', 'youtube': 'YouTube', 'tiktok': 'TikTok'}
@@ -678,7 +679,7 @@ class ApprovalBot:
         if self.studio is not None:
             return self.studio, False
         from server import Studio
-        return Studio(self.data_dir, inventory.catalog()), True
+        return Studio(self.data_dir, inventory.catalog(), recover=False), True
 
     def _video_caption(self, item: dict) -> str:
         key = item['key']
@@ -1528,6 +1529,11 @@ class ApprovalBot:
     def poll_once(self, *, timeout_sec: int = 30) -> int:
         token, chat_id, _ = self._require_config()
         self._notify_boot_recovery(token, chat_id)
+        try:
+            publication_retry.deliver(self.data_dir, lambda text: tg.send_message(token, chat_id, text))
+        except (tg.TelegramError, sqlite3.Error, OSError):
+            # Leave the alert pending; approvals must keep working.
+            pass
         self._dispatch_fragments(token, chat_id)
         if not self._active_job:
             uid=attempts.next_queued(self.data_dir)

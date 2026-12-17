@@ -453,6 +453,25 @@ class TelegramWorkflowTests(unittest.TestCase):
         dt2 = datetime.fromtimestamp(slot2, tz=rq.TZ)
         self.assertEqual((dt2.day, dt2.hour, dt2.minute), (16, 19, 30))
 
+    def test_publication_alert_survives_failed_send_without_blocking_poll(self):
+        tg.settings(self.data, dict(op='save', bot_token=self.TOKEN, chat_id=self.CHAT_ID,
+                                    networks=['instagram'], slot_time='19:30', max_pending=3))
+        bot = ApprovalBot(self.data, studio=self.studio)
+        self.studio.sql("INSERT INTO posts(key,net,phase,due) VALUES('blue_ice','instagram','queued',100)")
+        row = self.studio.post('blue_ice','instagram')
+        studio_server.retry_policy.fail(self.studio.db, row, 'DNS', 100, transient=True)
+        with patch.object(bot,'_notify_finished_crons'), patch.object(bot,'_check_service_health'), \
+                patch.object(bot,'_notify_boot_recovery'):
+            with patch.object(tg, 'send_message', side_effect=tg.TelegramError('offline')):
+                self.assertEqual(bot.poll_once(timeout_sec=1), 0)
+            for _ in range(2):
+                bot.poll_once(timeout_sec=1)
+        alerts=[m for m in self.fake_tg.messages() if 'Fallas de publicación' in m['text']]
+        self.assertEqual(len(alerts),1)
+        self.assertEqual(str(alerts[0]['chat_id']),self.CHAT_ID)
+        for part in ('blue_ice','instagram','DNS','Reintento previsto'):
+            self.assertIn(part,alerts[0]['text'])
+
     def test_notify_finished_crons_preserves_sent_scenes_and_avoids_duplicate(self):
         tg.settings(self.data, {
             'op': 'save', 'bot_token': self.TOKEN, 'chat_id': self.CHAT_ID,
