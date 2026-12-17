@@ -4,6 +4,8 @@ renders Full HD MP4 + spoiler-free viral covers + contact sheet, validates, stag
 pending_review/, and delivers to Telegram for approval.
 """
 import argparse
+import fcntl, time, hashlib
+from contextlib import contextmanager
 import json
 from pathlib import Path
 import sqlite3
@@ -24,6 +26,50 @@ import review_queue as rq
 import telegram_api as tg
 from telegram_bot import ApprovalBot
 import voice_synth
+
+
+@contextmanager
+def daily_selection(data, block):
+    """Temporary, single-use block selection while the manual daily run is active."""
+    path = Path(data)/'.daily-selection'
+    with path.open('a+') as lock:
+        try:
+            fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise RuntimeError('Otra producción manual está en curso.') from None
+        request = path.with_suffix('.request')
+        request.unlink(missing_ok=True)
+        if block:
+            tmp = path.with_suffix('.tmp')
+            tmp.write_text(json.dumps(dict(block=block,expires=time.time()+600)))
+            tmp.replace(request)
+        try:
+            yield
+        finally:
+            request.unlink(missing_ok=True)
+
+
+def take_daily_selection(data):
+    """Ignore stale requests if the bot died or the worker failed to start."""
+    path = Path(data)/'.daily-selection'
+    request = path.with_suffix('.request')
+    if not request.exists():
+        return None
+    with path.open('a+') as lock:
+        try:
+            fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except BlockingIOError:
+            try:
+                with request.open() as f:
+                    request.unlink()
+                    payload = json.load(f)
+            except FileNotFoundError:
+                return None
+            if payload['expires'] < time.time():
+                raise ValueError('Venció el pedido manual del bloque. Volvé a intentarlo.')
+            return payload['block']
+        request.unlink(missing_ok=True)
+    return None
 
 
 def used_blocks(data_dir: Path) -> set[str]:
@@ -102,7 +148,7 @@ def make_contact_sheet(video_path: Path, out_png: Path) -> Path | None:
 def produce_one(data_dir: Path, *, block: str | None = None, allow_tts: bool = True,
                 allow_ai_copy: bool = True, send_telegram: bool = True, draft: bool = False,
                 force: bool = False, workers: int = 1, force_local: bool = False,
-                on_progress=None, copy_runner=None) -> dict:
+                on_progress=None, copy_runner=None, direction=None) -> dict:
     def report(msg: str):
         if on_progress:
             try:
@@ -128,7 +174,9 @@ def produce_one(data_dir: Path, *, block: str | None = None, allow_tts: bool = T
     pretty = key.replace('_', ' ').title()
     report(f'1/5 · Bloque elegido: {pretty}. Preparando voz Alex…')
 
-    voice_wav, _cues_meta, voice_info = voice_synth.ensure_alex_voice(card, data_dir, allow_tts=allow_tts)
+    if direction and not remote_render.config()['enabled']:
+        raise RuntimeError('Falta el nodo remoto de render.')
+    voice_wav, _cues_meta, voice_info = voice_synth.ensure_alex_voice(card, data_dir, allow_tts=allow_tts, direction=direction)
     v_label = 'caché Alex (0 créditos)' if voice_info.get('cached') else f"Alex sintetizado (costo: {voice_info.get('cost', 0)})" if voice_wav else 'instrumental'
     rcfg = remote_render.config()
     use_remote = (not force_local) and bool(rcfg['enabled'])
@@ -155,12 +203,13 @@ def produce_one(data_dir: Path, *, block: str | None = None, allow_tts: bool = T
                         thumb_style=chosen_style,
                         embed_cover=True,
                         intro=reservation[0],
+                        directed_voice=voice_wav.parent if direction else None,
                         make_sheet=True,
                         cfg=rcfg,
                     )
                     ran_remote = True
                 except remote_render.RemoteRenderError as exc:
-                    if not rcfg['fallback']:
+                    if direction or not rcfg['fallback']:
                         raise
                     report(f'2/5 · Nodo remoto no disponible ({exc}); continuando render local…')
             if not ran_remote:

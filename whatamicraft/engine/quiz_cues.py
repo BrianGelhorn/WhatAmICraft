@@ -171,6 +171,14 @@ def _synthetic_words(segments):
 
 def load_cached_voice(block_id: str, cache_roots=()):
     """Locate a local cached voice WAV + cues JSON without calling any external API."""
+    import os
+    if os.environ.get('WAC_DIRECTED_VOICE'):
+        folder = Path(os.environ['WAC_DIRECTED_VOICE'])
+        wav = folder/'snappy-timed.wav'
+        meta = json.loads((folder/'snappy-cues.json').read_text())
+        if not wav.is_file() or not meta.get('directed'):
+            raise ValueError('Falta voz o guion dirigido.')
+        return wav, meta
     roots = list(cache_roots) + [
         Path('/voice'),
         Path.home() / '.local/share/whatamicraft/narration/alex',
@@ -187,10 +195,10 @@ def load_cached_voice(block_id: str, cache_roots=()):
     return None, None
 
 
-def build_cues(card: dict, *, voice_cues: dict = None) -> dict:
+def build_cues(card: dict, *, voice_cues: dict = None, saved_clues=None) -> dict:
     """Build a complete, pacing-validated A6c Snappy cue sheet for `card`."""
     answer = ' '.join(card['answer'])
-    snappy_clues = _select_snappy_clues(card)
+    snappy_clues = saved_clues or (voice_cues or {}).get('directed') or _select_snappy_clues(card)
 
     if voice_cues:
         total = int(voice_cues['total'])

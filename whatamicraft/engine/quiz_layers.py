@@ -278,7 +278,7 @@ def stage_subject(c, t, card, cues):
             c.restore()
         else:
             row_opt = dict(clue['row'], fade_arrows=True)
-            duration = (cues['clue3_bridge'] if idx == 1 else cues['lock']) - (t - dt)
+            duration = cues[('clue2_bridge','clue3_bridge','lock')[idx]] - (t - dt)
             anim_key = cues.get('animation_key', cues['block_id'])
             if cues.get('pulse') and has_water_before(cues.get('clues', []), idx):
                 from epilogues import dry_off
@@ -298,7 +298,7 @@ def stage_subject(c, t, card, cues):
                                pulse=cues.get('pulse', False), animation_key=anim_key)
                 ACTIONS[clue['action']](c, 3.0 * u, row_opt, 'mystery')
             else:
-                draw_shot(c, (idx - 1) * 2 + 1.98 * u, idx - 1, card, row_opt)
+                draw_shot(c, idx * 2 + (2.4 if idx==2 else 2) * u, idx, card, row_opt)
         c.restore()
     elif phase == 'lock':
         # Smooth quintic deceleration into EXACT reveal position, scale & yaw (0.47 rad)!

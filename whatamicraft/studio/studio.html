@@ -118,8 +118,9 @@ function setBusy(b,label){
  b.innerHTML='<span class="spin" aria-hidden="true"></span>'+e(label);
  return ()=>{if(b.isConnected){b.innerHTML=prev;b.disabled=false}};
 }
-const token=location.hash.slice(1)||(!preview&&sessionStorage.getItem('wac'));
-if(!preview){if(location.hash)sessionStorage.setItem('wac',token);history.replaceState(null,'',routes[tab])}
+const injected=/*STUDIO_TOKEN*/null;
+const token=location.hash.slice(1)||injected||(!preview&&sessionStorage.getItem('wac'));
+if(!preview){if(token)sessionStorage.setItem('wac',token);history.replaceState(null,'',routes[tab])}
 function toast(t){$('msg').textContent=t;clearTimeout(messageTimer);messageTimer=setTimeout(()=>$('msg').textContent='',5500)}
 async function api(path,d){
  if(preview&&(offline||path!=='/api/cuentas'))throw Error('Esta captura es de solo lectura.');

@@ -202,11 +202,14 @@ def _build_timed_audio(raw_pcm: np.ndarray, matched: list[tuple[str, list[dict]]
     return pcm, cues_meta
 
 
-def ensure_alex_voice(card: dict, data_dir: Path | None = None, *, allow_tts: bool = True) -> tuple[Path | None, dict | None, dict]:
+def ensure_alex_voice(card: dict, data_dir: Path | None = None, *, allow_tts: bool = True, direction=None) -> tuple[Path | None, dict | None, dict]:
     """Return cached (wav_path, cues_meta, info) for card['id']; synthesize with Alex if allowed and missing."""
     root = Path(data_dir) if data_dir is not None else inventory.DATA
     block_id = card['id']
     cache_dir = root / 'narration' / 'alex' / block_id
+    if direction:
+        import hashlib
+        cache_dir = cache_dir/'directed'/hashlib.sha256(json.dumps(direction,sort_keys=True).encode()).hexdigest()[:16]
     timed_wav = cache_dir / 'snappy-timed.wav'
     cues_json = cache_dir / 'snappy-cues.json'
     if timed_wav.is_file() and cues_json.is_file():
@@ -223,6 +226,9 @@ def ensure_alex_voice(card: dict, data_dir: Path | None = None, *, allow_tts: bo
         raise RuntimeError('La API key de ElevenLabs está vacía.')
 
     segments = script_segments(card)
+    if direction:
+        texts = {f'clue{i}':r['text'] for i,r in enumerate(direction,1)}
+        segments = [(k,tag,texts.get(k,text)) for k,tag,text in segments]
     script_text = ' '.join(f'{tag} {txt}'.strip() for _id, tag, txt in segments)
     body = json.dumps({
         'text': script_text,
@@ -273,5 +279,7 @@ def ensure_alex_voice(card: dict, data_dir: Path | None = None, *, allow_tts: bo
     with wave.open(str(timed_wav), 'wb') as w:
         w.setparams((1, 2, SR, 0, 'NONE', ''))
         w.writeframes(int16.tobytes())
+    if direction:
+        cues_meta['directed'] = direction
     cues_json.write_text(json.dumps(cues_meta, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
     return timed_wav, cues_meta, {'cached': False, 'cost': cost, 'duration': cues_meta['total']}

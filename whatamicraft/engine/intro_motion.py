@@ -229,7 +229,7 @@ def opening(t,w,*,recipe,duration,cues):
         if family == 'mine':
             draw_mine(c,i,ending)
         else:
-            encounter(c,i,family,ending)
+            encounter(c,i,family,ending, cues.get('block_id')=='ice')
         question(c,i)
         surface.flush();return surface
     if family!='drop' and i<83:
@@ -362,7 +362,7 @@ def _secret(c,i,x,y,size,turn,shine):
         sparkle(c,x+.82*size*cos(a),y+.81*size*sin(a),35*k,'fff9ab',k)
 
 
-def _react(c,i,x,y,size,ending,surprise,turn,blink,wing=0,lean=0,look=0):
+def _react(c,i,x,y,size,ending,surprise,turn,blink,wing=0,lean=0,look=0,*,stretch_delta=0,feet=0):
     curious=pulse(i,80,95,112) if ending=='crown' else 0
     leap=pulse(i,88,98,108) if ending=='stars' else 0
     chirp=pulse(i,106,111,118)
@@ -370,7 +370,7 @@ def _react(c,i,x,y,size,ending,surprise,turn,blink,wing=0,lean=0,look=0):
     y-=128*leap
     c.save();c.translate(x-X,y);c.rotate(lean+.14*curious);c.translate(0,-y)
     bird(c,100,y,size,-.68+.66*turn*(1-curious),min(1,.12+wing+.7*leap+.36*chirp),
-         max(surprise,chirp),1-.09*blink-.1*curious+.06*chirp,blink,leap,look)
+         max(surprise,chirp),1-.09*blink-.1*curious+.06*chirp+stretch_delta,blink,max(leap,feet),look)
     c.restore()
 
 
@@ -447,7 +447,7 @@ def _egg(c,i,ending):
            pulse(i,6,9,13)+pulse(i,42,46,49)+pulse(i,70,73,76),.82*up,.23*inspect-.15*up,inspect-.45*up)
 
 
-def _fishing(c,i,ending):
+def _fishing(c,i,ending,ice_acting=False):
     tug=pulse(i,10,17,24)+pulse(i,25,34,41)
     yank=R(i,40,56);fly=R(i,46,81);dive=R(i,117,141)
     height=pulse(i,46,69,92)
@@ -463,8 +463,15 @@ def _fishing(c,i,ending):
     for j in range(3):
         u=((i+j*11)%33)/33
         ring(c,820,1241,54+232*u,13+38*u,8,'79fffb',(1-u)*(1-dive))
+    # Watch the float, brace for the pull, then settle back onto the dock.
+    live=ending=='heart' and ice_acting
+    follow=pulse(i,12,19,27)+pulse(i,27,36,43)
+    pull=pulse(i,40,53,72); recover=pulse(i,55,66,80)
     x=233+50*tug-41*pulse(i,39,52,81)-428*dive
     yy=1302-48*pulse(i,43,51,59)
+    if live:
+        x=233+19*follow-22*pull+9*recover-428*dive
+        yy=1282-48*pulse(i,43,51,59)
     tip=(817+11*tug-233*yank-435*dive,766+191*tug-144*yank+40*fly)
     if i<58:
         end=(819,1210+51*tug-246*R(i,41,55))
@@ -475,17 +482,28 @@ def _fishing(c,i,ending):
     # The chick lowers the rod after the catch; keep the question mark unobstructed.
     c.save();c.translate(x+81,yy-111);c.rotate(-2.44*R(i,57,87));c.translate(-x-81,-yy+111)
     stroke(c,points,35,'281633');stroke(c,points,20,'d48546');stroke(c,points,7,'ffe68f');c.restore()
-    _react(c,i,x+440*R(i,116,138),yy,337,ending,pulse(i,48,65,91),R(i,83,99),
-           pulse(i,15,18,21)+pulse(i,37,42,49),.27*tug,.21*tug-.17*pulse(i,40,54,79),tug-.5*height)
+    if live:
+        brace=pulse(i,35,42,49); land=pulse(i,54,60,68)
+        glance=pulse(i,4,18,28)+pulse(i,25,33,44)-.75*pulse(i,46,67,91)
+        lean=.14*follow-.14*pull+.065*recover-.045*pulse(i,72,81,96)
+        wings=.30*follow+.68*pulse(i,44,54,67)+.29*pulse(i,61,69,80)
+        _react(c,i,x+440*R(i,116,138),yy,337,ending,pulse(i,48,65,91),R(i,83,99),
+               pulse(i,38,41,44)+pulse(i,96,98,101),wings,lean,glance,
+               stretch_delta=-.065*brace+.065*pulse(i,43,50,57)-.095*land+.025*recover+.013*sin(i*.22),
+               feet=pulse(i,44,52,59))
+    else:
+        _react(c,i,x+440*R(i,116,138),yy,337,ending,pulse(i,48,65,91),R(i,83,99),
+               pulse(i,15,18,21)+pulse(i,37,42,49),.27*tug,.21*tug-.17*pulse(i,40,54,79),tug-.5*height)
     for n in range(22):
         t=(i-47)/28
         if 0<t<1:
             k=31*(1-t);rect(c,819+(-1)**n*(134+(n*129)%478)*t,1241-(421+n*39)*t+1227*t*t,k,k*1.42,'a8faff')
 
 
-def encounter(c,i,family,ending):
+def encounter(c,i,family,ending,ice_acting=False):
     glow(c,578,1030,827,'49a4fc' if family=='catch' else 'fb9154',.23)
     if family!='catch':
         for j in range(-1,7):View(c,94+j*188,1382,188,0,.39).block('plinth',0,0,0,1,1.08)
         glow(c,261,1271,247,'0a0618',.86,.16)
-    {'parcel':_parcel,'hatch':_egg,'catch':_fishing}[family](c,i,ending)
+    if family=='catch': _fishing(c,i,ending,ice_acting)
+    else: {'parcel':_parcel,'hatch':_egg}[family](c,i,ending)

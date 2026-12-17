@@ -212,6 +212,7 @@ def render_video(
     repo_dir: Path | None = None,
     draft: bool = False,
     voice: str = 'auto',
+    directed_voice: Path | None = None,
     thumb_style: str = 'auto',
     embed_cover: bool = True,
     intro: str | None = None,
@@ -250,13 +251,18 @@ def render_video(
 
     try:
         _sync_repo(cfg, src_repo, remote_repo)
-        if voice != 'off':
+        if voice != 'off' and not directed_voice:
             _sync_narration(cfg, Path(data_dir), block_key)
         if intro:
             _sync_narration(cfg, Path(data_dir), 'slime_block')
 
         _run_ssh(cfg, f'mkdir -p "$HOME"/{shlex.quote(remote_out)}', timeout=20)
 
+        voice_env = ''
+        if directed_voice:
+            for name in ('snappy-timed.wav','snappy-cues.json'):
+                _rsync(cfg,str(directed_voice/name),f"{cfg['host']}:{remote_job}/{name}",timeout=90)
+            voice_env = f'WAC_DIRECTED_VOICE="$HOME"/{shlex.quote(remote_job)} '
         gen_args = [
             f'"$HOME"/{shlex.quote(remote_repo)}/whatamicraft/engine/generate.py',
             '--block', shlex.quote(block_key),
@@ -295,7 +301,7 @@ def render_video(
 
         remote_cmd = (
             f'set -o pipefail; '
-            f'WAC_RENDER_HOST="" PYTHONPATH="$HOME"/{shlex.quote(remote_repo)} '
+            f'{voice_env}WAC_RENDER_HOST="" PYTHONPATH="$HOME"/{shlex.quote(remote_repo)} '
             f'bash "$HOME"/{shlex.quote(remote_repo)}/deploy/runtime.sh '
             f'/usr/bin/python3 {" ".join(gen_args)}'
             f'{sheet_snip}'

@@ -579,6 +579,7 @@ class Studio:
             raise Problem('Confirmá el envío del borrador a TikTok')
         if self.sql("SELECT 1 FROM posts WHERE key<>? AND phase='queued' AND abs(due-?)<60",(key,due)).fetchone():
             raise Problem('Ya hay otro bloque en ese minuto')
+        import copy_gen
         rows=[]
         for net in nets:
             a=self.account(net)
@@ -588,7 +589,8 @@ class Studio:
                 raise Problem('Completá la configuración de '+net+' antes de programar')
             if self.post(key,net):
                 raise Problem('Ya existe una publicación o reserva para '+net)
-            rows.append((key,net,'queued','',due,now(),title,caption,a['uid']))
+            net_caption = copy_gen.adapt_caption_for_network(caption, net)[:2200]
+            rows.append((key,net,'queued','',due,now(),title,net_caption,a['uid']))
         self.sql('BEGIN IMMEDIATE')
         try:
             self.db.executemany('INSERT INTO posts(key,net,phase,remote,due,updated,title,caption,uid) VALUES(?,?,?,?,?,?,?,?,?)',rows)
@@ -730,8 +732,10 @@ class Studio:
                     selected_thumb=self.flag('thumb:'+key)
                     # Freeze before any external handoff, including asynchronous/inbox flows.
                     self.setflag('creative:'+key+':'+net,json.dumps(self.creative(key)))
+                import copy_gen
+                publish_caption = copy_gen.adapt_caption_for_network(row['caption'], net)[:2200]
                 with _video_with_cover_frame0(meta,cover,video,selected_style=selected_thumb) as upload_video:
-                    phase,remote=client.publish(upload_video,row['title'],row['caption'],checkpoint,cover=cover)
+                    phase,remote=client.publish(upload_video,row['title'],publish_caption,checkpoint,cover=cover)
             else:
                 if row['uid']!=self.account(net).get('uid'):
                     raise Problem('Reconectá la cuenta original')
@@ -1214,7 +1218,10 @@ def handler(studio, secret, page=None):
             if self.path=='/hello':
                 return self.reply(hashlib.sha256(secret.encode()).hexdigest().encode(),'text/plain')
             if clean_path in pages:
-                return self.reply((HERE/'studio.html').read_bytes(),'text/html; charset=utf-8')
+                html = (HERE/'studio.html').read_text(encoding='utf-8').replace(
+                    '/*STUDIO_TOKEN*/null', json.dumps(secret), 1
+                )
+                return self.reply(html.encode('utf-8'),'text/html; charset=utf-8')
             if not hmac.compare_digest(self.headers.get('X-Studio',''),secret):
                 return self.reply({},code=403)
             if clean_path == '/api/arquitectura':

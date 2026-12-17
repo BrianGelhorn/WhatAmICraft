@@ -254,6 +254,34 @@ class ApprovalBot:
         cli = shutil.which('openclaw')
         return [cli] if cli else None
 
+    def _daily_video(self, block=None):
+        """Run the registered workflow, including its model, fallback, QA and delivery."""
+        import auto_produce
+        oc = self._openclaw_cmd()
+        if not oc:
+            raise RuntimeError('No se encontró OpenClaw en este equipo.')
+        job = next((j for j in read_openclaw_crons() if j['name']=='whatamicraft-daily-video'), None)
+        if not job or not job.get('job_id'):
+            raise RuntimeError('No se encontró la automatización whatamicraft-daily-video.')
+        if job.get('receipt_status') == 'running' or job.get('task_status') == 'running':
+            raise RuntimeError('Ya está en curso la producción diaria.')
+        if block and block not in inventory.catalog():
+            raise ValueError(f'Bloque desconocido: {block}')
+        with auto_produce.daily_selection(self.data_dir,block):
+            result = subprocess.run(
+                [*oc, 'automations', 'run', str(job['job_id']), '--wait', '--wait-timeout', '60m',
+                 '--poll-interval', '10s', '--timeout', '60000', '--json'],
+                capture_output=True, text=True, timeout=3700, check=False)
+        if result.returncode:
+            raise RuntimeError((result.stderr or result.stdout or 'Falló la producción diaria.')[-400:])
+        reply = json.loads(result.stdout)
+        if not isinstance(reply,dict):
+            raise RuntimeError('Respuesta inesperada de la automatización diaria.')
+        outcome = reply.get('status') or (reply.get('result') or {}).get('outcome')
+        if reply.get('ok') is False or reply.get('ran') is False or outcome in ('error','blocked','failed'):
+            raise RuntimeError(_extract_cron_detail(reply) or reply.get('reason') or 'No se completó la producción diaria.')
+        return _extract_cron_detail(reply) or 'Consultá Pendientes o Estado para ver el resultado.'
+
     def _start_background_run(self, kind: str, token: str, chat_id: str, *, block: str | None = None) -> tuple[bool, str]:
         with self._job_lock:
             if self._active_job is not None:
@@ -313,31 +341,9 @@ class ApprovalBot:
                             self.update_state(lambda s: s['sent_scenes'].__setitem__(slug, item['sha256']))
                     update_status('🐣 Intro lista. Guardarla no programa ninguna publicación.')
                 elif kind == 'video':
-                    import auto_produce
-                    res = auto_produce.produce_one(
-                        self.data_dir,
-                        block=block,
-                        allow_tts=True,
-                        send_telegram=True,
-                        force=True,
-                        workers=1,
-                        on_progress=lambda step: update_status(f'🎬 Generando video…\n⏳ {step}'),
-                    )
-                    elapsed_s = fmt_dur((time.time() - self._job_started) * 1000)
-                    if res.get('status') == 'produced':
-                        cost = (res.get('voice') or {}).get('cost', 0)
-                        cached = (res.get('voice') or {}).get('cached', False)
-                        voice_note = 'caché Alex (0 créditos)' if cached else f'Alex ElevenLabs (costo: {cost})'
-                        copy_src = str((res.get('copy') or {}).get('copy_source') or '')
-                        copy_note = 'copy IA' if copy_src.startswith('ai') else 'copy base'
-                        update_status(f"✅ Video listo ({elapsed_s}): {_pretty_name(res['key'])} · {voice_note} · {copy_note}.")
-                        tg.send_message(
-                            token, chat_id,
-                            f"✅ Corrida terminada: {_pretty_name(res['key'])} ({voice_note}, {copy_note}). Revisalo arriba para aprobarlo.",
-                            keyboard=self.menu_keyboard(),
-                        )
-                    else:
-                        update_status(f"ℹ️ {res.get('message') or res.get('status')}", keyboard=self.menu_keyboard())
+                    update_status('🎬 Producción diaria · preparando el guion antes de la voz…')
+                    summary=self._daily_video(block)
+                    update_status(f'🎬 Producción diaria · {summary[:900]}',keyboard=self.menu_keyboard())
                 else:
                     oc = self._openclaw_cmd()
                     if not oc:
