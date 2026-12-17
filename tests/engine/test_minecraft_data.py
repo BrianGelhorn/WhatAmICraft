@@ -613,7 +613,6 @@ class AccessCoverageContractTests(unittest.TestCase):
             'stone_ore_replaceables',
             'copper',
             'anvil',
-            'logs_that_burn',
         )
         for tag in critical_tags:
             with self.subTest(tag=tag):

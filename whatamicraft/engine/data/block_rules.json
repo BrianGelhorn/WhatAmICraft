@@ -38,12 +38,6 @@
     "diamond_block": ["vault", "mansion", "Mansions can hide me like this.", "https://minecraft.wiki/w/Woodland_mansion"],
     "netherite_block": ["buoy", "lava", "Drop me in lava. I float.", "https://www.minecraft.net/en-us/article/nether-update-java"]
   },
-  "layer1_tools": [
-    {"tag": "mineable/pickaxe", "tool": "pickaxe"},
-    {"tag": "mineable/axe", "tool": "axe"},
-    {"tag": "mineable/shovel", "tool": "shovel"},
-    {"tag": "mineable/hoe", "tool": "hoe"}
-  ],
   "layer1_tags": [
     {"tag": "supports_cactus", "action": "grow", "target": "cactus", "other": "cactus", "caption": "Cactus can grow on me.", "snappy": "Cactus grows right on top!"},
     {"tag": "supports_bamboo", "action": "garden", "target": "bamboo", "other": "bamboo", "caption": "Bamboo grows on me.", "snappy": "Bamboo shoots straight out of me!"},
@@ -53,21 +47,7 @@
     {"tag": "enables_bubble_column_drag_down", "action": "bubbles", "target": "down", "other": "water", "caption": "My bubbles pull you down.", "snappy": "Underwater, it drags you down!"},
     {"tag": "soul_fire_base_blocks", "action": "fire", "target": "blue", "other": "soul_fire", "caption": "Fire burns blue on me.", "snappy": "Light it up — the fire turns blue!"},
     {"tag": "infiniburn_overworld", "action": "fire", "target": "gold", "other": "fire", "caption": "Fire can burn on me forever.", "snappy": "Fire burns on top forever!"},
-    {"tag": "convertible_to_mud", "action": "soak", "target": "mud", "other": "mud", "caption": "A water bottle turns me to mud.", "snappy": "Splash water — instant mud!", "extra_evidence": ["https://www.minecraft.net/en-us/article/block-month--mud"]},
-    {"tag": "supports_lily_pad", "action": "lily", "target": "pad", "other": "lily_pad", "caption": "Lily pads can sit on me.", "snappy": "Lily pads rest right on top!"},
-    {"tag": "occludes_vibration_signals", "action": "silence", "target": "vibrations", "caption": "I block vibrations.", "snappy": "Walk here — Sculk can't hear you!"},
-    {"tag": "beacon_base_blocks", "action": "pyramid", "target": "beacon", "caption": "I can form a beacon base.", "snappy": "Stack me to power a beacon!"},
-    {"tag": "climbable", "action": "wall", "target": "climb", "caption": "You can climb right up me.", "snappy": "You can climb straight up my side!"},
-    {"tag": "fall_damage_resetting", "action": "bounce", "target": "cushion", "caption": "I soften hard landings.", "snappy": "Land on me to soften your fall!"}
-  ],
-  "layer1_timbre": [
-    {"tag": "wool", "target": "guitar", "snappy": "Under a note block, I play guitar!"},
-    {"tag": "sand", "target": "snare", "snappy": "Under a note block, I'm a snare drum!"},
-    {"tag": "impermeable", "target": "hat", "snappy": "Under a note block, crisp hi-hat!"},
-    {"tag": "planks", "target": "bass", "snappy": "Under a note block, I drop the bass!"},
-    {"tag": "logs", "target": "bass", "snappy": "Under a note block, deep bass!"},
-    {"tag": "base_stone_overworld", "target": "basedrum", "snappy": "Under a note block, kick drum!"},
-    {"tag": "stone_bricks", "target": "basedrum", "snappy": "Under a note block, heavy kick drum!"}
+    {"tag": "convertible_to_mud", "action": "soak", "target": "mud", "other": "mud", "caption": "A water bottle turns me to mud.", "snappy": "Splash water — instant mud!", "extra_evidence": ["https://www.minecraft.net/en-us/article/block-month--mud"]}
   ],
   "relations": [
     {"action": "terrain", "target": "badlands", "source": "https://www.minecraft.net/en-us/article/around-block--badlands", "needs": [], "roles": {"red_sand": {"caption": "I cover the Badlands.", "snappy": "I blanket the Badlands!"}}},
@@ -88,51 +68,8 @@
   ],
   "layer2_physics": [
     {
-      "action": "glow",
-      "target": "light",
-      "caption": "I glow in the dark.",
-      "snappy": "Even in pitch black, I light the room!",
-      "evidence": "physics:light_level>0",
-      "members": [
-        "glowstone", "sea_lantern", "shroomlight", "magma_block", "redstone_lamp",
-        "ochre_froglight", "verdant_froglight", "pearlescent_froglight",
-        "jack_o_lantern", "lantern", "soul_lantern", "beacon", "crying_obsidian",
-        "respawn_anchor", "end_rod", "copper_bulb", "exposed_copper_bulb",
-        "weathered_copper_bulb", "oxidized_copper_bulb", "campfire", "soul_campfire",
-        "torch", "soul_torch", "redstone_torch", "amethyst_cluster", "glow_lichen",
-        "enchanting_table", "ender_chest", "brewing_stand", "conduit"
-      ]
-    },
-    {
-      "action": "blast",
-      "target": "tnt_proof",
-      "caption": "TNT can't blow me up.",
-      "snappy": "Set off TNT right here — I survive!",
-      "evidence": "physics:blast_resistance>=1200",
-      "members": [
-        "obsidian", "crying_obsidian", "ancient_debris", "netherite_block",
-        "respawn_anchor", "enchanting_table", "ender_chest", "bedrock",
-        "reinforced_deepslate", "#anvil"
-      ]
-    },
-    {
-      "action": "burn",
-      "target": "flammable",
-      "caption": "Fire can burn me away.",
-      "snappy": "Careful with fire — I burn right up!",
-      "evidence": "physics:flammable",
-      "members": [
-        "#wool", "#planks", "#logs_that_burn", "#leaves", "#wooden_fences",
-        "#wooden_stairs", "#wooden_slabs", "hay_block", "bookshelf", "tnt",
-        "dried_kelp_block", "bee_nest", "beehive", "bamboo_block", "target",
-        "scaffolding", "vine", "moss_block"
-      ]
-    },
-    {
       "action": "fall",
       "target": "gravity",
-      "caption": "No floor? Down I go.",
-      "snappy": "No floor underneath? I fall straight down!",
       "evidence": "physics:gravity",
       "members": [
         "sand", "red_sand", "gravel", "suspicious_sand", "suspicious_gravel",
@@ -182,7 +119,6 @@
       "leave_slime": {"blocks": ["honey_block"],         "action": "lift",    "target": "jelly",  "snappy": "Slime won't stick to my side!"},
       "cling":       {"blocks": ["honey_block"],         "action": "wall",    "target": "",       "snappy": "Slide right down my side in slow-mo!"},
       "gravity":     {"blocks": ["sand", "concrete_powder"],"action": "fall",    "target": "",       "snappy": "Break the floor — drops straight down!"},
-      "glass":       {"blocks": ["sand"],          "action": "smelt",   "target": "glass",  "snappy": "Smelt it straight into glass!"},
       "cactus":      {"blocks": ["sand"],          "action": "grow",    "target": "cactus", "snappy": "Cactus grows right on top!"},
       "dyes":        {"blocks": ["concrete_powder"],        "action": "palette", "target": "",       "snappy": "Comes in sixteen bright colors!"},
       "harden":      {"blocks": ["concrete_powder"],        "action": "flood",   "target": "solid",  "snappy": "Touch water — locks solid instantly!"},

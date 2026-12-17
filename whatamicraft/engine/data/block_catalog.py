@@ -59,8 +59,8 @@ def snappy_copy(row, *, rules=None):
     for key in (f'{action}:{target}', f"{action}:{row.get('count', '')}", action):
         if key in tpl:
             return tpl[key]
-    # 3. Matching layer1_tags or layer2_physics
-    for entry in (*cfg.get('layer1_tags', ()), *cfg.get('layer2_physics', ())):
+    # 3. Matching behavior tag
+    for entry in cfg.get('layer1_tags', ()):
         if entry.get('action') == action and entry.get('target') == target and entry.get('snappy'):
             return entry['snappy']
     return row.get('caption', '')
@@ -128,8 +128,8 @@ def _matches_member(index, block_id, member):
 
 def detect_animations(index, block_id, *, rules=None, exceptions=None):
     """Detect all candidate animations for any block across 3 declarative layers:
-    - Layer 1: automatic from minecraft_data.json (tools, tags, note-block timbre, recipes, ore strata)
-    - Layer 2: universal physical properties from block_rules.json (glow, blast, burn, fall)
+    - Layer 1: automatic from minecraft_data.json (pickaxe, tags, recipes, ore strata)
+    - Layer 2: physical behavior also used by difficulty (gravity)
     - Layer 3: JSON-only curated exceptions from catalog.json
     """
     cfg = rules or _RULES
@@ -146,19 +146,12 @@ def detect_animations(index, block_id, *, rules=None, exceptions=None):
 
     # --- Layer 1: automatic from minecraft_data.json ---
     if block_id in index.blocks:
-        tier = _tool_tier(tags)
-        for spec in cfg.get('layer1_tools', ()):
-            if spec['tag'] in tags:
-                add(1, 'tool', f"{tier}:{spec['tool']}", f"tags/block/{spec['tag']}")
+        if 'mineable/pickaxe' in tags:
+            add(1, 'tool', f'{_tool_tier(tags)}:pickaxe', 'tags/block/mineable/pickaxe')
 
         for spec in cfg.get('layer1_tags', ()):
             if spec['tag'] in tags:
                 add(1, spec['action'], spec['target'], f"tags/block/{spec['tag']}")
-
-        for spec in cfg.get('layer1_timbre', ()):
-            if spec['tag'] in tags:
-                add(1, 'timbre', spec['target'], f"tags/block/{spec['tag']}")
-                break
 
         # Recipes (smelting/blasting/smoking -> bake, stonecutting -> cut, crafting -> matrix)
         recipes = index.data.get('recipes', {})
@@ -238,12 +231,9 @@ def validate_against_knowledge(index, *, rules=None, exceptions=None):
         if block_id not in blocks:
             errors.append(f'{origin}: falta bloque {block_id}')
 
-    for spec in cfg.get('layer1_tools', ()):
-        require_tag('layer1_tools', spec['tag'])
+    require_tag('pickaxe tools', 'mineable/pickaxe')
     for spec in cfg.get('layer1_tags', ()):
         require_tag(f"layer1_tags({spec['action']})", spec['tag'])
-    for spec in cfg.get('layer1_timbre', ()):
-        require_tag(f"layer1_timbre({spec['target']})", spec['tag'])
 
     for spec in cfg.get('layer2_physics', ()):
         origin = f"layer2_physics({spec['action']})"

@@ -12,6 +12,7 @@ import unittest
 
 import whatamicraft.engine.data.block_catalog as bc
 from whatamicraft.engine.data.minecraft_data import Index, read
+from whatamicraft.engine.planning.composer import check_manual
 
 
 class BlockCatalogTests(unittest.TestCase):
@@ -20,21 +21,20 @@ class BlockCatalogTests(unittest.TestCase):
         cls.data = read()
         cls.ix = Index(cls.data)
 
-    def test_layer1_detects_tools_tags_timbre_recipes_and_strata(self):
-        # Magma block: Layer 1 pickaxe + bubbles:down + fire:gold; Layer 2 glow
+    def test_layer1_detects_pickaxe_tags_recipes_and_strata(self):
+        # Magma block: Layer 1 pickaxe + bubbles:down + fire:gold
         magma = bc.detect_animations(self.ix, 'magma_block')
         actions = {(a['layer'], a['action'], a['target']) for a in magma}
         self.assertIn((1, 'tool', 'wooden:pickaxe'), actions)
         self.assertIn((1, 'bubbles', 'down'), actions)
         self.assertIn((1, 'fire', 'gold'), actions)
-        self.assertIn((2, 'glow', 'light'), actions)
+        self.assertNotIn((2, 'glow', 'light'), actions)
 
-        # Oak planks: Layer 1 axe + bass timbre + crafting; Layer 2 burn (via #planks tag!)
+        # Oak planks: crafting survives; diagnostic-only axe, timbre and burn do not.
         planks = bc.detect_animations(self.ix, 'oak_planks')
         p_actions = {(a['layer'], a['action']) for a in planks}
-        self.assertIn((1, 'tool', 'wooden:axe'), {(a['layer'], a['action'], a['target']) for a in planks})
-        self.assertIn((1, 'timbre'), p_actions)
-        self.assertIn((2, 'burn'), p_actions)
+        self.assertIn((1, 'matrix'), p_actions)
+        self.assertTrue({(1, 'tool'), (1, 'timbre'), (2, 'burn')}.isdisjoint(p_actions))
 
         # Diamond ore: Layer 1 strata + iron pickaxe + bake
         ore = bc.detect_animations(self.ix, 'diamond_ore')
@@ -44,19 +44,13 @@ class BlockCatalogTests(unittest.TestCase):
         self.assertIn((1, 'bake'), o_actions)
 
     def test_layer2_physics_supports_direct_ids_and_tags(self):
-        obs = {(a['layer'], a['action']) for a in bc.detect_animations(self.ix, 'obsidian')}
-        self.assertIn((2, 'blast'), obs)
-        self.assertIn((1, 'tool'), obs)
+        sand = {(a['layer'], a['action']) for a in bc.detect_animations(self.ix, 'sand')}
+        self.assertIn((2, 'fall'), sand)
 
         # Concrete powder falls via #concrete_powders tag in JSON!
         cp = {(a['layer'], a['action']) for a in bc.detect_animations(self.ix, 'red_concrete_powder')}
         self.assertIn((2, 'fall'), cp)
-        self.assertIn((1, 'tool'), cp)
-
-        # Hay block burns + cushion (fall_damage_resetting) + hoe tool
-        hay = {(a['layer'], a['action']) for a in bc.detect_animations(self.ix, 'hay_block')}
-        self.assertIn((1, 'tool'), hay)
-        self.assertIn((2, 'burn'), hay)
+        self.assertNotIn((1, 'tool'), cp)
 
     def test_layer3_curated_exceptions_are_pure_json(self):
         # Verify adding a brand-new exception purely via JSON (no Python edits!) works immediately
@@ -86,10 +80,11 @@ class BlockCatalogTests(unittest.TestCase):
     def test_coverage_across_real_minecraft_blocks(self):
         rep = bc.coverage_report(self.ix)
         self.assertEqual(rep['total_blocks'], len(self.ix.blocks))
-        # Over 70% of all Minecraft blocks should get at least 1 animation automatically!
-        self.assertGreater(rep['blocks_with_1plus'], 900)
-        self.assertGreater(rep['blocks_with_2plus'], 450)
-        self.assertGreater(rep['blocks_with_3plus'], 120)
+        self.assertGreaterEqual(rep['total_blocks'], rep['blocks_with_1plus'])
+        self.assertGreaterEqual(rep['blocks_with_1plus'], rep['blocks_with_2plus'])
+        self.assertGreaterEqual(rep['blocks_with_2plus'], rep['blocks_with_3plus'])
+        self.assertGreater(rep['blocks_with_3plus'], 0)
+        self.assertTrue({'glow', 'burn', 'blast'}.isdisjoint(rep['by_action']))
         # Every layer and every declared rule action must actually cover >= 1 block (no dead rules)
         self.assertEqual(set(rep['by_layer']), {1, 2, 3})
         rules = bc.load_rules()
@@ -120,17 +115,16 @@ class BlockCatalogTests(unittest.TestCase):
 
         # Missing Layer 2 physics direct block
         broken_phys_blk = deepcopy(self.data)
-        broken_phys_blk['blocks'].remove('glowstone')
+        broken_phys_blk['blocks'].remove('dragon_egg')
         with self.assertRaises(ValueError) as ctx:
             bc.validate_against_knowledge(Index(broken_phys_blk))
-        self.assertIn('glowstone', str(ctx.exception))
+        self.assertIn('dragon_egg', str(ctx.exception))
 
-        # Missing Layer 1 timbre tag
-        broken_timbre = deepcopy(self.data)
-        broken_timbre['block_tags']['impermeable'] = []
-        with self.assertRaises(ValueError) as ctx:
-            bc.validate_against_knowledge(Index(broken_timbre))
-        self.assertIn('impermeable', str(ctx.exception))
+    def test_sand_card_does_not_depend_on_glass_recipe(self):
+        data = deepcopy(self.data)
+        del data['recipes']['glass']
+        card = check_manual(data, {'sand': bc.catalog()['sand']})['sand']
+        self.assertEqual([r['fact'] for r in card['clues']], ['gravity', 'cactus', 'dunes'])
 
 
 if __name__ == '__main__':

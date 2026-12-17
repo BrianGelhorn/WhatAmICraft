@@ -117,7 +117,7 @@ def matching_blocks(index, row, *, rules=None):
     if rel_matches:
         return rel_matches & index.blocks
 
-    # 9. Layer 2 physics (glow, blast, burn, fall)
+    # 9. Physical clues (gravity)
     for phys in cfg.get('layer2_physics', ()):
         if phys['action'] == action:
             mset = set()

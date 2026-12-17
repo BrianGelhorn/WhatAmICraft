@@ -40,7 +40,7 @@ def tool(index, key):
 TAGS = [
     (s['tag'], s['action'], s['target'], s['caption'], s['other'])
     for s in LAYER1_TAGS
-    if s.get('other') and s['tag'] not in ('convertable_to_mud', 'supports_lily_pad')
+    if s.get('other')
 ]
 RELATIONS = [
     (r['action'], r['target'], r['source'], {k: v['caption'] for k, v in r['roles'].items()}, tuple(r.get('needs', ())))
@@ -379,11 +379,8 @@ def check_manual(data, cards):
             key, 1, [[item]] * amount, 'crafting_shapeless' if key == 'packed_ice' else 'crafting_shaped'
         ):
             raise ValueError('La receta cambió: ' + key)
-    if 'sand' in cards and (
-        'supports_cactus' not in ix.tags['sand'] or 'glass' not in ix.uses['sand']
-        or data['recipes']['glass']['method'] != 'smelting' or data['recipes']['glass']['output'] != 'glass'
-    ):
-        raise ValueError('Faltan datos para las pistas de arena')
+    if 'sand' in cards and 'supports_cactus' not in ix.tags['sand']:
+        raise ValueError('Falta soporte de cactus para la pista de arena')
     if 'concrete_powder' in cards:
         powders = data['block_tags'].get('concrete_powders') or data['block_tags'].get('concrete_powder')
         if not powders or len(powders) != 16:
