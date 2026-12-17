@@ -67,7 +67,7 @@ class BlockCatalogTests(unittest.TestCase):
 
         cat_json = {
             'sponge': {
-                'answer': ['SPONGE'], 'theme': 'amber', 'cover': 1.0,
+                'answer': ['SPONGE'], 'theme': 'amber',
                 'clues': [
                     ['absorb', 'I soak up water fast.'],
                     ['dry', 'A furnace dries me out.'],

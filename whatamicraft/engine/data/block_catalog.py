@@ -79,13 +79,13 @@ def compile_card(key, card, *, rules=None):
     fixed = exc['fixed']
     facts = {n: Fact(tuple(s['blocks']), s['action'], s.get('target', '')) for n, s in exc['facts'].items()}
 
-    if not isinstance(card, dict) or set(card) != {'answer', 'theme', 'cover', 'clues'}:
+    if not isinstance(card, dict) or set(card) != {'answer', 'theme', 'clues'}:
         raise ValueError('Campos de ficha inválidos')
     if card['answer'] != key.upper().split('_'):
         raise ValueError('El ID del bloque y la respuesta deben coincidir')
     theme = card['theme']
-    if not isinstance(theme, str) or theme not in colors or type(card['cover']) not in (int, float) or not 0 <= card['cover'] < 2.8:
-        raise ValueError('Tema o instante de portada inválido')
+    if not isinstance(theme, str) or theme not in colors:
+        raise ValueError('Tema inválido')
     if (theme == 'sky') != (key == 'daylight_detector') or (theme == 'music') != (key == 'note_block'):
         raise ValueError('Tema incompatible')
     clues = card['clues']

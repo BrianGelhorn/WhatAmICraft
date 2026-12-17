@@ -54,10 +54,6 @@ SETS = {
  'frost': 'blue_ice obsidian soul_soil basalt stone quartz_block redstone_lamp',
 }
 THEME={k:t for t,keys in SETS.items() for k in keys.split()}
-COVERS={'bubbles':1.22,'react':.72,'forge':.76,'gate':1.9,'fire':1.22,'drive':1.19,
-        'current':1.35,'fall':.86,'garden':1.9,'grow':1.79,'torch':1.34,'boat':.8,
-        'matrix':1.94,'bake':2.06,'smelt':2.1,'tool':1.35,'cut':1.96,'soak':.85,'assemble':1.64}
-COVERS.update(terrain=1.98,limit=2,pillar=2,wax=1.25,timbre=1.75,vault=1.71,buoy=1.5,swatch=2.3,lily=1.85,hop=.64)
 MC='https://www.minecraft.net/en-us/article/'
 
 # Patterns specify only drawable recipes. The database must confirm ingredient
@@ -225,7 +221,7 @@ def compose(data,take=0):
         _, chosen, funnel = options[take%len(options)]
         rows=[dict(r,color=col,snappy=snappy_copy(r)) for r,col in zip(chosen,COLORS[theme])]
         cards[key]=dict(id=key,theme=theme,answer=key.upper().split('_'),
-            source='java-'+data['java']+'+rules06',family='mix',cover=COVERS[rows[0]['action']],
+            source='java-'+data['java']+'+rules06',family='mix',
             clues=rows,funnel=funnel,options=len(options),take=take%len(options))
     return cards
 
@@ -260,9 +256,6 @@ def diversify(cards,data):
     for k in sorted(options,key=lambda k:len(options[k])):
         claim(k,set())
     return {k:selected.get(k,c) for k,c in cards.items()}
-
-
-FAMILY_COVERS = {'strata': 1.7, 'pyramid': 1.6, 'silence': 1.45, 'tool': 1.31, 'loom': 2.3}
 
 
 def family_candidates(index, key):
@@ -350,7 +343,7 @@ def automatic(data=None):
         sig = tuple(sorted(r['fact'] for r in rows))
         signatures[sig].append(key)
         card = dict(id=key, answer=words, theme=theme,
-                    cover=FAMILY_COVERS[rows[0]['action']], clues=rows, family=family,
+                    clues=rows, family=family,
                     source='java-' + index.data['java'])
         card['funnel'] = evaluate_funnel(card, index)
         cards[key] = card

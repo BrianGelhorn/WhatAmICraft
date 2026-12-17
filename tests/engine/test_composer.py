@@ -46,7 +46,7 @@ class Composed(unittest.TestCase):
                     self.assertTrue(any(3*j<=t<3*j+3 for t,_,_ in audio))
                 self.assertTrue(all(0<=t<14 for t,_,_ in audio))
                 frame,_=compile_episode(c)
-                for t in (c['cover'],4.63,8.57,12.04):
+                for t in (.78,4.63,8.57,12.04):
                     self.assertEqual(frame(t,144).get_height(),256)
 
     def test_guardrails(self):

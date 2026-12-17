@@ -124,7 +124,7 @@ def run(cards, chosen, out, draft, workers, *, classic=False, short=False, voice
             folder=Path(scratch)
             path=folder/(base+'.mp4')
             length = edition.get('seconds', LENGTH)
-            cover_t = card['cover'] if classic else (0.70 if edition.get('edition') == 10 else .78)
+            cover_t = 0.70 if edition.get('edition') == 10 else .78
             use_viral_thumb = (thumb_style != 'frame') and not classic and not short and not v09
             cover_fn = None
             thumb_meta = {}

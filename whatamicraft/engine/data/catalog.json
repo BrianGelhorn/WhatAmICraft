@@ -1,6 +1,6 @@
 {
   "ice": {
-    "answer": ["ICE"], "theme": "frost", "cover": 0.72,
+    "answer": ["ICE"], "theme": "frost",
     "clues": [
       ["glide", "Boats fly across me."],
       ["pond", "Lily pads can sit on me."],
@@ -8,7 +8,7 @@
     ]
   },
   "packed_ice": {
-    "answer": ["PACKED","ICE"], "theme": "frost", "cover": 1.2,
+    "answer": ["PACKED","ICE"], "theme": "frost",
     "clues": [
       ["resist", "Torchlight can't melt me."],
       ["glide", "Boats race across me."],
@@ -16,7 +16,7 @@
     ]
   },
   "honey_block": {
-    "answer": ["HONEY","BLOCK"], "theme": "amber", "cover": 0.9,
+    "answer": ["HONEY","BLOCK"], "theme": "amber",
     "clues": [
       ["cling", "Slide down my side slowly."],
       ["leave_slime", "Slime won't stick to me."],
@@ -24,7 +24,7 @@
     ]
   },
   "sand": {
-    "answer": ["SAND"], "theme": "amber", "cover": 1.07,
+    "answer": ["SAND"], "theme": "amber",
     "clues": [
       ["gravity", "No support? I fall."],
       ["cactus", "A cactus grows on me."],
@@ -32,7 +32,7 @@
     ]
   },
   "concrete_powder": {
-    "answer": ["CONCRETE","POWDER"], "theme": "reef", "cover": 1.7,
+    "answer": ["CONCRETE","POWDER"], "theme": "reef",
     "clues": [
       ["dyes", "I come in 16 colors."],
       ["gravity", "Take my floor away. I fall."],
@@ -40,7 +40,7 @@
     ]
   },
   "slime_block": {
-    "answer": ["SLIME","BLOCK"], "theme": "reef", "cover": 0.47,
+    "answer": ["SLIME","BLOCK"], "theme": "reef",
     "clues": [
       ["carry", "Stone sticks to my sides."],
       ["leave_honey", "Honey stays behind."],
@@ -48,7 +48,7 @@
     ]
   },
   "daylight_detector": {
-    "answer": ["DAYLIGHT","DETECTOR"], "theme": "sky", "cover": 1.18,
+    "answer": ["DAYLIGHT","DETECTOR"], "theme": "sky",
     "clues": [
       ["dark", "Torchlight? Nothing."],
       ["sunrise", "More sun, more power."],
@@ -56,7 +56,7 @@
     ]
   },
   "note_block": {
-    "answer": ["NOTE","BLOCK"], "theme": "music", "cover": 0.09,
+    "answer": ["NOTE","BLOCK"], "theme": "music",
     "clues": [
       ["drum", "Stone gives me a bass drum."],
       ["guitar", "Wool gives me a guitar."],
