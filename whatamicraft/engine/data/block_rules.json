@@ -1,31 +1,8 @@
 {
   "schema": 1,
-  "colors": {
-    "frost": ["6ff6ff", "ecaeff", "ffd15f"],
-    "amber": ["ffcd59", "a4ff76", "67f4fc"],
-    "reef": ["79ffb6", "ffb951", "78e7ff"],
-    "sky": ["ffbc53", "ffdd48", "73f3ff"],
-    "music": ["69faff", "ff88bd", "ffd651"]
-  },
   "note_source": "https://minecraft.wiki/w/Note_Block#Instruments",
-  "pigments": {
-    "white": "f4f1e8", "light_gray": "b7b5ab", "gray": "505c69", "black": "37354a",
-    "brown": "98603e", "red": "ee464b", "orange": "ff8721", "yellow": "ffda37",
-    "lime": "91e732", "green": "51832f", "cyan": "20b6b3", "light_blue": "57c9ff",
-    "blue": "3c5cd8", "purple": "9844e3", "magenta": "d547ba", "pink": "ff96c1"
-  },
-  "gems": {
-    "diamond": ["d9ffff", "30e4ee", "006481"],
-    "emerald": ["ddffec", "39ef8e", "086344"],
-    "gold_ingot": ["fff4b3", "ffbc27", "b85a18"],
-    "iron_ingot": ["ffffff", "dedee4", "65768b"],
-    "netherite_ingot": ["d4b4b3", "705769", "251c3c"],
-    "copper_ingot": ["ffe5be", "f98d52", "ad432b"],
-    "redstone": ["ffbda5", "ff3238", "9d0327"],
-    "lapis_lazuli": ["b4eaff", "507aff", "132772"],
-    "coal": ["9898ad", "333548", "120e24"],
-    "quartz": ["ffffff", "ffe6ca", "bd856b"]
-  },
+  "wool_colors": ["white", "light_gray", "gray", "black", "brown", "red", "orange", "yellow", "lime", "green", "cyan", "light_blue", "blue", "purple", "magenta", "pink"],
+  "supported_resources": ["diamond", "emerald", "gold_ingot", "iron_ingot", "netherite_ingot", "copper_ingot", "redstone", "lapis_lazuli", "coal", "quartz"],
   "rocks": {
     "#stone_ore_replaceables": "stone",
     "#deepslate_ore_replaceables": "deepslate",

@@ -11,6 +11,7 @@ import tempfile
 import unittest
 
 import whatamicraft.engine.data.block_catalog as bc
+from whatamicraft.engine.data.block_palettes import GEMS, PIGMENTS
 from whatamicraft.engine.data.minecraft_data import Index, read
 from whatamicraft.engine.planning.composer import check_manual
 
@@ -20,6 +21,10 @@ class BlockCatalogTests(unittest.TestCase):
     def setUpClass(cls):
         cls.data = read()
         cls.ix = Index(cls.data)
+
+    def test_supported_blocks_have_visual_palettes(self):
+        self.assertEqual(set(bc.WOOL_COLORS), set(PIGMENTS))
+        self.assertLessEqual(bc.SUPPORTED_RESOURCES, GEMS.keys())
 
     def test_layer1_detects_pickaxe_tags_recipes_and_strata(self):
         # Magma block: Layer 1 pickaxe + bubbles:down + fire:gold

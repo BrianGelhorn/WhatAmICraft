@@ -4,13 +4,13 @@ from itertools import combinations
 from collections import Counter, defaultdict
 from whatamicraft.engine.data.minecraft_data import Index, read
 from whatamicraft.engine.planning.difficulty import giveaway, evaluate_funnel, order_as_funnel
+from whatamicraft.engine.data.block_palettes import COLORS
 from whatamicraft.engine.data.block_catalog import (
-    COLORS,
-    GEMS,
+    SUPPORTED_RESOURCES,
     TAG_CLUES,
     METAL,
     NOTE_SOURCE,
-    PIGMENTS,
+    WOOL_COLORS,
     RELATIONS as _JSON_RELATIONS,
     ROCKS,
     snappy_copy,
@@ -276,7 +276,7 @@ def family_candidates(index, key):
             if r['method'] != 'smelting' or r['count'] != 1 or r['slots'] != [[key]]:
                 continue
             item = r['output']
-            if item not in GEMS:
+            if item not in SUPPORTED_RESOURCES:
                 continue
             base = hint('strata', rock, 'I can form in ' + rock + '.',
                         'worldgen/feature/' + feature,
@@ -292,7 +292,7 @@ def family_candidates(index, key):
             if len(r['slots'][0]) != 1:
                 continue
             item = r['slots'][0][0]
-            if item not in GEMS or r['slots'] != [[item]] * 9:
+            if item not in SUPPORTED_RESOURCES or r['slots'] != [[item]] * 9:
                 continue
             if key not in METAL or key != item.removesuffix('_ingot') + '_block':
                 continue
@@ -304,11 +304,11 @@ def family_candidates(index, key):
             yield ('metal', 'base', item, rows)
     if 'wool' in tags and 'occludes_vibration_signals' in tags and key.endswith('_wool'):
         dye = key[:-5]
-        if dye not in PIGMENTS:
+        if dye not in WOOL_COLORS:
             return
         if 'note_block' not in index.blocks or key not in data['item_tags'].get('wool', []):
             return
-        if set(data['block_tags']['wool']) != {color + '_wool' for color in PIGMENTS}:
+        if set(data['block_tags']['wool']) != {color + '_wool' for color in WOOL_COLORS}:
             return
         rows = [hint('silence', 'vibrations', 'I block vibrations.', 'tags/block/occludes_vibration_signals'),
                 hint('timbre', 'strings', 'I give note blocks a guitar.', NOTE_SOURCE, 'tags/block/wool'),
@@ -333,7 +333,7 @@ def automatic(data=None):
             continue
         theme = {'deepslate': 'frost', 'stone': 'reef', 'netherrack': 'amber', 'base': 'amber', 'thread': 'reef'}[rock]
         if family == 'fabric':
-            theme = ['frost', 'amber', 'reef'][list(PIGMENTS).index(item) % 3]
+            theme = ['frost', 'amber', 'reef'][WOOL_COLORS.index(item) % 3]
         for row, color in zip(rows, COLORS[theme]):
             row['color'] = color
             row['snappy'] = snappy_copy(row)

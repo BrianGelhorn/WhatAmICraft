@@ -78,7 +78,7 @@ def buoy(c,u,row,mat):
         rect(c,524+237*sin(i*73),999-302*q,11,14,'ffb62d',.97-q*.95)
 
 def swatch(c,u,row,mat):
-    from whatamicraft.engine.data.block_catalog import PIGMENTS
+    from whatamicraft.engine.data.block_palettes import PIGMENTS
     stand(c,u,mat,k=216)
     dye=row['target']
     for j,(key,col) in enumerate(PIGMENTS.items()):

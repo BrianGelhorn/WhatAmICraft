@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 import re
 
+from whatamicraft.engine.data.block_palettes import COLORS
+
 ROOT = Path(__file__).resolve().parent
 RULES_PATH = ROOT / 'block_rules.json'
 CATALOG_PATH = ROOT / 'catalog.json'
@@ -25,10 +27,9 @@ def load_rules(path=RULES_PATH):
 
 
 _RULES = load_rules()
-COLORS = {k: tuple(v) for k, v in _RULES['colors'].items()}
 NOTE_SOURCE = _RULES['note_source']
-PIGMENTS = dict(_RULES['pigments'])
-GEMS = {k: tuple(v) for k, v in _RULES['gems'].items()}
+WOOL_COLORS = tuple(_RULES['wool_colors'])
+SUPPORTED_RESOURCES = frozenset(_RULES['supported_resources'])
 ROCKS = dict(_RULES['rocks'])
 METAL = {k: tuple(v) for k, v in _RULES['metal'].items()}
 TAG_CLUES = list(_RULES.get('tag_clues', ()))
@@ -68,7 +69,6 @@ def snappy_copy(row, *, rules=None):
 
 def compile_card(key, card, *, rules=None):
     cfg = rules or _RULES
-    colors = {k: tuple(v) for k, v in cfg['colors'].items()}
     exc = cfg['exceptions']
     fixed = exc['fixed']
     facts = {n: Fact(tuple(s['blocks']), s['action'], s.get('target', '')) for n, s in exc['facts'].items()}
@@ -78,7 +78,7 @@ def compile_card(key, card, *, rules=None):
     if card['answer'] != key.upper().split('_'):
         raise ValueError('El ID del bloque y la respuesta deben coincidir')
     theme = card['theme']
-    if not isinstance(theme, str) or theme not in colors:
+    if not isinstance(theme, str) or theme not in COLORS:
         raise ValueError('Tema inválido')
     if (theme == 'sky') != (key == 'daylight_detector') or (theme == 'music') != (key == 'note_block'):
         raise ValueError('Tema incompatible')
@@ -86,7 +86,7 @@ def compile_card(key, card, *, rules=None):
     if not isinstance(clues, list) or len(clues) != 3:
         raise ValueError('Se requieren tres pistas')
     rows, names = [], []
-    for clue, color in zip(clues, colors[theme]):
+    for clue, color in zip(clues, COLORS[theme]):
         if not isinstance(clue, list) or len(clue) != 2 or not all(isinstance(x, str) for x in clue):
             raise ValueError('Se esperan un hecho y una frase por pista')
         name, text = clue

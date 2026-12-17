@@ -213,18 +213,18 @@ def validate_access_contract(data):
             req_block('block_catalog.ROCKS', host)
         if not any(h == host for pairs in hosts.values() for _, h in pairs):
             errors.append(f'block_catalog.ROCKS: ningún ore usa host {host}')
-    for gem in block_catalog.GEMS:
-        req_item('block_catalog.GEMS', gem)
+    for gem in block_catalog.SUPPORTED_RESOURCES:
+        req_item('block_catalog.SUPPORTED_RESOURCES', gem)
     for metal_blk in block_catalog.METAL:
         req_block('block_catalog.METAL', metal_blk)
         req_btag('block_catalog.METAL', 'beacon_base_blocks', member=metal_blk)
-    expected_wools = {c + '_wool' for c in block_catalog.PIGMENTS}
+    expected_wools = {c + '_wool' for c in block_catalog.WOOL_COLORS}
     if set(btags.get('wool', [])) != expected_wools:
-        errors.append('block_catalog.PIGMENTS: tags/block/wool dejó de coincidir con los 16 colores esperados')
+        errors.append('block_catalog.WOOL_COLORS: tags/block/wool dejó de coincidir con los 16 colores esperados')
     for w in sorted(expected_wools):
-        req_block('block_catalog.PIGMENTS', w)
-        req_itag('block_catalog.PIGMENTS', 'wool', member=w)
-        req_btag('block_catalog.PIGMENTS', 'occludes_vibration_signals', member=w)
+        req_block('block_catalog.WOOL_COLORS', w)
+        req_itag('block_catalog.WOOL_COLORS', 'wool', member=w)
+        req_btag('block_catalog.WOOL_COLORS', 'occludes_vibration_signals', member=w)
     req_block('composer', 'note_block')
 
     # 4) composer.py accessed tags, blocks, items, item_tags, recipes

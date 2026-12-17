@@ -1,7 +1,7 @@
 """Illustrations for inferred facts. All shapes, motifs and colors are original."""
 from math import sin,cos,pi,exp
 from whatamicraft.engine.visual.art import WHITE, INK, grad, rect, poly, glow, label, sparkle, View
-from whatamicraft.engine.data.block_catalog import GEMS, PIGMENTS
+from whatamicraft.engine.data.block_palettes import GEMS, PIGMENTS
 from whatamicraft.engine.script.timeline import ease, sat
 from whatamicraft.engine.visual.music import burst
 from whatamicraft.engine.visual.shots import stand, spray

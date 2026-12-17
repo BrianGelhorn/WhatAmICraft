@@ -6,7 +6,7 @@ from whatamicraft.engine.visual.music import burst
 from whatamicraft.engine.visual.shots import stand, spray
 from whatamicraft.engine.visual.scene import duck
 from whatamicraft.engine.visual.procedural_art import gem
-from whatamicraft.engine.data.block_catalog import GEMS
+from whatamicraft.engine.data.block_palettes import GEMS
 
 # Faithful 16x16 Minecraft-inspired voxel palettes (highlight, body, deep shadow)
 PAIRS={
