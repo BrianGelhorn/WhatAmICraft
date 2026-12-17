@@ -2,9 +2,9 @@
 
 Each shot module owns its action's cues in shot-local time; this module places
 them on the episode timeline and adds the reveal accents that depend on the
-block material.
+block ID.
 """
-from whatamicraft.engine.data.block_catalog import material_reveal
+from whatamicraft.engine.data.block_catalog import block_reveal
 from whatamicraft.engine.visual.shots import SHOT_SPECS
 from whatamicraft.engine.script.timeline import REVEAL
 
@@ -31,6 +31,6 @@ def events(card):
                 yield start + t, s, n
         else:
             raise ValueError(f'No sound for {action}')
-    reveal = material_reveal(card['material'])
+    reveal = block_reveal(card['id'])
     for t, effect, variant in reveal.get('cues', ()):
         yield REVEAL + t, effect, variant

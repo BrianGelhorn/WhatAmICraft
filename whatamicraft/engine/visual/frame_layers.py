@@ -12,6 +12,7 @@ import subprocess
 import time
 import cairo as ca
 
+from whatamicraft.engine.visual.block_appearance import appearance_key
 from whatamicraft.engine.visual.art import WHITE, View, glow, label, poly, rect
 from whatamicraft.engine.visual.music import burst
 from whatamicraft.engine.visual.short_scene import CENTER, GOLD, MINT, camera, draw_shot, heading
@@ -44,7 +45,7 @@ def stage_backdrop(c, t, card, mode, rows, lines):
 
 # --- Stage 2: Main Subject / Animated Scene (no text, no particles, no HUD) ---
 def _reveal_subject(c, age, card, rows):
-    mat = card['material']
+    mat = appearance_key(card)
     pop = sin(age * 17) * exp(-6 * age)
     first = rows[0]
     replay = first['action'] in REPRISE
@@ -64,7 +65,7 @@ def _reveal_subject(c, age, card, rows):
 def stage_subject(c, t, card, mode, rows, lines):
     if mode == 'duel':
         won = t >= REVEAL
-        for i, (mat, _name, tint) in enumerate([('mix:soul_sand', 'SOUL SAND', MINT), (card['material'], 'MAGMA', 'ff9365')]):
+        for i, (mat, _name, tint) in enumerate([('mix:soul_sand', 'SOUL SAND', MINT), (appearance_key(card), 'MAGMA', 'ff9365')]):
             x = 288 + 450 * i
             y = 930 + 28 * sin(4 * t + i * pi) + (-1 if not i else 1) * (132 * ease((t - 6.8) / .45) if won else 0)
             beat = exp(-4 * max(0, t - 2 - .65 * i)) if t >= 2 + .65 * i else 0
@@ -77,7 +78,7 @@ def stage_subject(c, t, card, mode, rows, lines):
         r = 379 + 14 * sin(4 * t)
         glow(c, x, y, 555, 'ff985a', .41)
         c.save(); c.arc(x, y, r, 0, 2 * pi); c.clip()
-        cube(c, card['material'], x + 125 * sin(t * 3), y + 120, 2100 - 840 * ease(t / 2), .32 + .39 * t)
+        cube(c, appearance_key(card), x + 125 * sin(t * 3), y + 120, 2100 - 840 * ease(t / 2), .32 + .39 * t)
         c.restore()
     else:
         i = min(2, int(t / 2)); age = t - 2 * i
@@ -123,7 +124,7 @@ def stage_fx(c, t, card, mode, rows, lines):
 
     if mode == 'duel':
         won = t >= REVEAL
-        for i, (_mat, _name, col) in enumerate([('mix:soul_sand', 'SOUL SAND', MINT), (card['material'], 'MAGMA', 'ff9365')]):
+        for i, (_mat, _name, col) in enumerate([('mix:soul_sand', 'SOUL SAND', MINT), (appearance_key(card), 'MAGMA', 'ff9365')]):
             x = 288 + 450 * i
             y = 930 + 28 * sin(4 * t + i * pi) + (-1 if not i else 1) * (132 * ease((t - 6.8) / .45) if won else 0)
             for j in range(16):
@@ -152,7 +153,7 @@ def stage_overlay(c, t, card, mode, rows, lines):
         won = t >= REVEAL
         label(c, 'Which block', 515, 312, 96, WHITE, 811, 15)
         label(c, 'pulls you down?', 515, 425, 109, GOLD, 865, 16)
-        for i, (_mat, name, tint) in enumerate([('mix:soul_sand', 'SOUL SAND', MINT), (card['material'], 'MAGMA', 'ff9365')]):
+        for i, (_mat, name, tint) in enumerate([('mix:soul_sand', 'SOUL SAND', MINT), (appearance_key(card), 'MAGMA', 'ff9365')]):
             x = 288 + 450 * i
             label(c, 'AB'[i], x, 615, 100, tint, 300, 14)
             label(c, name, x, 1300, 62, tint, 396, 10)

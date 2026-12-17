@@ -9,13 +9,13 @@ from whatamicraft.engine.script.timeline import CUTS, REPRISE, SHORT_LENGTH as L
 
 
 def cues(card, rows):
-    if card['material'] == 'speaker':
+    if card['id'] == 'note_block':
         from whatamicraft.engine.script.timeline import SOLOS
         for i, beats in enumerate(SOLOS):
             for beat in beats:
                 yield CUTS[i]+beat*(CUTS[i+1]-CUTS[i])/3, ('impact','note_strings','note_bell')[i], 0
         return
-    if card['material'] == 'solar':
+    if card['id'] == 'daylight_detector':
         for n in range(10):
             yield 2.2+.14*n, 'plink', n
             yield 4.78+.14*n, 'plink', n

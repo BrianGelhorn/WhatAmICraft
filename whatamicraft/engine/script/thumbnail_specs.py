@@ -10,6 +10,7 @@ from any block card:
 from dataclasses import dataclass
 import hashlib
 import re
+from whatamicraft.engine.visual.block_appearance import appearance_key
 
 THUMBNAIL_STYLES = ('split_peek', 'macro_zoom', 'versus_bait', 'danger_clue', 'close_up', 'case_file')
 
@@ -209,7 +210,6 @@ _FALLBACK_DECOYS = ('STONE', 'GOLD', 'WOOL', 'ice', 'sand', 'jelly', 'honey', 'g
 @dataclass(frozen=True)
 class ThumbnailPlan:
     block_id: str
-    material: str
     style: str
     family: str
     theme: FamilyTheme
@@ -320,13 +320,13 @@ def build_thumbnail_plan(
     aspect: str = '9:16',
 ) -> ThumbnailPlan:
     """Deterministically build a zero-spoiler viral thumbnail plan for any block card."""
-    if not isinstance(card, dict) or not card.get('id') or not card.get('material'):
-        raise ValueError('La miniatura requiere una ficha con id y material')
+    if not isinstance(card, dict) or not card.get('id'):
+        raise ValueError('La miniatura requiere una ficha con id')
     if aspect not in ('9:16', '16:9'):
         raise ValueError(f'Relación de aspecto inválida: {aspect!r}. Usá 9:16 o 16:9.')
 
     block_id = str(card['id'])
-    material = str(card['material'])
+    material = appearance_key(card)
     key = f'{block_id}:{seed_key or ""}'
     seed = _stable_int(key)
 
@@ -360,7 +360,6 @@ def build_thumbnail_plan(
     }
     plan = ThumbnailPlan(
         block_id=block_id,
-        material=material,
         style=chosen_style,
         family=family,
         theme=theme,

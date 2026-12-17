@@ -224,7 +224,7 @@ def compose(data,take=0):
         theme=THEME[key]
         _, chosen, funnel = options[take%len(options)]
         rows=[dict(r,color=col,snappy=snappy_copy(r)) for r,col in zip(chosen,COLORS[theme])]
-        cards[key]=dict(id=key,material='mix:'+key,theme=theme,answer=key.upper().split('_'),
+        cards[key]=dict(id=key,theme=theme,answer=key.upper().split('_'),
             source='java-'+data['java']+'+rules06',family='mix',cover=COVERS[rows[0]['action']],
             clues=rows,funnel=funnel,options=len(options),take=take%len(options))
     return cards
@@ -349,7 +349,7 @@ def automatic(data=None):
                 raise ValueError(f'Pista fuera de formato: {key}')
         sig = tuple(sorted(r['fact'] for r in rows))
         signatures[sig].append(key)
-        card = dict(id=key, answer=words, theme=theme, material=f'proc:{family}:{rock}:{item}',
+        card = dict(id=key, answer=words, theme=theme,
                     cover=FAMILY_COVERS[rows[0]['action']], clues=rows, family=family,
                     source='java-' + index.data['java'])
         card['funnel'] = evaluate_funnel(card, index)

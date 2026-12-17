@@ -70,7 +70,7 @@ def lift(c, u, row, mat):
     if row.get('natural') or row.get('pulse'):
         sticky_piston(c, u, row, mat)
         return
-    raise_blocks(c, u, dict(left=row['target'], right='STONE', color=row['color']), row['material'])
+    raise_blocks(c, u, dict(left=row['target'], right='STONE', color=row['color']), row['appearance'])
 
 
 def bounce(c, u, row, mat):

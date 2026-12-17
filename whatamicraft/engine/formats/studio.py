@@ -2,11 +2,12 @@
 from functools import partial
 from math import sin,cos,pi,exp
 import cairo as ca
+from whatamicraft.engine.visual.block_appearance import appearance_key
 from whatamicraft.engine.visual.art import View, title, label, sparkle, glow, rect, WHITE, grad, landscape, poly
 from whatamicraft.engine.script.timeline import REVEAL, ease, sat
 from whatamicraft.engine.visual.scene import transition
 from whatamicraft.engine.visual.music import burst
-from whatamicraft.engine.data.block_catalog import material_reveal
+from whatamicraft.engine.data.block_catalog import block_reveal
 from whatamicraft.engine.visual.shots import ACTIONS, stand
 from whatamicraft.engine.sound.audio import soundtrack
 from whatamicraft.engine.visual.reference import CONTROLS
@@ -18,10 +19,10 @@ SHOTS={**ACTIONS,**DRAW,**EXTRA,**DRAW7}
 def compile_episode(card):
     from whatamicraft.engine.planning.difficulty import check
     check(card)
-    if card['material']=='solar':
+    if card['id']=='daylight_detector':
         import whatamicraft.engine.visual.solar as solar
         return partial(solar.frame,data=card,controls=CONTROLS),partial(soundtrack,plan=card,controls=CONTROLS)
-    if card['material']=='speaker':
+    if card['id']=='note_block':
         from whatamicraft.engine.visual.music import frame as musical
         return partial(musical,captions=tuple(row['caption'] for row in card['clues'])), soundtrack
     for row in card['clues']:
@@ -68,7 +69,7 @@ def frame(t,w=1080,*,data):
         u=max(0,now-i*3)
         row=rows[i]
         glow(c,538,899,489,row['color'],.32)
-        SHOTS[row['action']](c,u,dict(row,material=data['material']),'mystery')
+        SHOTS[row['action']](c,u,dict(row,appearance=appearance_key(data)),'mystery')
         label(c,row['caption'],526,1400,68,WHITE,796,13)
         for j,r in enumerate(rows):
             x=202+224*j
@@ -97,8 +98,8 @@ def frame(t,w=1080,*,data):
             c.restore()
         burst(c,540,939,age,468)
         glow(c,540,923,457,tint,.72)
-        mat=data['material']
-        reveal=material_reveal(mat)
+        mat=appearance_key(data)
+        reveal=block_reveal(data['id'])
         replay=reveal.get('replay')
         start=reveal.get('start',0)
         chosen=next((q for q in rows if q['action']==replay),None) if replay else None

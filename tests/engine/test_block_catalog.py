@@ -61,14 +61,13 @@ class BlockCatalogTests(unittest.TestCase):
     def test_layer3_curated_exceptions_are_pure_json(self):
         # Verify adding a brand-new exception purely via JSON (no Python edits!) works immediately
         rules = deepcopy(bc.load_rules())
-        rules['exceptions']['materials']['sponge'] = 'sponge'
-        rules['exceptions']['facts']['absorb'] = {'materials': ['sponge'], 'action': 'soak', 'target': 'water'}
-        rules['exceptions']['facts']['dry'] = {'materials': ['sponge'], 'action': 'bake', 'target': 'dry'}
-        rules['exceptions']['facts']['holes'] = {'materials': ['sponge'], 'action': 'swatch', 'target': 'yellow'}
+        rules['exceptions']['facts']['absorb'] = {'blocks': ['sponge'], 'action': 'soak', 'target': 'water'}
+        rules['exceptions']['facts']['dry'] = {'blocks': ['sponge'], 'action': 'bake', 'target': 'dry'}
+        rules['exceptions']['facts']['holes'] = {'blocks': ['sponge'], 'action': 'swatch', 'target': 'yellow'}
 
         cat_json = {
             'sponge': {
-                'answer': ['SPONGE'], 'material': 'sponge', 'theme': 'amber', 'cover': 1.0,
+                'answer': ['SPONGE'], 'theme': 'amber', 'cover': 1.0,
                 'clues': [
                     ['absorb', 'I soak up water fast.'],
                     ['dry', 'A furnace dries me out.'],

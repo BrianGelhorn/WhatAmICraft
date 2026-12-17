@@ -48,7 +48,7 @@ class EngineTest(unittest.TestCase):
         tested=set()
         for key,card in self.cards.items():
             frame,sound=compile_episode(card)
-            if card['material'] not in ('speaker','solar'):
+            if card['id'] not in ('note_block','daylight_detector'):
                 tested.update(q['action'] for q in card['clues'])
                 cues=list(events(card))
                 self.assertTrue(all(0<=u<14 for u,_,_ in cues))

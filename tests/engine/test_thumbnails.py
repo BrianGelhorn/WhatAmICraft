@@ -13,6 +13,7 @@ import unittest
 
 import cairo as ca
 
+from whatamicraft.engine.visual.block_appearance import appearance_key
 from whatamicraft.engine.generate import load_cards
 from whatamicraft.engine.script.thumbnail_specs import (
     FAMILY_THEMES,
@@ -37,7 +38,7 @@ class ThumbnailSpecsTests(unittest.TestCase):
         code = (
             "import sys; sys.modules['cairo'] = None; "
             "from whatamicraft.engine.script.thumbnail_specs import build_thumbnail_plan, THUMBNAIL_STYLES; "
-            "plan = build_thumbnail_plan({'id': 'magma_block', 'material': 'mix:magma_block', 'answer': ['MAGMA', 'BLOCK'], 'clues': []}); "
+            "plan = build_thumbnail_plan({'id': 'magma_block', 'answer': ['MAGMA', 'BLOCK'], 'clues': []}); "
             "assert plan.family == 'heat' and plan.style in THUMBNAIL_STYLES"
         )
         res = subprocess.run(
@@ -56,7 +57,7 @@ class ThumbnailSpecsTests(unittest.TestCase):
                 plan = build_thumbnail_plan(card, style=st)
                 self.assertEqual(plan.style, st)
                 self.assertIn(plan.family, FAMILY_THEMES)
-                self.assertNotEqual(plan.decoy_material, card['material'])
+                self.assertNotEqual(plan.decoy_material, appearance_key(card))
                 assert_no_spoiler(plan, card)
 
     def test_spoiler_guard_rejects_leaked_block_name(self):
@@ -118,7 +119,7 @@ class ThumbnailRendererTests(unittest.TestCase):
         self.assertEqual(len(digests), len(blocks))
 
     def test_thumbnail_never_renders_secret_block_material(self):
-        """Hard visual spoiler guard: thumbnail rendering must NEVER draw card['material']."""
+        """Hard visual spoiler guard: thumbnail rendering must NEVER draw appearance_key(card)."""
         import whatamicraft.engine.visual.art as art
         orig_texture = art.texture
         for block_id in ('magma_block', 'soul_sand', 'honey_block', 'blue_ice'):
@@ -135,7 +136,7 @@ class ThumbnailRendererTests(unittest.TestCase):
                     render_thumbnail(card, style=st, width=270, aspect='9:16')
             finally:
                 art.texture = orig_texture
-            self.assertNotIn(card['material'], seen, f'{block_id} material leaked into thumbnail')
+            self.assertNotIn(appearance_key(card), seen, f'{block_id} material leaked into thumbnail')
 
     def test_pipeline_stream_embeds_cover_as_frame_zero(self):
         import io

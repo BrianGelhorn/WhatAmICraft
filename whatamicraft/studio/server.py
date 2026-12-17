@@ -354,7 +354,6 @@ class Studio:
             raise Problem('Bloque desconocido')
         card = dict(self.q.cards[key])
         card.setdefault('id', key)
-        card.setdefault('material', key)
         return card
 
     def _ensure_thumbnails(self, key):

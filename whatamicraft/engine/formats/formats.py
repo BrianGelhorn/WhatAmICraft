@@ -2,6 +2,7 @@
 from functools import partial
 from math import sin, cos, pi, exp
 import cairo as ca
+from whatamicraft.engine.visual.block_appearance import appearance_key
 from whatamicraft.engine.visual.art import View, rect, glow, label, poly, WHITE
 from whatamicraft.engine.visual.short_scene import draw_shot, frame as short_frame, heading, MINT, GOLD, reveal
 from whatamicraft.engine.script.script_writer import VOICE, assets, clip, script
@@ -143,7 +144,7 @@ def duel(c,t,card):
     won = t>=REVEAL
     label(c,'Which block',515,312,96,WHITE,811,15)
     label(c,'pulls you down?',515,425,109,GOLD,865,16)
-    for i,(mat,name,tint) in enumerate([('mix:soul_sand','SOUL SAND',MINT),(card['material'],'MAGMA', 'ff9365')]):
+    for i,(mat,name,tint) in enumerate([('mix:soul_sand','SOUL SAND',MINT),(appearance_key(card),'MAGMA', 'ff9365')]):
         x = 288+450*i
         y = 930+28*sin(4*t+i*pi)+(-1 if not i else 1)*(132*ease((t-6.8)/.45) if won else 0)
         beat=exp(-4*max(0,t-2-.65*i)) if t>=2+.65*i else 0
@@ -167,7 +168,7 @@ def lens(c,t,card):
     r=379+14*sin(4*t)
     glow(c,x,y,555,'ff985a',.41)
     c.save();c.arc(x,y,r,0,2*pi);c.clip()
-    cube(c,card['material'],x+125*sin(t*3),y+120,2100-840*ease(t/2),.32+.39*t)
+    cube(c,appearance_key(card),x+125*sin(t*3),y+120,2100-840*ease(t/2),.32+.39*t)
     c.restore()
     for i in range(48):
         a=2*pi*i/48+t*.27

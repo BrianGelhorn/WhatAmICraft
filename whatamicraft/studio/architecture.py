@@ -18,7 +18,7 @@ GROUPS = {
     'Datos': 'knowledge block_catalog',
     'Pistas': 'composer director difficulty',
     'Guion y tiempos': 'intro_specs epilogue_specs script_writer quiz_cues thumbnail_specs timeline',
-    'Imagen': 'intro_motion animation animation_life campfire epilogues art challenge frame_layers mc_textures mix_art music procedural_art reference scene short_scene quiz_layers solar surfaces thumbnails shots boat common contract craft fall flood grow palette pistons smelt torch wall',
+    'Imagen': 'intro_motion animation animation_life block_appearance campfire epilogues art challenge frame_layers mc_textures mix_art music procedural_art reference scene short_scene quiz_layers solar surfaces thumbnails shots boat common contract craft fall flood grow palette pistons smelt torch wall',
     'Sonido y voz': 'intro_audio sfx_library audio sound_cues short_audio quiz_audio voice_bank',
     'Formatos': 'episode formats studio',
     'Coordinación': 'generate',

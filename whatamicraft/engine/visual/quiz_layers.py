@@ -14,6 +14,7 @@ import subprocess
 import time
 import cairo as ca
 
+from whatamicraft.engine.visual.block_appearance import appearance_key
 from whatamicraft.engine.visual.art import WHITE, View, glow, label, poly, rect, title
 from whatamicraft.engine.visual.music import burst
 from whatamicraft.engine.visual.animation import swim, cube_pose
@@ -240,7 +241,7 @@ def _intro_cube_with_peek(c, mat, cx, cy, size, yaw, open_u=1.0):
 def stage_subject(c, t, card, cues):
     seg = _segment_info(t, cues)
     phase = seg['phase']
-    mat = card['material']
+    mat = appearance_key(card)
 
     if 'epilogue' in cues and t >= cues['epilogue']:
         from whatamicraft.engine.visual.epilogues import render_epilogue

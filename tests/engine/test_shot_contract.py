@@ -7,7 +7,7 @@ if _ENG not in _sys.path:
 import unittest
 
 from whatamicraft.engine.visual.shots import ACTIONS
-from whatamicraft.engine.data.block_catalog import catalog, material_reveal, MATERIAL_REVEALS
+from whatamicraft.engine.data.block_catalog import catalog, block_reveal, BLOCK_REVEALS
 from whatamicraft.engine.sound.sound_cues import events
 from whatamicraft.engine.visual.shots import SHOT_SPECS
 from whatamicraft.engine.visual.shots.common import HEAT, LAND
@@ -44,7 +44,7 @@ class ShotContractTests(unittest.TestCase):
 
     def test_classic_events_consume_registry_cues(self):
         for card in self.cards.values():
-            if card['material'] in ('speaker', 'solar'):
+            if card['id'] in ('note_block', 'daylight_detector'):
                 continue
             emitted = list(events(card))
             for index, row in enumerate(card['clues']):
@@ -55,14 +55,14 @@ class ShotContractTests(unittest.TestCase):
                     self.assertIn((index * 3 + t, s, n), emitted, card['id'])
 
     def test_materials_declare_reveal_behaviour(self):
-        for material in ('ice', 'packed', 'honey', 'sand', 'powder', 'jelly', 'solar', 'speaker'):
-            self.assertIn(material, MATERIAL_REVEALS)
-        for material, reveal in MATERIAL_REVEALS.items():
+        for material in ('ice', 'packed_ice', 'honey_block', 'sand', 'concrete_powder', 'slime_block', 'daylight_detector', 'note_block'):
+            self.assertIn(material, BLOCK_REVEALS)
+        for material, reveal in BLOCK_REVEALS.items():
             self.assertIn('cues', reveal, material)
             self.assertIn('stand', reveal, material)
         for card in self.cards.values():
-            self.assertIn('cues', material_reveal(card['material']))
-        ice = next(c for c in self.cards.values() if c['material'] == 'ice')
+            self.assertIn('cues', block_reveal(card['id']))
+        ice = next(c for c in self.cards.values() if c['id'] == 'ice')
         self.assertIn((REVEAL + .94, 'swish', 1), list(events(ice)))
 
     def test_metadata_drives_quiz_wiring(self):

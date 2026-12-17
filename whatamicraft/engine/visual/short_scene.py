@@ -2,6 +2,7 @@
 from math import cos, exp, pi, sin
 import cairo as ca
 
+from whatamicraft.engine.visual.block_appearance import appearance_key
 from whatamicraft.engine.visual.art import glow, INK, label, poly, rect, sparkle, title, View, WHITE
 from whatamicraft.engine.visual.music import burst
 from whatamicraft.engine.script.timeline import CUTS, REPRISE, SHORT_LENGTH as LENGTH, SHORT_REVEAL as REVEAL, ease, sat
@@ -90,7 +91,7 @@ def draw_shot(c, t, i, card, row):
         meter(c,540,961,3*i+u,i,row['color'])
         stage(c,540,957,240,.49+.15*sin(2*u),.29,i,i*3+u,False)
     else:
-        SHOTS[action](c,u,dict(row, material=card['material']),'mystery')
+        SHOTS[action](c,u,dict(row, appearance=appearance_key(card)),'mystery')
     c.restore()
 
 
@@ -104,7 +105,7 @@ def thinking(c, age):
 
 
 def reveal(c, age, card, rows):
-    mat = card['material']
+    mat = appearance_key(card)
     tint = rows[0]['color']
     pop = sin(age*17)*exp(-6*age)
     for n in range(16):

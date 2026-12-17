@@ -1,6 +1,7 @@
 """Kinetic episode. Orthographic stage in a 1080 by 1920 coordinate system."""
 from math import sin, cos, pi, exp
 import cairo as ca
+from whatamicraft.engine.visual.block_appearance import appearance_key
 from whatamicraft.engine.visual.art import INK, WHITE, View, landscape, title, label, rect, glow, sparkle, poly, grad
 from whatamicraft.engine.visual.music import burst
 from whatamicraft.engine.script.timeline import BOUNDS, HEIGHT, LIFTS, REVEAL, ease, sat
@@ -165,7 +166,7 @@ def frame(t, w=1080, *, data):
         u = max(0, t - i * 3)
         if t < 9:
             if clue['action'] == 'lift':
-                raise_blocks(c, u, clue, data['material'])
+                raise_blocks(c, u, clue, appearance_key(data))
             else:
                 jump(c, u, 'mystery', col)
             label(c, clue['caption'], 532, 1410, 67, WHITE, 780, 13)
@@ -199,7 +200,7 @@ def frame(t, w=1080, *, data):
             poly(c, [(0, 0), (730, 0), (727, 94)], g)
             c.restore()
         burst(c, 540, 1000, age, 771)
-        jump(c, age, data['material'], 'a8ff49', True)
+        jump(c, age, appearance_key(data), 'a8ff49', True)
         for j, word in enumerate(data['answer']):
             s = min(22, 830 / (6 * len(word) - 1))
             top, base, edge = [('eeffc2', '88f437', '269156'), (WHITE, 'c3f9fe', '5489b6')][j]

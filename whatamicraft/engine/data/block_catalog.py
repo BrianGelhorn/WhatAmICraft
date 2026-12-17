@@ -12,7 +12,7 @@ CATALOG_PATH = ROOT / 'catalog.json'
 
 @dataclass(frozen=True)
 class Fact:
-    materials: tuple
+    blocks: tuple
     action: str
     target: str = ''
 
@@ -26,12 +26,12 @@ def load_rules(path=RULES_PATH):
 
 _RULES = load_rules()
 COLORS = {k: tuple(v) for k, v in _RULES['colors'].items()}
-MATERIAL_REVEALS = dict(_RULES['material_reveals'])
+BLOCK_REVEALS = dict(_RULES['block_reveals'])
 
 
-def material_reveal(material):
-    """Return the declared reveal choreography and cues for a material."""
-    return MATERIAL_REVEALS.get(material, MATERIAL_REVEALS['default'])
+def block_reveal(block_id):
+    """Return the declared reveal choreography and cues for a block."""
+    return BLOCK_REVEALS.get(block_id, BLOCK_REVEALS['default'])
 NOTE_SOURCE = _RULES['note_source']
 PIGMENTS = dict(_RULES['pigments'])
 GEMS = {k: tuple(v) for k, v in _RULES['gems'].items()}
@@ -41,10 +41,9 @@ LAYER1_TAGS = list(_RULES.get('layer1_tags', ()))
 RELATIONS = list(_RULES.get('relations', ()))
 COPY_TEMPLATES = dict(_RULES.get('copy_templates', {}))
 _EXC = _RULES['exceptions']
-MATERIALS = dict(_EXC['materials'])
 FIXED = {k: list(v) for k, v in _EXC['fixed'].items()}
 FACTS = {
-    name: Fact(tuple(spec['materials']), spec['action'], spec.get('target', ''))
+    name: Fact(tuple(spec['blocks']), spec['action'], spec.get('target', ''))
     for name, spec in _EXC['facts'].items()
 }
 
@@ -77,19 +76,17 @@ def compile_card(key, card, *, rules=None):
     cfg = rules or _RULES
     colors = {k: tuple(v) for k, v in cfg['colors'].items()}
     exc = cfg['exceptions']
-    materials = exc['materials']
     fixed = exc['fixed']
-    facts = {n: Fact(tuple(s['materials']), s['action'], s.get('target', '')) for n, s in exc['facts'].items()}
+    facts = {n: Fact(tuple(s['blocks']), s['action'], s.get('target', '')) for n, s in exc['facts'].items()}
 
-    if not isinstance(card, dict) or set(card) != {'answer', 'material', 'theme', 'cover', 'clues'}:
+    if not isinstance(card, dict) or set(card) != {'answer', 'theme', 'cover', 'clues'}:
         raise ValueError('Campos de ficha inválidos')
-    mat = card['material']
-    if key not in materials or mat != materials[key] or card['answer'] != key.upper().split('_'):
-        raise ValueError('El nombre, el material y la respuesta deben coincidir')
+    if card['answer'] != key.upper().split('_'):
+        raise ValueError('El ID del bloque y la respuesta deben coincidir')
     theme = card['theme']
     if not isinstance(theme, str) or theme not in colors or type(card['cover']) not in (int, float) or not 0 <= card['cover'] < 2.8:
         raise ValueError('Tema o instante de portada inválido')
-    if (theme == 'sky') != (mat == 'solar') or (theme == 'music') != (mat == 'speaker'):
+    if (theme == 'sky') != (key == 'daylight_detector') or (theme == 'music') != (key == 'note_block'):
         raise ValueError('Tema incompatible')
     clues = card['clues']
     if not isinstance(clues, list) or len(clues) != 3:
@@ -100,7 +97,7 @@ def compile_card(key, card, *, rules=None):
             raise ValueError('Se esperan un hecho y una frase por pista')
         name, text = clue
         fact = facts.get(name)
-        if not fact or mat not in fact.materials or name in names:
+        if not fact or key not in fact.blocks or name in names:
             raise ValueError(f'Hecho inexistente, repetido o incompatible con {key}: {name}')
         if not text.strip() or not text.isascii() or not text.isprintable() or len(text) > 32:
             raise ValueError('Revisá longitud o caracteres')
@@ -110,7 +107,7 @@ def compile_card(key, card, *, rules=None):
         row = dict(fact=name, action=fact.action, target=fact.target, caption=text, color=color)
         row['snappy'] = snappy_copy(row, rules=cfg)
         rows.append(row)
-    if mat in fixed and names != fixed[mat]:
+    if key in fixed and names != fixed[key]:
         raise ValueError('El episodio de referencia tiene tiempos fijos')
     return dict(card, id=key, clues=rows)
 
@@ -137,7 +134,7 @@ def _matches_member(index, block_id, member):
 
 def detect_animations(index, block_id, *, rules=None, exceptions=None):
     """Detect all candidate animations for any block across 3 declarative layers:
-    - Layer 1: automatic from whatamicraft.engine.data.knowledge.json (tools, tags, note-block timbre, recipes, ore strata)
+    - Layer 1: automatic from knowledge.json (tools, tags, note-block timbre, recipes, ore strata)
     - Layer 2: universal physical properties from block_rules.json (glow, blast, burn, fall)
     - Layer 3: JSON-only curated exceptions from catalog.json
     """
@@ -153,7 +150,7 @@ def detect_animations(index, block_id, *, rules=None, exceptions=None):
         seen.add(key)
         found.append(dict(layer=layer, action=action, target=target, evidence=evidence))
 
-    # --- Layer 1: automatic from whatamicraft.engine.data.knowledge.json ---
+    # --- Layer 1: automatic from knowledge.json ---
     if block_id in index.blocks:
         tier = _tool_tier(tags)
         for spec in cfg.get('layer1_tools', ()):
@@ -265,7 +262,8 @@ def validate_against_knowledge(index, *, rules=None, exceptions=None):
     for metal_block in cfg.get('metal', ()):
         require_block('metal', metal_block)
 
-    exc_keys = set(cfg.get('exceptions', {}).get('materials', ()))
+    exc = cfg['exceptions']
+    exc_keys = set(exc['fixed']) | {key for fact in exc['facts'].values() for key in fact['blocks']}
     if exceptions is None and CATALOG_PATH.is_file():
         exceptions = catalog(CATALOG_PATH, rules=cfg)
     if exceptions:

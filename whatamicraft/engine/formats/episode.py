@@ -9,8 +9,8 @@ PALETTE = {'honey', 'jelly', 'STONE', 'GOLD', 'WOOL'}
 
 def load_plan(file):
     data = json.loads(Path(file).read_text())
-    if len(data['answer']) != 2 or data['material'] not in PALETTE:
-        raise ValueError('Se esperan dos renglones y un material válido')
+    if len(data['answer']) != 2:
+        raise ValueError('Se esperan dos renglones')
     for word in data['answer']:
         if not word.isascii() or not word.isalpha() or (not word.isupper()) or (len(word) > 10):
             raise ValueError('Usá títulos de 1 a 10 letras A-Z')
@@ -26,6 +26,8 @@ def load_plan(file):
                 raise ValueError('Soporte inválido')
         elif clue['action'] != 'drop':
             raise ValueError('Acciones disponibles: lift, drop')
+    data['id'] = '_'.join(data['answer']).lower()
+    data.pop('material', None)  # Ignore the obsolete field in older plans.
     return data
 
 
@@ -43,6 +45,6 @@ def episode(name):
         return partial(solar.frame, data=data, controls=controls), partial(soundtrack, plan=data, controls=controls)
     from whatamicraft.engine.visual.scene import frame
     data = load_plan(Path(name))
-    if data['material'] != 'jelly' or data['answer'] != ['SLIME', 'BLOCK'] or data.get('ending', 'bounce') != 'bounce':
+    if data['answer'] != ['SLIME', 'BLOCK'] or data.get('ending', 'bounce') != 'bounce':
         raise ValueError('This template requires a Slime Block. Add a matching ending first.')
     return partial(frame, data=data), partial(soundtrack, plan=data)

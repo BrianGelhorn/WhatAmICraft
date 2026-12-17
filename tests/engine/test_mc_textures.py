@@ -12,6 +12,7 @@ import zipfile
 
 import cairo as ca
 
+from whatamicraft.engine.visual.block_appearance import appearance_key
 from whatamicraft.engine.generate import load_cards
 import whatamicraft.engine.visual.mc_textures as mct
 
@@ -42,7 +43,7 @@ class MinecraftTextureLoaderTests(unittest.TestCase):
     def test_every_catalog_material_resolves_and_loads_if_jar_present(self):
         has_jar = mct.active_source() is not None
         for key, card in self.cards.items():
-            mat = card['material']
+            mat = appearance_key(card)
             for face in (0, 1, 2):
                 stem = mct.resolve_stem(mat, face)
                 self.assertIsNotNone(stem, f'{key} ({mat}) face {face} did not resolve')

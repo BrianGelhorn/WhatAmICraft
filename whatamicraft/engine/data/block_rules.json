@@ -166,7 +166,7 @@
     "timbre:bell": "Under a note block, bright golden bell!",
     "timbre:strings": "Under a note block, acoustic guitar!"
   },
-  "material_reveals": {
+  "block_reveals": {
     "default": {
       "replay": null,
       "stand": {"k": 320, "y": 923, "spin": true},
@@ -179,14 +179,14 @@
       "stand": {"k": 332, "y": 890},
       "cues": [[0.94, "swish", 1]]
     },
-    "packed": {
+    "packed_ice": {
       "replay": "boat",
       "start": 0.94,
       "flash": 0.94,
       "stand": {"k": 332, "y": 890},
       "cues": [[0.94, "swish", 1]]
     },
-    "honey": {
+    "honey_block": {
       "replay": "wall",
       "stand": {"k": 324},
       "cues": []
@@ -196,66 +196,56 @@
       "stand": {"k": 324},
       "cues": [[0.54, "jump", 0], [1.45, "jump", 1]]
     },
-    "powder": {
+    "concrete_powder": {
       "replay": null,
       "stand": {"k": 320, "y": 923, "spin": true},
       "cues": []
     },
-    "jelly": {
+    "slime_block": {
       "replay": "bounce",
       "stand": {"k": 324},
       "cues": [[0.5, "jump", 0], [1.46, "jump", 1], [2.24, "jump", 2], [2.86, "jump", 3]]
     },
-    "solar": {
+    "daylight_detector": {
       "replay": null,
       "stand": {"k": 320, "y": 923, "spin": true},
       "cues": []
     },
-    "speaker": {
+    "note_block": {
       "replay": null,
       "stand": {"k": 320, "y": 923, "spin": true},
       "cues": []
     }
   },
   "exceptions": {
-    "materials": {
-      "ice": "ice",
-      "packed_ice": "packed",
-      "honey_block": "honey",
-      "sand": "sand",
-      "concrete_powder": "powder",
-      "slime_block": "jelly",
-      "daylight_detector": "solar",
-      "note_block": "speaker"
-    },
     "fixed": {
-      "solar": ["dark", "sunrise", "reverse"],
-      "speaker": ["drum", "guitar", "bell"]
+      "daylight_detector": ["dark", "sunrise", "reverse"],
+      "note_block": ["drum", "guitar", "bell"]
     },
     "facts": {
-      "glide":       {"materials": ["ice", "packed"], "action": "boat",    "target": "",       "snappy": "Boats fly across me at crazy speed!"},
-      "pond":        {"materials": ["ice"],           "action": "lily",    "target": "pad",    "snappy": "Lily pads sit right on top!"},
-      "chime":       {"materials": ["packed"],        "action": "timbre",  "target": "chime",  "snappy": "Under a note block, glassy chime!"},
-      "melt":        {"materials": ["ice"],           "action": "torch",   "target": "water",  "snappy": "Drop a torch nearby — melts to water!"},
-      "resist":      {"materials": ["packed"],        "action": "torch",   "target": "stable", "snappy": "Put a torch right on it — zero melt!"},
-      "short_jump":  {"materials": ["honey"],         "action": "hop",     "target": "low",    "snappy": "Try jumping here — barely off the ground!"},
-      "dunes":       {"materials": ["sand"],          "action": "terrain", "target": "desert", "snappy": "Blankets every desert biome!"},
-      "leave_slime": {"materials": ["honey"],         "action": "lift",    "target": "jelly",  "snappy": "Slime won't stick to my side!"},
-      "cling":       {"materials": ["honey"],         "action": "wall",    "target": "",       "snappy": "Slide right down my side in slow-mo!"},
-      "gravity":     {"materials": ["sand", "powder"],"action": "fall",    "target": "",       "snappy": "Break the floor — drops straight down!"},
-      "glass":       {"materials": ["sand"],          "action": "smelt",   "target": "glass",  "snappy": "Smelt it straight into glass!"},
-      "cactus":      {"materials": ["sand"],          "action": "grow",    "target": "cactus", "snappy": "Cactus grows right on top!"},
-      "dyes":        {"materials": ["powder"],        "action": "palette", "target": "",       "snappy": "Comes in sixteen bright colors!"},
-      "harden":      {"materials": ["powder"],        "action": "flood",   "target": "solid",  "snappy": "Touch water — locks solid instantly!"},
-      "carry":       {"materials": ["jelly", "honey"],"action": "lift",    "target": "STONE",  "snappy": "Sticks to blocks and drags them along!"},
-      "leave_honey": {"materials": ["jelly"],         "action": "lift",    "target": "honey",  "snappy": "Honey blocks slide right past me!"},
-      "rebound":     {"materials": ["jelly"],         "action": "bounce",  "target": "",       "snappy": "Jump on top and bounce right back up!"},
-      "dark":        {"materials": ["solar"],         "action": "signal",  "target": "torch",  "snappy": "Torchlight does nothing to me!"},
-      "sunrise":     {"materials": ["solar"],         "action": "signal",  "target": "dawn",   "snappy": "More sunlight means stronger power!"},
-      "reverse":     {"materials": ["solar"],         "action": "signal",  "target": "flip",   "snappy": "Flip my mode — works at night too!"},
-      "drum":        {"materials": ["speaker"],       "action": "play",    "target": "STONE",  "snappy": "Put stone underneath for a bass drum!"},
-      "guitar":      {"materials": ["speaker"],       "action": "play",    "target": "WOOL",   "snappy": "Put wool underneath for guitar!"},
-      "bell":        {"materials": ["speaker"],       "action": "play",    "target": "GOLD",   "snappy": "Put gold underneath for a bell!"}
+      "glide":       {"blocks": ["ice", "packed_ice"], "action": "boat",    "target": "",       "snappy": "Boats fly across me at crazy speed!"},
+      "pond":        {"blocks": ["ice"],           "action": "lily",    "target": "pad",    "snappy": "Lily pads sit right on top!"},
+      "chime":       {"blocks": ["packed_ice"],        "action": "timbre",  "target": "chime",  "snappy": "Under a note block, glassy chime!"},
+      "melt":        {"blocks": ["ice"],           "action": "torch",   "target": "water",  "snappy": "Drop a torch nearby — melts to water!"},
+      "resist":      {"blocks": ["packed_ice"],        "action": "torch",   "target": "stable", "snappy": "Put a torch right on it — zero melt!"},
+      "short_jump":  {"blocks": ["honey_block"],         "action": "hop",     "target": "low",    "snappy": "Try jumping here — barely off the ground!"},
+      "dunes":       {"blocks": ["sand"],          "action": "terrain", "target": "desert", "snappy": "Blankets every desert biome!"},
+      "leave_slime": {"blocks": ["honey_block"],         "action": "lift",    "target": "jelly",  "snappy": "Slime won't stick to my side!"},
+      "cling":       {"blocks": ["honey_block"],         "action": "wall",    "target": "",       "snappy": "Slide right down my side in slow-mo!"},
+      "gravity":     {"blocks": ["sand", "concrete_powder"],"action": "fall",    "target": "",       "snappy": "Break the floor — drops straight down!"},
+      "glass":       {"blocks": ["sand"],          "action": "smelt",   "target": "glass",  "snappy": "Smelt it straight into glass!"},
+      "cactus":      {"blocks": ["sand"],          "action": "grow",    "target": "cactus", "snappy": "Cactus grows right on top!"},
+      "dyes":        {"blocks": ["concrete_powder"],        "action": "palette", "target": "",       "snappy": "Comes in sixteen bright colors!"},
+      "harden":      {"blocks": ["concrete_powder"],        "action": "flood",   "target": "solid",  "snappy": "Touch water — locks solid instantly!"},
+      "carry":       {"blocks": ["slime_block", "honey_block"],"action": "lift",    "target": "STONE",  "snappy": "Sticks to blocks and drags them along!"},
+      "leave_honey": {"blocks": ["slime_block"],         "action": "lift",    "target": "honey",  "snappy": "Honey blocks slide right past me!"},
+      "rebound":     {"blocks": ["slime_block"],         "action": "bounce",  "target": "",       "snappy": "Jump on top and bounce right back up!"},
+      "dark":        {"blocks": ["daylight_detector"],         "action": "signal",  "target": "torch",  "snappy": "Torchlight does nothing to me!"},
+      "sunrise":     {"blocks": ["daylight_detector"],         "action": "signal",  "target": "dawn",   "snappy": "More sunlight means stronger power!"},
+      "reverse":     {"blocks": ["daylight_detector"],         "action": "signal",  "target": "flip",   "snappy": "Flip my mode — works at night too!"},
+      "drum":        {"blocks": ["note_block"],       "action": "play",    "target": "STONE",  "snappy": "Put stone underneath for a bass drum!"},
+      "guitar":      {"blocks": ["note_block"],       "action": "play",    "target": "WOOL",   "snappy": "Put wool underneath for guitar!"},
+      "bell":        {"blocks": ["note_block"],       "action": "play",    "target": "GOLD",   "snappy": "Put gold underneath for a bell!"}
     }
   }
 }
