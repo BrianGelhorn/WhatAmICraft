@@ -26,7 +26,9 @@ El script:
 
 El deploy **no** toca `~/.local/share/whatamicraft`, `~/.config/whatamicraft`, secretos, tareas de OpenClaw ni la Lenovo. La Lenovo recibe el código cuando la mini PC inicia el siguiente render remoto, porque `remote_render.py` sincroniza `whatamicraft/` y `deploy/` por `rsync`.
 
-El workflow requiere que el runner self-hosted `MiniPc` esté registrado y activo en GitHub. Al 17/12/2026 su registro fue eliminado por GitHub y el servicio estaba inactivo; hay que reconfigurarlo y arrancarlo antes de que el deploy pueda ejecutarse.
+El workflow requiere que el runner self-hosted `MiniPc` esté registrado y activo en GitHub. Al 17/12/2026 se volvió a registrar como `MiniPc` con las etiquetas `self-hosted, linux, x64, mini-pc` y quedó online como unidad transitoria de usuario `whatamicraft-actions-runner`. La unidad de sistema existente sigue habilitada para el arranque, pero estaba inactiva y no se pudo iniciar sin `sudo`; para dejarla como servicio permanente hay que ejecutar `sudo systemctl restart actions.runner.BrianGelhorn-WhatAmICraft.MiniPc.service`.
+
+El workflow todavía no está en `main`: `main` mantiene el stack Node/Remotion anterior, sin historial común con `dev`. Para que el deploy se active, primero hay que promover el stack Python a `main`; recién entonces un push a `main` dispara el workflow. El script va a rechazar el primer deploy mientras el checkout `/home/brian/WhatAmICraft` conserve cambios locales sin reconciliar.
 
 ## Piezas de una instalación
 
