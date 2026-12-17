@@ -1,0 +1,49 @@
+name: Deploy production
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: whatamicraft-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy main to mini PC
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, linux, x64]
+    environment: production
+    steps:
+      - name: Checkout verified main commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Verify latest main
+        id: current
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main --quiet
+          current="$(git rev-parse origin/main)"
+          if [ "$current" != "$GITHUB_SHA" ]; then
+            echo "Skipping stale deployment $GITHUB_SHA; main is $current"
+            echo "current=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "current=true" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy to mini PC
+        if: steps.current.outputs.current == 'true'
+        env:
+          DEPLOY_SHA: ${{ github.sha }}
+          WHATAMICRAFT_APP_DIR: /home/brian/WhatAmICraft
+        shell: bash
+        run: bash deploy/deploy-production.sh

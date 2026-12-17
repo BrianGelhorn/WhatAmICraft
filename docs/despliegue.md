@@ -9,7 +9,24 @@
 - **Servicios de usuario:** `openclaw-gateway.service`, `whatamicraft-studio.service` y `whatamicraft-telegram.service` activos. Studio escucha solo en `127.0.0.1:8767`.
 - **Render remoto:** `WAC_RENDER_HOST=whatamicraft@192.168.0.202`, `WAC_RENDER_REPO=WhatAmICraft`, `WAC_RENDER_WORKERS=6`, `WAC_RENDER_TIMEOUT=600`, `WAC_RENDER_FALLBACK=0`, con clave SSH configurada.
 - **OpenClaw:** dos automatizaciones habilitadas (`whatamicraft-daily-video` y `whatamicraft-creative-lab`) creadas fuera de Git.
-- **Desarrollo:** `/home/brian/Documents/WhatAmICraft`, rama `dev` en `ec245eb` con refactor y documentación sin confirmar.
+- **Desarrollo:** `/home/brian/Documents/WhatAmICraft`, rama `dev` con el refactor, la revisión editorial y la documentación.
+
+## Deploy automático desde `main`
+
+**Propuesta incorporada en el código, todavía no ejecutada en producción.** El workflow `.github/workflows/deploy-production.yml` se dispara con `push` a `main` (o `workflow_dispatch` sobre `main`) y ejecuta `deploy/deploy-production.sh` en el runner self-hosted de la mini PC (`[self-hosted, linux, x64]`).
+
+El script:
+
+1. Rechaza el deploy si el checkout de producción tiene cambios locales sin resolver; no usa `reset --hard` ni `clean`.
+2. Hace `fetch` de `origin main` y se posiciona en el commit verificado de `main` (`DEPLOY_SHA`).
+3. Verifica que el runtime privado pueda importar Cairo y NumPy.
+4. Actualiza las unidades de usuario de Studio y Telegram, y reinicia primero Studio; espera a que `/hello` responda en `127.0.0.1:8767`.
+5. Reinicia después Telegram y verifica que quede activo.
+6. Si algo falla, vuelve al commit anterior y reinicia los servicios con ese código. Si todo sale bien, guarda el SHA desplegado en `~/.local/share/whatamicraft/deploy-state/release-version`.
+
+El deploy **no** toca `~/.local/share/whatamicraft`, `~/.config/whatamicraft`, secretos, tareas de OpenClaw ni la Lenovo. La Lenovo recibe el código cuando la mini PC inicia el siguiente render remoto, porque `remote_render.py` sincroniza `whatamicraft/` y `deploy/` por `rsync`.
+
+El workflow requiere que el runner self-hosted `MiniPc` esté registrado y activo en GitHub. Al 17/12/2026 su registro fue eliminado por GitHub y el servicio estaba inactivo; hay que reconfigurarlo y arrancarlo antes de que el deploy pueda ejecutarse.
 
 ## Piezas de una instalación
 
