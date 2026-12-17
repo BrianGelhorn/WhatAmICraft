@@ -1,0 +1,379 @@
+{
+  "schema": 1,
+  "updated": "2026-12-14",
+  "title": "Plan a largo plazo · Biblioteca reutilizable de WhatAmICraft",
+  "summary": "Construir una fábrica determinista de episodios con identidad propia, humor y detalles tiernos que crezca por acumulación: cada remate, gesto o animación nueva se diseña una vez para una familia de bloques y queda disponible para reutilizarse automáticamente sin depender de prompts por video.",
+  "principles": [
+    {
+      "id": "no-throwaway",
+      "title": "Cero código descartable",
+      "detail": "Ningún remate, gesto ni animación de pista se programa para un solo bloque. Todo entra a la biblioteca por familia o rasgo de Minecraft."
+    },
+    {
+      "id": "deterministic-runtime",
+      "title": "Motor 100% determinista en producción",
+      "detail": "Cero llamadas a LLMs al renderizar videos. La calidad visual, las coordenadas y el ritmo quedan blindados en código probado; la IA queda solo como apoyo opcional en taller o recetas JSON por lotes."
+    },
+    {
+      "id": "one-focus",
+      "title": "Un foco por vez y apoyo físico real",
+      "detail": "Regla editorial validada a ojo: sin acciones paralelas compitiendo con la lectura de pistas, apoyo físico visible para los patos, pausas reales de comprensión y remate tierno sin texto ni voz."
+    },
+    {
+      "id": "gated-stages",
+      "title": "Etapas chicas, comprobables y reversibles",
+      "detail": "Cada etapa delimita alcance, pruebas automáticas, revisión visual en el Estudio y punto explícito de aprobación antes de avanzar. Publicación siempre manual y cero gasto de créditos sin autorización."
+    }
+  ],
+  "ai_boundary": [
+    {
+      "layer": "Datos, pistas y embudo 3→2→1",
+      "mode": "Código determinista",
+      "ai": "Ninguna",
+      "detail": "Lee minecraft_data.json (Minecraft 26.4 offline), block_rules.json y calcula dificultad y unicidad real."
+    },
+    {
+      "layer": "Orquestación, ritmo, capas Cairo y SFX",
+      "mode": "Código determinista",
+      "ai": "Ninguna",
+      "detail": "Tiempos, ducking, curvas quínticas, física, actuación de patos, render MP4 y validación pacing_check."
+    },
+    {
+      "layer": "Selección de escenas, remates y props",
+      "mode": "Reglas + firma por bloque",
+      "ai": "Ninguna (base)",
+      "detail": "Elige por familia o rasgo y varía la actuación con una firma determinista. La variedad entre episodios consecutivos queda para una etapa posterior."
+    },
+    {
+      "layer": "Voz hablada en inglés",
+      "mode": "ElevenLabs · Alex",
+      "ai": "Tomas en caché",
+      "detail": "Se reutiliza el audio local. Sin toma disponible, la demo es instrumental. El render no solicita síntesis."
+    },
+    {
+      "layer": "Ideas nuevas, humor y nuevas piezas",
+      "mode": "Taller / lotes JSON (opcional)",
+      "ai": "Opcional fuera de runtime",
+      "detail": "Usar sesiones puntuales o lotes de 30–50 recetas JSON cerradas para sumar variedad sin tocar el motor en vivo."
+    }
+  ],
+  "stages": [
+    {
+      "id": "etapa-0",
+      "code": "Etapa 0",
+      "name": "Base modular del motor y Estudio local",
+      "horizon": "Base actual",
+      "status": "done",
+      "status_label": "Completada",
+      "goal": "Motor oficial en Edición 10 Standard con Minecraft 26.4 offline, 0 cruces a Cairo, 4 capas visuales inspeccionables y vista de Arquitectura.",
+      "scope": [
+        "Sincronización oficial offline con Mojang 26.4 (1.313 bloques) y base declarativa en block_rules.json.",
+        "Embudo real 3→2→1 PTS, 66 fichas compuestas y validador automático pacing_check.",
+        "Estudio local con simulación aislada en bwrap, videos por capa y pruebas de aislamiento sin Cairo.",
+        "Prototipos exploratorios de tono humano y remate tierno: Natural/Pulso (Magma, sin commitear) y Slime-Pulso (externo en vida/slime/)."
+      ],
+      "deliverables": [
+        "Commit c2e28be en feature/reels07-control con 120/120 tests pasando.",
+        "Prototipos visuales Magma-Pulso.mp4 y Slime-Pulso.mp4 para validar ritmo y dirección."
+      ],
+      "verification": "Suite de pruebas en verde, auditoría sin cruces a Cairo y videos verificados a ojo.",
+      "reversion": "Base ya versionada en git (c2e28be); los ensayos de Pulso y Slime siguen separados para decidir su integración."
+    },
+    {
+      "id": "etapa-1",
+      "code": "Etapa 1",
+      "name": "Sistema enchufable de Remates, Acciones y Gestos",
+      "horizon": "Corto plazo · Revisión visual",
+      "status": "done",
+      "status_label": "Implementada · pendiente de tu revisión visual",
+      "goal": "Crear el contrato reutilizable del motor para que cualquier remate, gesto o acción nueva se enchufe por familia/etiqueta sin hardcodear bloques.",
+      "scope": [
+        "Definir registro enchufable de remates (epilogues): cada remate declara familias compatibles, función de dibujo sobre el material revelado y lista de eventos SFX sincronizados.",
+        "Desacoplar las 2 piezas ya validadas: Malvavisco + pato curioso + sacudirse el agua (de campfire.py → familia calor/agua) y Rebote con coronita + pistón pegajoso (de vida/slime/episodio.py → familia rebote/pegajoso).",
+        "Conectar selector determinista por firma de bloque con override opcional y remate general de respaldo.",
+        "Integrar audio por eventos declarativos para no editar quiz_audio.py a mano cada vez que se agrega un remate."
+      ],
+      "deliverables": [
+        "Registro engine/visual/epilogues.py (o equivalente modular) y acciones actualizadas en engine/visual/shots/.",
+        "Tests de contrato de remates/SFX + actualización de architecture.py con 0 ciclos nuevos y 0 cruces a Cairo.",
+        "Tres demos con el mismo generador: soul_sand, honey_block y blue_ice. Revisar en local/prototipos/etapa1-revision/."
+      ],
+      "verification": "100% de tests en verde, auditoría limpia y revisión visual de 3 MP4 generados automáticamente por el motor.",
+      "reversion": "Para generar sin los remates automáticos, usar Standard de base con una toma sin cierre pregrabado. Los cambios de esta etapa son locales, sin commit."
+    },
+    {
+      "id": "etapa-2",
+      "code": "Etapa 2",
+      "name": "Biblioteca Core de Familias (12 remates + props + acciones pulidas)",
+      "horizon": "Mediano plazo · Próxima",
+      "status": "next",
+      "status_label": "Próxima (pendiente aprobación)",
+      "goal": "Cubrir las grandes familias físicas de Minecraft para que cientos de bloques tengan escenas con peso, gestos reactivos y remates variados sin repetirse.",
+      "scope": [
+        "Llevar las acciones existentes de actions.py (boat, torch, fall, grow, smelt, craft, wall, flood, palette) al estándar de peso físico, apoyo visible y acting().",
+        "Sumar los 9 remates de familia pendientes del catálogo: hielo, luz, agua, gravedad, planta, música, redstone, portal y mineral.",
+        "Crear capa de Props y Micro-gestos combinables (coronita, bufanda, lentes, hojita, casco, sombrerito; reacciones al clima/pista previa como temblar, soplar o sacudirse).",
+        "Evitar repetición entre bloques de una misma familia combinando prop + variación de timing/actuación derivada de la firma del bloque."
+      ],
+      "deliverables": [
+        "Al menos 12 remates reutilizables + 12 acciones pulidas + 6–8 props combinables registrados.",
+        "Cobertura automática medida sobre las 66 fichas actuales y los 1.313 bloques de Minecraft 26.4."
+      ],
+      "verification": "Matriz de cobertura automática, pruebas visuales de hoja de contacto por cada familia y chequeo de ritmo/continuidad de audio.",
+      "reversion": "Cada familia o remate entra como pieza independiente y activable/desactivable desde el registro."
+    },
+    {
+      "id": "etapa-3",
+      "code": "Etapa 3",
+      "name": "Recetas declarativas JSON y variación por lotes sin prompts diarios",
+      "horizon": "Mediano plazo · Mes 2",
+      "status": "planned",
+      "status_label": "Planificada",
+      "goal": "Permitir episodios aún más expresivos y control editorial fino mediante recetas JSON cerradas, con modo 100% automático por defecto y lotes opcionales.",
+      "scope": [
+        "Definir esquema cerrado de receta de episodio (intro, secuencia de pistas/acciones, copy en inglés, remate, prop, ritmo y perfil de voz), validable sin Cairo.",
+        "Fallback automático 100% determinista si un bloque no tiene receta personalizada.",
+        "Soporte para importar lotes de 30–50 recetas JSON generadas en una sola sesión de taller (o editadas a mano) sin que ningún modelo toque código Python.",
+        "Selector en el Estudio para inspeccionar la receta de un bloque y cambiar remate o prop antes de renderizar."
+      ],
+      "deliverables": [
+        "Validador de esquema de recetas + soporte en generate.py y en el Estudio desktop.",
+        "Primer lote de 20–30 recetas variadas verificadas de punta a punta."
+      ],
+      "verification": "Validación de esquema estricta (rechaza props/remates inexistentes), tests offline sin Cairo y vista previa en Estudio.",
+      "reversion": "Las recetas son archivos JSON opcionales; quitar una receta devuelve el bloque al modo automático estándar."
+    },
+    {
+      "id": "etapa-4",
+      "code": "Etapa 4",
+      "name": "Fábrica de temporadas, catálogo expansivo y ciclo por métricas reales",
+      "horizon": "Largo plazo · Mes 3+",
+      "status": "planned",
+      "status_label": "Planificada",
+      "goal": "Escalar a temporadas completas con variedad garantizada y usar métricas reales de retención para decidir qué remates y estilos expandir.",
+      "scope": [
+        "Planificador de temporadas (lotes de 15–30 episodios balanceando dificultad Fácil/Media/Difícil y garantizando no repetir remate ni familia en episodios consecutivos).",
+        "Etiquetar cada video generado con su familia, remate, ritmo y perfil de voz para cruzarlo en Métricas (Omisiones · 3 s, Tiempo medio, Likes de terceros).",
+        "Crecimiento orgánico continuo: meta de 25+ remates, 20+ acciones y 15+ props/gestos, sumando nuevas piezas según rendimiento real y pedidos creativos.",
+        "Mantener siempre publicación manual desde escritorio, sin Noblex y sin consumo automático de créditos."
+      ],
+      "deliverables": [
+        "Generador de lotes de temporada con regla anti-repetición.",
+        "Comparativa en Métricas por remate y estilo de ritmo.",
+        "Biblioteca viva documentada y medible desde este panel."
+      ],
+      "verification": "Reportes reales de variedad de lote + comparativa con lecturas reales de publicaciones (nunca métricas inventadas).",
+      "reversion": "Herramientas de lote y reportes desacopladas del motor de render."
+    }
+  ],
+  "catalog": [
+    {
+      "id": "ep-mallow",
+      "kind": "remate",
+      "name": "Malvavisco compartido",
+      "family": "Calor / Fuego",
+      "status": "in_engine",
+      "status_label": "En motor (reutilizable)",
+      "blocks": "magma_block, soul_sand, soul_soil, campfire, furnace, netherrack y familia fuego/calor",
+      "detail": "Los dos patos tuestan un malvavisco sobre el bloque revelado (llamas cálidas o azules en Soul) y lo comparten con corazón y SFX declarativos.",
+      "source": "engine/visual/epilogues.py + engine/script/epilogue_specs.py",
+      "engine_id": "mallow_share"
+    },
+    {
+      "id": "ep-crown-bounce",
+      "kind": "remate",
+      "name": "Salto elástico por coronita",
+      "family": "Rebote / Elástico",
+      "status": "in_engine",
+      "status_label": "En motor (reutilizable)",
+      "blocks": "slime_block, honey_block, hay_block, piston, sticky_piston, camas y bloques elásticos/pegajosos",
+      "detail": "El patito rebota sobre el material revelado hasta atrapar la coronita con chispas mientras papá pato celebra desde la plataforma.",
+      "source": "engine/visual/epilogues.py + engine/script/epilogue_specs.py",
+      "engine_id": "crown_bounce"
+    },
+    {
+      "id": "ep-ice-skate",
+      "kind": "remate",
+      "name": "Patinada y atajada",
+      "family": "Hielo / Frío",
+      "status": "planned",
+      "status_label": "Planificado · Etapa 2",
+      "blocks": "ice, packed_ice, blue_ice, frosted_ice, snow_block, powder_snow",
+      "detail": "El patito se desliza sin freno sobre el bloque helado y papá pato lo ataja al borde con bufanda.",
+      "source": "Por crear"
+    },
+    {
+      "id": "ep-night-lamp",
+      "kind": "remate",
+      "name": "Se apaga el cielo y alumbra el bloque",
+      "family": "Luz / Luminoso",
+      "status": "planned",
+      "status_label": "Planificado · Etapa 2",
+      "blocks": "glowstone, sea_lantern, shroomlight, lantern, jack_o_lantern, redstone_lamp",
+      "detail": "Baja la luz del fondo, el bloque enciende un halo cálido y los patos miran luciérnagas/chispas alrededor.",
+      "source": "Por crear"
+    },
+    {
+      "id": "ep-water-splash",
+      "kind": "remate",
+      "name": "Chapuzón con flotador",
+      "family": "Agua / Océano",
+      "status": "planned",
+      "status_label": "Planificado · Etapa 2",
+      "blocks": "sponge, wet_sponge, prismarine, conduit, sea_pickle, kelp",
+      "detail": "El patito cae al agua con flotador y burbujas suaves en armonía con el bloque marino.",
+      "source": "Por crear"
+    },
+    {
+      "id": "ep-gravity-helm",
+      "kind": "remate",
+      "name": "Torre que cae con casquito",
+      "family": "Gravedad / Caída",
+      "status": "planned",
+      "status_label": "Planificado · Etapa 2",
+      "blocks": "sand, red_sand, gravel, anvil, concrete_powder, pointed_dripstone",
+      "detail": "Un bloque cae con peso real, el patito se acomoda el casco a tiempo y festeja ileso.",
+      "source": "Por crear"
+    },
+    {
+      "id": "ep-sprout-share",
+      "kind": "remate",
+      "name": "Brote y fruta compartida",
+      "family": "Planta / Cultivo",
+      "status": "planned",
+      "status_label": "Planificado · Etapa 2",
+      "blocks": "moss_block, melon, pumpkin, honeycomb_block, azalea, flowering_azalea",
+      "detail": "Brota una flor o cae una frutita desde el bloque y ambos patos celebran con pétalos.",
+      "source": "Por crear"
+    },
+    {
+      "id": "ep-music-duet",
+      "kind": "remate",
+      "name": "Acorde en dúo",
+      "family": "Música / Sonido",
+      "status": "planned",
+      "status_label": "Planificado · Etapa 2",
+      "blocks": "note_block, jukebox, amethyst_block, bell, sculk_sensor",
+      "detail": "Los patos saltan alternados disparando notas musicales que arman el acorde final.",
+      "source": "Por crear"
+    },
+    {
+      "id": "ep-redstone-pop",
+      "kind": "remate",
+      "name": "Mecanismo sorpresa",
+      "family": "Redstone / Mecanismo",
+      "status": "planned",
+      "status_label": "Planificado · Etapa 2",
+      "blocks": "piston, sticky_piston, observer, dispenser, tnt, target, lever",
+      "detail": "El patito toca un botón, el bloque se acciona con golpe limpio y dispara confeti.",
+      "source": "Por crear"
+    },
+    {
+      "id": "ep-mystic-glow",
+      "kind": "remate",
+      "name": "Destello de portal",
+      "family": "Místico / Portal",
+      "status": "planned",
+      "status_label": "Planificado · Etapa 2",
+      "blocks": "obsidian, crying_obsidian, enchanting_table, beacon, end_portal_frame",
+      "detail": "Runas o partículas violetas rodean el bloque y elevan suavemente un sombrero/estrella sobre los patos.",
+      "source": "Por crear"
+    },
+    {
+      "id": "ep-gem-shine",
+      "kind": "remate",
+      "name": "Brillo con lentes de sol",
+      "family": "Mineral / Tesoro",
+      "status": "planned",
+      "status_label": "Planificado · Etapa 2",
+      "blocks": "diamond_ore, diamond_block, emerald_block, gold_block, ancient_debris",
+      "detail": "El bloque destella fuerte y los dos patos se ponen lentes oscuros al unísono.",
+      "source": "Por crear"
+    },
+    {
+      "id": "ep-high-wing",
+      "kind": "remate",
+      "name": "Choque de alitas",
+      "family": "General (respaldo)",
+      "status": "in_engine",
+      "status_label": "En motor (respaldo universal)",
+      "blocks": "Respaldo para fichas sin remate de familia específico.",
+      "detail": "Remate universal tierno sobre plataforma compartida con el bloque revelado girando, salto sincronizado, chispas y corazón.",
+      "source": "engine/visual/epilogues.py + engine/script/epilogue_specs.py",
+      "engine_id": "high_wing"
+    },
+    {
+      "id": "act-base-11",
+      "kind": "accion",
+      "name": "11 acciones base en motor",
+      "family": "Mecánicas de pista",
+      "status": "in_engine",
+      "status_label": "En motor (a pulir en Etapa 2)",
+      "blocks": "boat, torch, craft, fall, grow, wall, smelt, palette, flood, lift, bounce",
+      "detail": "Escenas de 3 s ya integradas en engine/visual/shots/. Se unificarán con acting(), apoyo visible y SFX por evento.",
+      "source": "engine/visual/shots/"
+    },
+    {
+      "id": "act-sticky-piston",
+      "kind": "accion",
+      "name": "Pistón con piedra y miel (comparación)",
+      "family": "Pegajoso / Redstone",
+      "status": "in_engine",
+      "status_label": "En motor (reutilizable)",
+      "blocks": "slime_block, honey_block, piston, sticky_piston",
+      "detail": "Demuestra visualmente qué bloque se pega y cuál no con patito pasajero, acting(), barra LED e indicadores claros.",
+      "source": "engine/visual/shots/ (sticky_piston / lift)"
+    },
+    {
+      "id": "act-acting-core",
+      "kind": "gesto",
+      "name": "Actuación base (parpadeo, respiración, aleteo)",
+      "family": "Universal",
+      "status": "in_engine",
+      "status_label": "En motor (reutilizable)",
+      "blocks": "Todos los bloques",
+      "detail": "Módulo puro con firma determinista por clave para que los patos tengan vida orgánica y estable entre renders.",
+      "source": "engine/visual/animation_life.py"
+    },
+    {
+      "id": "ges-curious-cube",
+      "kind": "gesto",
+      "name": "Pato curioso en el cubo inicial ?",
+      "family": "Intro universal",
+      "status": "in_engine",
+      "status_label": "En motor (reutilizable)",
+      "blocks": "Todos los bloques con remate automático",
+      "detail": "Patito apoyado en la cara superior del cubo giratorio asomándose a la ventanita de textura, con firma determinista por bloque.",
+      "source": "engine/visual/epilogues.py (curious_duck)"
+    },
+    {
+      "id": "ges-dry-off",
+      "kind": "gesto",
+      "name": "Sacudirse el agua tras pista acuática",
+      "family": "Transición reactiva",
+      "status": "in_engine",
+      "status_label": "En motor (reutilizable)",
+      "blocks": "Transición de una pista de agua a una seca (ej. magma_block, ice)",
+      "detail": "El pato entra por el borde solo después de leer la pista y se sacude gotas al pasar de una escena de agua a una seca.",
+      "source": "engine/visual/epilogues.py (dry_off)"
+    },
+    {
+      "id": "ges-props-pack",
+      "kind": "gesto",
+      "name": "Pack de props combinables",
+      "family": "Variación visual",
+      "status": "planned",
+      "status_label": "Planificado · Etapa 2",
+      "blocks": "Combinable en todos los remates",
+      "detail": "Coronita, bufanda, lentes oscuros, casquito, hojita, sombrerito y flor elegidos por firma de bloque.",
+      "source": "Por crear"
+    }
+  ],
+  "checklist": [
+    "¿Usa el parámetro material del bloque revelado en lugar de hardcodear un solo bloque?",
+    "¿Declara sus familias/etiquetas de aplicación y funciona en al menos 3 bloques distintos?",
+    "¿Todos los personajes tienen apoyo físico visible y un solo foco de atención por momento?",
+    "¿Declara sus eventos de SFX por timestamp relativo para sincronizar audio automáticamente?",
+    "¿Pasa los tests del motor, pacing_check y la auditoría de arquitectura sin ciclos ni cruces a Cairo?"
+  ]
+}

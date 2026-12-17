@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "whatamicraft"
+version = "0.10.0"
+description = "WhatAmICraft deterministic Minecraft quiz video engine and local studio"
+requires-python = ">=3.11"
+
+[tool.setuptools.packages.find]
+include = ["whatamicraft*"]
+
+[tool.setuptools.package-data]
+"whatamicraft.engine.data" = ["*.json"]

@@ -1,0 +1,53 @@
+site_name: WhatAmICraft
+site_description: Manual interno de arquitectura, producción y operación
+docs_dir: docs
+site_dir: local/mkdocs/site
+dev_addr: 127.0.0.1:8017
+use_directory_urls: false
+strict: true
+theme:
+  name: readthedocs
+  locale: es
+  highlightjs: false
+  navigation_depth: 3
+  titles_only: true
+  sticky_navigation: false
+plugins:
+  - search:
+      lang: [es, en]
+markdown_extensions:
+  - admonition
+  - tables
+  - fenced_code
+  - toc:
+      permalink: true
+extra_css:
+  - assets/manual.css
+validation:
+  links:
+    not_found: warn
+    anchors: warn
+    unrecognized_links: warn
+nav:
+  - Inicio: index.md
+  - Arquitectura:
+      - Infraestructura: infraestructura.md
+      - Producción y desarrollo: versiones.md
+      - Riesgos y prioridades: estabilidad.md
+  - Producción:
+      - Del botón al video: produccion.md
+      - IA y automatizaciones: agentes.md
+      - Revisión y publicación: publicacion.md
+      - Historial y fragmentos (dev): fragmentos.md
+  - Motor Standard:
+      - Guion, imagen y sonido: motor.md
+      - Datos de Minecraft: data.md
+  - Referencia:
+      - Studio, Telegram y API: interfaces.md
+      - Archivos y bases de datos: persistencia.md
+      - Mapa de código: modulos.md
+  - Operación:
+      - Instalación y despliegue: despliegue.md
+      - Diagnóstico: incidentes.md
+      - Respaldo y recuperación: recuperacion.md
+      - Pruebas y documentación: pruebas.md
