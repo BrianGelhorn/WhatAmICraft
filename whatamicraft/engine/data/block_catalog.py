@@ -26,12 +26,6 @@ def load_rules(path=RULES_PATH):
 
 _RULES = load_rules()
 COLORS = {k: tuple(v) for k, v in _RULES['colors'].items()}
-BLOCK_REVEALS = dict(_RULES['block_reveals'])
-
-
-def block_reveal(block_id):
-    """Return the declared reveal choreography and cues for a block."""
-    return BLOCK_REVEALS.get(block_id, BLOCK_REVEALS['default'])
 NOTE_SOURCE = _RULES['note_source']
 PIGMENTS = dict(_RULES['pigments'])
 GEMS = {k: tuple(v) for k, v in _RULES['gems'].items()}

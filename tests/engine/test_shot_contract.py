@@ -7,7 +7,8 @@ if _ENG not in _sys.path:
 import unittest
 
 from whatamicraft.engine.visual.shots import ACTIONS
-from whatamicraft.engine.data.block_catalog import catalog, block_reveal, BLOCK_REVEALS
+from whatamicraft.engine.data.block_catalog import catalog
+from whatamicraft.engine.formats.classic_reveal import block_reveal, BLOCK_REVEALS
 from whatamicraft.engine.sound.sound_cues import events
 from whatamicraft.engine.visual.shots import SHOT_SPECS
 from whatamicraft.engine.visual.shots.common import HEAT, LAND
@@ -54,7 +55,7 @@ class ShotContractTests(unittest.TestCase):
                 for t, s, n in spec.cues(row):
                     self.assertIn((index * 3 + t, s, n), emitted, card['id'])
 
-    def test_materials_declare_reveal_behaviour(self):
+    def test_classic_blocks_declare_reveal_behaviour(self):
         for material in ('ice', 'packed_ice', 'honey_block', 'sand', 'concrete_powder', 'slime_block', 'daylight_detector', 'note_block'):
             self.assertIn(material, BLOCK_REVEALS)
         for material, reveal in BLOCK_REVEALS.items():

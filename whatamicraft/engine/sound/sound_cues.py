@@ -4,7 +4,7 @@ Each shot module owns its action's cues in shot-local time; this module places
 them on the episode timeline and adds the reveal accents that depend on the
 block ID.
 """
-from whatamicraft.engine.data.block_catalog import block_reveal
+from whatamicraft.engine.formats.classic_reveal import block_reveal
 from whatamicraft.engine.visual.shots import SHOT_SPECS
 from whatamicraft.engine.script.timeline import REVEAL
 

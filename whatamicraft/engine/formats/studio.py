@@ -7,7 +7,7 @@ from whatamicraft.engine.visual.art import View, title, label, sparkle, glow, re
 from whatamicraft.engine.script.timeline import REVEAL, ease, sat
 from whatamicraft.engine.visual.scene import transition
 from whatamicraft.engine.visual.music import burst
-from whatamicraft.engine.data.block_catalog import block_reveal
+from whatamicraft.engine.formats.classic_reveal import block_reveal
 from whatamicraft.engine.visual.shots import ACTIONS, stand
 from whatamicraft.engine.sound.audio import soundtrack
 from whatamicraft.engine.visual.reference import CONTROLS
