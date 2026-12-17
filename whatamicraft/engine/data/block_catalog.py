@@ -128,7 +128,7 @@ def _matches_member(index, block_id, member):
 
 def detect_animations(index, block_id, *, rules=None, exceptions=None):
     """Detect all candidate animations for any block across 3 declarative layers:
-    - Layer 1: automatic from knowledge.json (tools, tags, note-block timbre, recipes, ore strata)
+    - Layer 1: automatic from minecraft_data.json (tools, tags, note-block timbre, recipes, ore strata)
     - Layer 2: universal physical properties from block_rules.json (glow, blast, burn, fall)
     - Layer 3: JSON-only curated exceptions from catalog.json
     """
@@ -144,7 +144,7 @@ def detect_animations(index, block_id, *, rules=None, exceptions=None):
         seen.add(key)
         found.append(dict(layer=layer, action=action, target=target, evidence=evidence))
 
-    # --- Layer 1: automatic from knowledge.json ---
+    # --- Layer 1: automatic from minecraft_data.json ---
     if block_id in index.blocks:
         tier = _tool_tier(tags)
         for spec in cfg.get('layer1_tools', ()):
@@ -196,7 +196,7 @@ def detect_animations(index, block_id, *, rules=None, exceptions=None):
 
 
 def coverage_report(index, *, rules=None, exceptions=None):
-    """Measure how many blocks in knowledge.json get automatic animations per layer."""
+    """Measure how many blocks in minecraft_data.json get automatic animations per layer."""
     cfg = rules or _RULES
     if exceptions is None and CATALOG_PATH.is_file():
         exceptions = catalog(CATALOG_PATH, rules=cfg)
@@ -271,5 +271,5 @@ def validate_against_knowledge(index, *, rules=None, exceptions=None):
             require_block('exceptions', key)
 
     if errors:
-        raise ValueError('Cambios incompatibles entre block_rules.json y knowledge.json:\n- ' + '\n- '.join(errors))
+        raise ValueError('Cambios incompatibles entre block_rules.json y minecraft_data.json:\n- ' + '\n- '.join(errors))
     return True

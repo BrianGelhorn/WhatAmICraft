@@ -35,8 +35,8 @@ def _card_coverage():
         added = True
     try:
         import whatamicraft.engine.planning.composer as composer
-        import whatamicraft.engine.data.knowledge as knowledge
-        data = knowledge.read()
+        import whatamicraft.engine.data.minecraft_data as minecraft_data
+        data = minecraft_data.read()
         from whatamicraft.engine.data.block_catalog import catalog
         from whatamicraft.engine.script.epilogue_specs import EPILOGUE_SPECS, select_epilogue
         manual = composer.check_manual(data, catalog())
@@ -67,7 +67,7 @@ def _registered_epilogues():
 
 
 def live_metrics(plan):
-    k = json.loads((ENGINE / 'data' / 'knowledge.json').read_text())
+    k = json.loads((ENGINE / 'data' / 'minecraft_data.json').read_text())
     actions = _action_names()
     cards_total, cards_manual, cards_derived, coverage = _card_coverage()
     arch = architecture.scan(with_history=False)

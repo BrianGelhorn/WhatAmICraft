@@ -2,7 +2,7 @@
 Rules, tags, relations and Snappy spoken copy are loaded from block_rules.json via block_catalog."""
 from itertools import combinations
 from collections import Counter, defaultdict
-from whatamicraft.engine.data.knowledge import Index, read
+from whatamicraft.engine.data.minecraft_data import Index, read
 from whatamicraft.engine.planning.difficulty import giveaway, evaluate_funnel, order_as_funnel
 from whatamicraft.engine.data.block_catalog import (
     COLORS,
@@ -202,7 +202,7 @@ def compose(data,take=0):
                 continue
             if len({visual(r) for r in triple})<3 or not any(freq[signature(r)]==1 for r in triple):
                 continue
-            # Order as a true 3 PTS -> 2 PTS -> 1 PT narrowing funnel against knowledge.json
+            # Order as a true 3 PTS -> 2 PTS -> 1 PT narrowing funnel against minecraft_data.json
             ordered = order_as_funnel(
                 triple, ix, finish_scores=FINISH, hook_scores=HOOK,
                 unique_fn=lambda r: freq[signature(r)] == 1,
@@ -355,7 +355,7 @@ def automatic(data=None):
 
 
 def check_manual(data, cards):
-    """Cross-check curated JSON exception cards against knowledge.json and attach funnel."""
+    """Cross-check curated JSON exception cards against minecraft_data.json and attach funnel."""
     ix = Index(data)
     for key in cards:
         for row in cards[key]['clues']:

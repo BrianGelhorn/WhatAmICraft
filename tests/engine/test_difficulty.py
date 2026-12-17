@@ -6,7 +6,7 @@ if _ENG not in _sys.path:
 from copy import deepcopy
 import unittest
 from whatamicraft.engine.generate import load_cards
-from whatamicraft.engine.data.knowledge import read
+from whatamicraft.engine.data.minecraft_data import read
 from whatamicraft.engine.planning.composer import variants,diversify
 from whatamicraft.engine.planning.difficulty import check
 from whatamicraft.engine.formats.studio import compile_episode

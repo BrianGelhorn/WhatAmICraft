@@ -1,4 +1,4 @@
-"""Editorial guard & real 3->2->1 cognitive difficulty funnel over knowledge.json."""
+"""Editorial guard & real 3->2->1 cognitive difficulty funnel over minecraft_data.json."""
 from whatamicraft.engine.data.block_catalog import METAL, RELATIONS, load_rules
 
 
@@ -24,7 +24,7 @@ def check(card):
 
 
 def matching_blocks(index, row, *, rules=None):
-    """Return the exact set of Minecraft blocks in knowledge.json matching this clue."""
+    """Return the exact set of Minecraft blocks in minecraft_data.json matching this clue."""
     cfg = rules or load_rules()
     action = row.get('action', '')
     target = row.get('target', '')

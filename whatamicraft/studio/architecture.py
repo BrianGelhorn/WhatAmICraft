@@ -15,7 +15,7 @@ ENGINE = HERE.parent / 'engine'
 BASELINE = HERE / 'architecture_baseline.json'
 # Roles editoriales explícitos, no deducidos del nombre del archivo. music dibuja Note Block.
 GROUPS = {
-    'Datos': 'knowledge block_catalog',
+    'Datos': 'minecraft_data block_catalog',
     'Pistas': 'composer director difficulty',
     'Guion y tiempos': 'intro_specs epilogue_specs script_writer quiz_cues thumbnail_specs timeline',
     'Imagen': 'intro_motion animation animation_life block_appearance campfire epilogues art challenge frame_layers mc_textures mix_art music procedural_art reference scene short_scene quiz_layers solar surfaces thumbnails shots boat common contract craft fall flood grow palette pistons smelt torch wall',

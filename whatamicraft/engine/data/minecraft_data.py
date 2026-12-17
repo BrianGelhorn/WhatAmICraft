@@ -14,7 +14,7 @@ from urllib.request import Request, urlopen
 from zipfile import ZipFile, BadZipFile
 
 ROOT = Path(__file__).resolve().parent
-DB = ROOT / "knowledge.json"
+DB = ROOT / "minecraft_data.json"
 SCHEMA = 1
 MANIFEST_URL = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json'
 ALLOWED_HOSTS = frozenset({

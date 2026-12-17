@@ -972,7 +972,7 @@ def main():
 
     from whatamicraft.engine.data.block_catalog import ROOT, catalog
     from whatamicraft.engine.planning.composer import automatic, check_manual, compose
-    from whatamicraft.engine.data.knowledge import DB, read
+    from whatamicraft.engine.data.minecraft_data import DB, read
 
     data = read(DB)
     cards = {}

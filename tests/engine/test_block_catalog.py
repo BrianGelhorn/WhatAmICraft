@@ -11,7 +11,7 @@ import tempfile
 import unittest
 
 import whatamicraft.engine.data.block_catalog as bc
-from whatamicraft.engine.data.knowledge import Index, read
+from whatamicraft.engine.data.minecraft_data import Index, read
 
 
 class BlockCatalogTests(unittest.TestCase):

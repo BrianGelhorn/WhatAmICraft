@@ -11,7 +11,7 @@ import unittest
 
 from whatamicraft.engine.planning.composer import compose
 from whatamicraft.engine.planning.difficulty import check
-from whatamicraft.engine.data.knowledge import read
+from whatamicraft.engine.data.minecraft_data import read
 import whatamicraft.engine.quality.pacing_check as pc
 from whatamicraft.engine.sound.quiz_audio import render_quiz_audio
 from whatamicraft.engine.script.quiz_cues import build_cues

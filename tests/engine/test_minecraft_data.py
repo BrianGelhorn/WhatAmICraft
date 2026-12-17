@@ -15,7 +15,7 @@ import tempfile
 import unittest
 from zipfile import ZipFile
 
-from whatamicraft.engine.data.knowledge import (
+from whatamicraft.engine.data.minecraft_data import (
     Index,
     MANIFEST_URL,
     RELEASE_RE,
@@ -137,7 +137,7 @@ def validate_access_contract(data):
     errors = []
     for section in ('blocks', 'items', 'block_tags', 'item_tags', 'recipes', 'hosts'):
         if not data.get(section):
-            errors.append(f'knowledge.{section}: vacío o ausente')
+            errors.append(f'minecraft_data.{section}: vacío o ausente')
     if errors:
         raise ValueError('Contrato de acceso roto:\n- ' + '\n- '.join(errors))
 
@@ -173,13 +173,13 @@ def validate_access_contract(data):
     # 1) Referential integrity of hosts & recipes (checked before Index so broken refs report cleanly)
     all_host_features = set()
     for ore_blk, pairs in hosts.items():
-        req_block('knowledge.hosts', ore_blk)
+        req_block('minecraft_data.hosts', ore_blk)
         for feat, match in pairs:
             all_host_features.add(feat)
             if match.startswith('#'):
-                req_btag(f'knowledge.hosts({ore_blk})', match[1:])
+                req_btag(f'minecraft_data.hosts({ore_blk})', match[1:])
             else:
-                req_block(f'knowledge.hosts({ore_blk})', match)
+                req_block(f'minecraft_data.hosts({ore_blk})', match)
     for rid, rec in recipes.items():
         req_item(f'recipe/{rid}.output', rec['output'])
         for slot in rec['slots']:
@@ -333,7 +333,7 @@ def validate_access_contract(data):
                     errors.append(f'evidence({cid}): prefijo de evidencia no reconocido: {ev}')
 
     if errors:
-        raise ValueError('Contrato de cobertura/acceso incompatible con knowledge.json:\n- ' + '\n- '.join(errors))
+        raise ValueError('Contrato de cobertura/acceso incompatible con minecraft_data.json:\n- ' + '\n- '.join(errors))
     return dict(auto=len(auto_cards), mix=len(mix_cards), manual=len(manual_cards), total=len(all_cards))
 
 
@@ -499,7 +499,7 @@ class SyncAndUpgradeTests(unittest.TestCase):
             return raw
 
         with tempfile.TemporaryDirectory() as tmp:
-            db = Path(tmp) / 'knowledge.json'
+            db = Path(tmp) / 'minecraft_data.json'
             cache = Path(tmp) / 'cache'
             write_atomic(db, base, backup=False)
 
@@ -553,7 +553,7 @@ class SyncAndUpgradeTests(unittest.TestCase):
             return raw
 
         with tempfile.TemporaryDirectory() as tmp:
-            db = Path(tmp) / 'knowledge.json'
+            db = Path(tmp) / 'minecraft_data.json'
             write_atomic(db, base, backup=False)
             with self.assertRaises(ValueError):
                 sync_latest(db, Path(tmp) / 'cache', fetcher=bad_fetch)
@@ -582,7 +582,7 @@ class SyncAndUpgradeTests(unittest.TestCase):
             return payloads[url]
 
         with tempfile.TemporaryDirectory() as tmp:
-            db = Path(tmp) / 'knowledge.json'
+            db = Path(tmp) / 'minecraft_data.json'
             write_atomic(db, base, backup=False)
             with self.assertRaises(ValueError) as ctx:
                 sync_latest(db, Path(tmp) / 'cache', fetcher=fake_fetch, validator=validate_access_contract)

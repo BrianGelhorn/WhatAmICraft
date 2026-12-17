@@ -30,7 +30,7 @@
       "layer": "Datos, pistas y embudo 3→2→1",
       "mode": "Código determinista",
       "ai": "Ninguna",
-      "detail": "Lee knowledge.json (Minecraft 26.4 offline), block_rules.json y calcula dificultad y unicidad real."
+      "detail": "Lee minecraft_data.json (Minecraft 26.4 offline), block_rules.json y calcula dificultad y unicidad real."
     },
     {
       "layer": "Orquestación, ritmo, capas Cairo y SFX",

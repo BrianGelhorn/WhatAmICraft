@@ -107,7 +107,7 @@ css.textContent = `
 document.head.append(css);
 
 const FLOW_NODES = [
-  {id:'knowledge',   label:'Datos',          file:'knowledge.py',     ico:'📦', x:16,   y:134, accent:'#69d8f4', files:['knowledge','block_catalog']},
+  {id:'knowledge',   label:'Datos',          file:'minecraft_data.py',     ico:'📦', x:16,   y:134, accent:'#69d8f4', files:['minecraft_data','block_catalog']},
   {id:'composer',    label:'Pistas',         file:'composer.py',      ico:'🧩', x:174,  y:134, accent:'#a9ea68', files:['composer']},
   {id:'difficulty',  label:'Dificultad',     file:'difficulty.py',    ico:'⚖️', x:332,  y:134, accent:'#a9ea68', files:['difficulty']},
   {id:'script',      label:'Guion y tiempos', file:'quiz_cues.py',  ico:'📝', x:490,  y:134, accent:'#69d8f4', files:['quiz_cues','script_writer','timeline']},

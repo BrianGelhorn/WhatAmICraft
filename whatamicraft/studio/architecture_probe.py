@@ -42,7 +42,7 @@ resource.setrlimit(resource.RLIMIT_AS, (768*1024*1024,)*2)
 sys.path.insert(0, '/repo')
 block_id = sys.argv[1]
 t0 = time.monotonic()
-from whatamicraft.engine.data.knowledge import read
+from whatamicraft.engine.data.minecraft_data import read
 kb = read()
 t1 = time.monotonic()
 from whatamicraft.engine.planning.composer import compose
@@ -195,7 +195,7 @@ if sys.argv[2] == 'blocked':
 try:
     if sys.argv[1]=='composer':
         from whatamicraft.engine.planning.composer import compose
-        from whatamicraft.engine.data.knowledge import read
+        from whatamicraft.engine.data.minecraft_data import read
         card=compose(read())['magma_block']
     elif sys.argv[1]=='short_audio':
         from whatamicraft.engine.script.script_writer import script
@@ -288,7 +288,7 @@ resource.setrlimit(resource.RLIMIT_AS, (1024*1024*1024,)*2)
 sys.path.insert(0, '/repo')
 block_id = sys.argv[1]
 out_dir = Path('/out')
-from whatamicraft.engine.data.knowledge import read
+from whatamicraft.engine.data.minecraft_data import read
 from whatamicraft.engine.planning.composer import compose
 from whatamicraft.engine.planning.difficulty import check
 from whatamicraft.engine.script.quiz_cues import build_cues, load_cached_voice

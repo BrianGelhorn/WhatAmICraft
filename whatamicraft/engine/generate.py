@@ -18,7 +18,7 @@ from whatamicraft.engine.script.thumbnail_specs import THUMBNAIL_STYLES, build_t
 from whatamicraft.engine.visual.thumbnails import render_thumbnail
 from whatamicraft.engine.script.timeline import LENGTH
 from whatamicraft.engine.quality.verify import verify
-from whatamicraft.engine.data.knowledge import read, DB
+from whatamicraft.engine.data.minecraft_data import read, DB
 from whatamicraft.engine.planning.composer import compose, automatic, check_manual, variety, diversify
 
 def load_cards(source='all',path=ROOT/'catalog.json',db_path=DB,take=0):
