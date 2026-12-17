@@ -1,5 +1,7 @@
 """Review queues (`pending_review/` and `pending_scenes/`) and auto-scheduling on approval."""
 from datetime import datetime, timedelta
+import fcntl
+from functools import wraps
 import hashlib
 import json
 from pathlib import Path
@@ -13,6 +15,7 @@ HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
+import fragment_review as fragments
 import copy_gen
 import inventory
 
@@ -51,9 +54,24 @@ def build_copy(key: str, card: dict | None = None, info: dict | None = None,
     return copy_gen.fallback_copy(key, card, info, recent=recent, recent_titles=recent_titles)
 
 
+def _serialize_video(fn):
+    """All staging and decisions for one block use the same cross-process lock."""
+    @wraps(fn)
+    def locked(data_dir, key, *args, **kwargs):
+        path = pending_videos_dir(data_dir) / f'.{_safe_id(key)}.lock'
+        with path.open('a') as handle:
+            fcntl.flock(handle, fcntl.LOCK_EX)
+            if kwargs.get('expected_revision') is not None:
+                fragments.current(data_dir,key,kwargs['expected_revision'])
+            return fn(data_dir,key,*args,**kwargs)
+    return locked
+
+
+@_serialize_video
 def stage_video(data_dir: Path, key: str, source_dir: Path, *,
                 source_label: str = 'automation', note: str = '', validate_trio: bool = False,
-                cards: dict | None = None, copy: dict | None = None) -> dict:
+                cards: dict | None = None, copy: dict | None = None,
+                expected_revision: str | None = None, expected_baseline=None, attempt_id=None) -> dict:
     """Copy a completed block trio (.json, .png, .mp4) into pending_review/<key>/."""
     key = _safe_id(key)
     src = Path(source_dir)
@@ -62,6 +80,12 @@ def stage_video(data_dir: Path, key: str, source_dir: Path, *,
     if validate_trio:
         inventory.validate(src, key, cards if cards is not None else inventory.catalog())
     dest = pending_videos_dir(data_dir) / key
+    if expected_baseline is not None:
+        prior = json.loads((dest/'review.json').read_text()) if (dest/'review.json').exists() else {}
+        if prior and prior.get('attempt_id') == attempt_id:
+            return prior
+        if prior.get('sha256','') != expected_baseline or (dest.exists() and not prior):
+            raise ValueError('Hay otra versión pendiente. No se reemplazó.')
     tmp = pending_videos_dir(data_dir) / f'.{key}.tmp'
     if tmp.exists():
         shutil.rmtree(tmp)
@@ -78,6 +102,7 @@ def stage_video(data_dir: Path, key: str, source_dir: Path, *,
     saved_copy = dict(copy) if isinstance(copy, dict) else copy_gen.load_video_copy(src)
     record = {
         'kind': 'video',
+        'attempt_id': attempt_id,
         'key': key,
         'status': 'pending',
         'staged_at': int(time.time()),
@@ -90,6 +115,9 @@ def stage_video(data_dir: Path, key: str, source_dir: Path, *,
         'intro_title': info.get('intro_title') or '',
         'thumbnail_style': info.get('thumbnail_style') or '',
         'epilogue_id': info.get('epilogue_id') or '',
+        'fragments': info.get('fragments', {}),
+        'variation': info.get('variation'),
+        'source_hash': info.get('source_hash'),
         'shots': info.get('shots') or [],
         'lines': info.get('lines') or [],
         'source': source_label,
@@ -108,6 +136,9 @@ def stage_video(data_dir: Path, key: str, source_dir: Path, *,
         record['copy_source'] = copy_payload['copy_source']
         record['copy_generated_at'] = copy_payload['copy_generated_at']
         (tmp / 'copy.json').write_text(json.dumps(copy_payload, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+    fragments.archive(data_dir, key, record['sha256'], inventory.paths(src,key)[0], info)
+    if expected_revision is not None:
+        fragments.current(data_dir, key, expected_revision)
     (tmp / 'review.json').write_text(json.dumps(record, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
     if dest.exists():
         shutil.rmtree(dest)
@@ -239,9 +270,10 @@ def next_publish_slot(existing_dues: list[int], *, slot_time: str = '19:30', now
     return int(candidate.timestamp())
 
 
+@_serialize_video
 def approve_video(data_dir: Path, key: str, *, studio=None, auto_schedule: bool = True,
                   slot_time: str = '19:30', networks: list[str] | None = None,
-                  now_ts: int | None = None) -> dict:
+                  now_ts: int | None = None, expected_revision: str | None = None) -> dict:
     """Promote pending_review/<key> -> ready/<key> and optionally auto-schedule on verified networks."""
     key = _safe_id(key)
     src = pending_videos_dir(data_dir) / key
@@ -344,7 +376,8 @@ def approve_video(data_dir: Path, key: str, *, studio=None, auto_schedule: bool 
             studio.db.close()
 
 
-def reject_video(data_dir: Path, key: str, *, reason: str = '') -> dict:
+@_serialize_video
+def reject_video(data_dir: Path, key: str, *, reason: str = '', expected_revision: str | None = None) -> dict:
     key = _safe_id(key)
     src = pending_videos_dir(data_dir) / key
     if not src.is_dir():

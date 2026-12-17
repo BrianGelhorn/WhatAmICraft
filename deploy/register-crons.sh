@@ -28,7 +28,7 @@ done
 DAILY_PROMPT=$(sed "s|@REPO@|$REPO|g" "$REPO/deploy/daily-prompt.txt")
 
 LAB_PROMPT="Sos el taller creativo de piezas reutilizables de WhatAmICraft en la mini PC (0 créditos de ElevenLabs).
-Objetivo: diseñar e implementar UNA pieza reutilizable nueva por corrida (alternando entre un remate tierno por familia estilo pollito/malvavisco en whatamicraft/engine/epilogues.py + epilogue_specs.py —podés tomar uno de PLANNED_EPILOGUE_SPECS— o una animación de pista reutilizable en whatamicraft/engine/actions.py + block_rules.json).
+Objetivo: diseñar e implementar UNA pieza reutilizable nueva por corrida (alternando entre un remate tierno por familia estilo pollito/malvavisco en whatamicraft/engine/visual/epilogues.py + whatamicraft/engine/script/epilogue_specs.py —podés tomar uno de PLANNED_EPILOGUE_SPECS— o una animación de pista reutilizable en whatamicraft/engine/visual/shots/ + whatamicraft/engine/data/block_rules.json).
 
 Reglas estrictas:
 1. NUNCA edites $REPO directamente. Creá un git worktree persistente (fuera de /tmp para sobrevivir reinicios) en ~/.local/share/whatamicraft/lab-worktrees/<slug> (creando el directorio padre con mkdir -p) con una rama nueva lab/<YYYYMMDD>-<slug> desde HEAD.
@@ -40,7 +40,7 @@ Reglas estrictas:
    - Los tests unitarios de epilogues/actions/animation/roadmap/architecture deben pasar en verde.
    - ANTES de renderizar, hacé un git commit de avance (WIP) en la rama lab/<YYYYMMDD>-<slug> para que nunca se pierda código si se interrumpe la corrida.
    - Para iterar y validar movimiento rápido (delegando el render al nodo Lenovo si está configurado), renderizá primero en borrador usando remote_render desde $REPO (PYTHONPATH=$REPO siempre provee whatamicraft.studio.remote_render aunque trabajes en el worktree):
-     PYTHONPATH=$REPO bash $REPO/deploy/runtime.sh /usr/bin/python3 -m whatamicraft.studio.remote_render render-video --repo ~/.local/share/whatamicraft/lab-worktrees/<slug> --block <bloque> --draft --voice off --keep-failed --out <out_dir> (agregando --natural-pulse --epilogue <id> si es un remate).
+     PYTHONPATH=$REPO bash $REPO/deploy/runtime.sh /usr/bin/python3 -m whatamicraft.studio.remote_render render-video --repo ~/.local/share/whatamicraft/lab-worktrees/<slug> --block <bloque> --draft --voice off --keep-failed --out <out_dir> (agregando --epilogue <id> si es un remate).
    - verify.py imprime exactamente qué segundos fallaron (std <= 1 o luma <= 4) y --keep-failed conserva <base>-failed.mp4 (sincronizado de vuelta a <out_dir>) para sacar contact sheet con ffmpeg sin re-renderizar.
    - Si falla un test, verify.py o el contact sheet se ve flojo, NO borres el ensayo: refiná la animación/código, commiteá el ajuste y volvé a validar con --draft (hasta 3 rondas).
    - Recién cuando el borrador --draft + verify.py + contact sheet estén 100% en verde, hacé UN ÚNICO render final en 1080x1920 (mismo comando remote_render render-video sin --draft, con --keep-failed).

@@ -55,7 +55,7 @@ _FAMILY_HOOKS = {
     'redstone': [
         'Only Redstone pros guess this Minecraft block in 3 clues',
         'Can you name this signal-powered Minecraft block in 3 clues?',
-        '3 clues to guess this classic Redstone block in Minecraft',
+        '3 clues to guess this Redstone block in Minecraft',
         'Real engineers spot this powered Minecraft block by clue 2',
     ],
     'ore': [

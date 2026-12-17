@@ -8,7 +8,7 @@ header{border-bottom:1px solid var(--line);gap:24px}header strong{font-size:20px
 .logo{display:flex;align-items:center;gap:10px}nav{gap:3px}.right{margin-left:auto}
 button,select,input,textarea{font:inherit;font-size:14px;color:inherit;border-radius:9px;padding:10px 13px;background:#101518;border:1px solid #384249}
 button{cursor:pointer;font-weight:600;background:#242c32}button:hover{border-color:var(--lime)}button:disabled{opacity:.5;cursor:default}
-nav button,.tabs button{border-color:transparent;background:transparent;color:var(--dim);padding:9px 12px}button.active{background:#29382b;color:var(--lime)}
+nav button,.tabs button,nav a{border-color:transparent;background:transparent;color:var(--dim);padding:9px 12px}button.active{background:#29382b;color:var(--lime)}nav a{text-decoration:none;font-weight:600;border-radius:9px}nav a:hover{color:var(--lime)}
 .primary{background:var(--lime);color:#162209;border-color:transparent}.primary:hover{background:#d5ff93}
 h1,h2,p{margin:0}h1{font-size:clamp(26px,3.1vw,37px);letter-spacing:-1.5px}h2{font-size:18px;letter-spacing:-.45px}
 small,.muted,label{color:var(--dim);font-size:13px}small{display:block}label{display:grid;gap:6px}input,textarea,select{max-width:100%;min-width:0;color:#eef4f5}
@@ -374,7 +374,8 @@ function plan(){
   const pb=Math.max(0,...data.posts.filter(p=>p.key===b).map(p=>p.published||0));
   return pb-pa;
  });
- return '<div class="row">'+badge(readyList.length+' listos (ready)','good')+badge(usedList.length+' ya usados')+badge(r.length+' envíos pendientes')+'<span class="muted">Buenos Aires · UTC−3</span><div class="right row">'+(preview?'':btn(data.paused?'Reanudar':'Pausar envíos','pause')+btn('Programar reel','schedule','',true))+'</div></div>'+
+ return (preview?'':'<section class="card gap"><div class="kicker">Antes de aprobar</div><div class="row"><h2>Revisión por partes</h2><div class="right">'+btn('Historial e ideas','attempts')+'</div></div><div id="pending-parts" class="list">Buscando videos pendientes…</div></section>')+
+ '<div class="row">'+badge(readyList.length+' listos (ready)','good')+badge(usedList.length+' ya usados')+badge(r.length+' envíos pendientes')+'<span class="muted">Buenos Aires · UTC−3</span><div class="right row">'+(preview?'':btn(data.paused?'Reanudar':'Pausar envíos','pause')+btn('Programar reel','schedule','',true))+'</div></div>'+
  '<section class="card gap"><h2>Agenda de envíos</h2>'+table(['Bloque','Destino','Horario','Estado','Acción'],r.map(p=>[e(name(p.key)),net(p.net),dt(p.due),badge(labels[p.phase],p.phase==='review'?'warn':'')+'<small class="issue">'+e(p.error)+'</small>',preview?'':p.phase==='queued'?btn('Cancelar','cancel',item(p)):p.phase==='review'?btn('Revisar','review',item(p)):p.phase==='inbox'?btn('Vincular','link',item(p))+' '+btn('Restablecer','reset_inbox',item(p)):'—']),'Sin envíos programados. El sistema solo envía lo que confirmás.')+'</section>'+
  '<section class="card gap"><h2>Inventario listo (ready)</h2><small>Reels aprobados listos para programar y publicar.</small>'+table(['Reel','Primera pista','Destinos registrados',''],readyList.map(k=>{
  const ps=data.posts.filter(p=>p.key===k);return ['<div class="row">'+(preview?cover(k):'<button type="button" class="cover-btn" data-act="thumbs" data-id="'+e(k)+'" title="Elegir miniatura">'+cover(k)+'</button>')+'<div>'+e(name(k))+'<small>'+e(formatTag(k))+'</small></div></div>',e(data.cards[k]?.clue),ps.map(p=>net(p.net)).join(' · ')||'—',preview?'':btn('Ver','watch',k)+' '+btn('Miniatura','thumbs',k)+' '+btn('Programar','schedule',k)+' '+btn('Vincular','link',k)+(ps.length&&ps.every(p=>p.phase==='live')?' '+btn('Archivar','retire',k):'')]
@@ -541,10 +542,11 @@ async function loadRoadmap(root){
 }
 function render(){
  $('health').innerHTML=preview?badge(offline?'Vista sin conexión':'Escritorio · Publicación manual','good'):badge(data.paused?'Envíos en pausa':Date.now()/1000-data.heartbeat<240?'Estudio local activo':'Revisar servicio',!data.paused&&Date.now()/1000-data.heartbeat<240?'good':'warn')
- $('nav').innerHTML=['Métricas','Publicaciones','Cuentas','Actividad','Arquitectura','Plan'].slice(0,routes.length).map((t,i)=>'<button data-act="tab" data-id="'+i+'" class="'+(i===tab?'active':'')+'">'+t+'</button>').join('');
+ $('nav').innerHTML=['Métricas','Publicaciones','Cuentas','Actividad','Arquitectura','Plan'].slice(0,routes.length).map((t,i)=>'<button data-act="tab" data-id="'+i+'" class="'+(i===tab?'active':'')+'">'+t+'</button>').join('')+(offline?'':'<a href="/docs/" target="_blank" rel="noopener">Manual</a>');
  $('app').innerHTML='<div class="top row"><div><div class="kicker">WhatAmICraft / Estudio</div><h1>'+['Rendimiento','Programación','Conexiones','Actividad en vivo','Arquitectura','Plan a largo plazo'][tab]+'</h1></div><div class="right">'+(!preview&&tab===0?btn('Registrar publicación','link'):'')+'</div></div>'+
  (preview&&tab<2?'<div class="notice" style="margin-bottom:18px">Captura histórica del Estudio. Estos datos no están sincronizados.</div>':'')+
  (data.err?'<p class="error">'+e(data.err)+'</p>':'')+[dashboard,plan,connections,activityPanel,architecturePanel,roadmapPanel][tab]();
+ if(tab===1&&!preview)loadParts($('pending-parts'));
  if(tab===3&&!offline)loadActivity($('activity'));
  if(tab===4&&!offline)loadArchitecture($('architecture'));
  if(tab===5&&!offline)loadRoadmap($('roadmap'));
@@ -811,6 +813,8 @@ document.onclick=async ev=>{
     (/^https:\/\//.test(reel.url)?externalLink(reel.url,'Ver en Instagram'):'')+(result.key?'<small>Lectura guardada en el historial.</small>':btn('Vincular a un bloque','pick','0'))+'</div>')
   }finally{done()}
  }
+ if(act==='attempts')await attemptsPanel();
+ if(act==='parts')await reviewParts(key,n);
  if(act==='watch')await watch(key,n);
  if(act==='thumbs')await thumbs(key,false);
  if(act==='thumbs_sched')await thumbs(key,true);
@@ -837,6 +841,115 @@ document.onclick=async ev=>{
  if(act==='review')show('Verificar envío','<p class="gap">'+e(p.error)+'</p><p class="muted gap">Revisá el perfil de '+nets[n]+' antes de repetir un envío. ID de seguimiento · '+e(p.remote||'sin confirmar')+'</p><div class="row gap">'+btn('Ya salió · vincular','link',id)+btn('Reintentar','retry',id)+'</div>');
  if(act==='retry'&&confirm('¿Confirmás que no se publicó y autorizás un nuevo envío ahora?'))await send({op:'retry',checked:true,key,net:n})
  }catch(err){fail(err)}finally{b.disabled=false}
+}
+async function attemptsPanel(trash=false){
+ const state=await api('/api/attempts');
+ const jobs=state.jobs.filter(j=>(j.status==='trash')===trash);
+ const options=(values,chosen)=>values.map(x=>'<option '+(x===chosen?'selected':'')+' value="'+e(x)+'">'+e(x.replaceAll('_',' '))+'</option>').join('');
+ show('Historial e ideas','<div class="row"><button type="button" id="toggle-trash">'+(trash?'Volver':'Papelera')+'</button><button type="button" id="job-refresh">Actualizar</button></div>'+
+  (trash?'':'<details class="card gap"><summary>+ Guardar una idea</summary><label>Bloque<select id="idea-key">'+options(state.keys)+'</select></label><label>Nota creativa<textarea id="idea-note" maxlength="1200"></textarea></label><button type="button" id="idea-create">Guardar sin generar</button></details>')+
+  '<div id="job-list" class="gap"></div>'+
+  (trash?'':'<details class="gap"><summary>Videos conservados · '+state.legacy.length+'</summary><small>Los videos anteriores sin pasos guardados se pueden tomar como punto de partida para otra idea.</small>'+
+   state.legacy.map(v=>'<div class="row gap">'+e(name(v.key))+' · '+e(v.status)+' <button type="button" data-idea="'+e(v.key)+'">Nueva idea</button></div>').join('')+'</details>'),true);
+ $('toggle-trash').onclick=()=>attemptsPanel(!trash).catch(fail);
+ $('job-refresh').onclick=()=>attemptsPanel(trash).catch(fail);
+ async function change(button,body){
+  button.disabled=true;
+  try{await api('/api/attempts',body);await attemptsPanel(body.op==='restore'?false:trash)}
+  catch(err){button.disabled=false;fail(err)}
+ }
+ if(!trash){
+  $('idea-create').onclick=ev=>change(ev.target,{op:'create',key:$('idea-key').value,note:$('idea-note').value});
+  $('body').querySelectorAll('[data-idea]').forEach(b=>b.onclick=()=>change(b,{op:'create',key:b.dataset.idea}));
+ }
+ const list=$('job-list');
+ if(!jobs.length)list.textContent=trash?'La papelera está vacía.':'No hay intentos guardados todavía.';
+ for(const j of jobs){
+  const row=document.createElement('section');row.className='card gap';
+  row.innerHTML='<div class="row"><b>'+e(name(j.key))+'</b>'+badge(state.status[j.status],j.status==='failed'?'warn':'')+'<small>'+dt(j.created)+'</small></div>'+
+   '<p>'+e(state.steps[j.step])+'</p>'+(j.error?'<p class="error">'+e(j.error)+'</p>':'')+
+   '<p>'+e(j.note)+'</p>'+(j.lines||[]).map((t,i)=>'<div>'+(i+1)+'. '+e(t)+'</div>').join('')+'<div class="row gap"></div>';
+  list.append(row);
+  const buttons=row.lastElementChild;
+  function action(label,op,extra){
+   const b=document.createElement('button');b.type='button';b.textContent=label;buttons.append(b);
+   b.onclick=()=>{
+    if(op==='trash'&&!confirm('¿Mover este intento a la papelera? No se borra ningún video del inventario.'))return;
+    if(op==='resume'&&['script','voice'].includes(j.step)&&!confirm('Puede usar créditos de Alex si no hay una toma compatible. ¿Continuar?'))return;
+    change(b,{op,uid:j.id,revision:j.revision,...(extra?extra():{})});
+   };
+  }
+  if(trash){action('Restaurar','restore');continue}
+  if(['idea','paused','failed'].includes(j.status)){
+   action('Continuar · '+state.steps[j.step],'resume');
+   if(j.step!=='deliver'){
+    const editor=document.createElement('details');editor.className='gap';
+    editor.innerHTML='<summary>Corregir</summary><label>Nota creativa (referencia)<textarea maxlength="1200">'+e(j.note)+'</textarea></label>'+
+     (j.lines||[]).map((line,i)=>'<label>Pista '+(i+1)+' · inglés<input maxlength="85" value="'+e(line)+'"></label>').join('')+
+     '<label>Intro<select><option value="">Automática</option>'+options([...new Set([...state.intros,...(j.intro?[j.intro]:[])])],j.intro)+'</select></label>'+
+     '<label>Portada<select><option value="">Automática</option>'+options(state.covers,j.cover)+'</select></label>'+
+     '<small>Cambiar pistas requiere otra voz. Cambiar intro o portada conserva la voz.</small><div class="row gap"></div>';
+    row.append(editor);
+    action('Guardar correcciones','edit',()=>({note:editor.querySelector('textarea').value,
+      ...(j.lines?{lines:[...editor.querySelectorAll('input')].map(x=>x.value)}:{}),
+      intro:editor.querySelectorAll('select')[0].value||null,cover:editor.querySelectorAll('select')[1].value||null}));
+    editor.lastElementChild.append(buttons.lastElementChild);
+   }
+  }
+  if(j.status==='queued')action('Pausar','pause');
+  if(j.status!=='running')action('Papelera','trash');
+ }
+}
+async function loadParts(root){
+ try{
+  const rows=await api('/api/fragments');
+  root.innerHTML=rows.map(v=>'<div class="row gap"><b>'+e(name(v.key))+'</b>'+badge(v.seconds?v.seconds+' s':'Pendiente')+
+   '<small>'+v.history.length+' devoluciones</small><div class="right">'+btn('Revisar por partes','parts',v.key+'|'+v.revision,true)+'</div></div>').join('')||'<small>No hay videos pendientes de revisión.</small>';
+ }catch(err){root.textContent=err.message}
+}
+async function reviewParts(key,revision){
+ const item=(await api('/api/fragments')).find(v=>v.key===key&&v.revision===revision);
+ if(!item)throw Error('Cambió la versión. Actualizá Publicaciones.');
+ const labels=item.labels, drafts={}, states={queued:'En cola',running:'En proceso',updated:'Nueva versión',stale:'Versión anterior',failed:'Falló',review:'Sin nueva versión'};
+ show('Revisión · '+name(key),
+  '<div class="two gap"><div><video id="part-player" controls playsinline style="width:100%;max-height:56vh;background:#10121b;border-radius:14px"></video>'+
+  '<div class="row gap"><button type="button" id="part-play">Repetir tramo</button><small id="part-time"></small></div></div>'+
+  '<div><label>Parte del video<select id="part-choice">'+Object.entries(labels).map(([id,label])=>'<option value="'+e(id)+'">'+e(label)+'</option>').join('')+'</select></label>'+
+  '<p id="part-line" class="gap"></p><label>¿Qué cambiarías?<textarea id="part-note" rows="4" maxlength="2000" placeholder="Ej.: que el bote acelere cuando toca el hielo"></textarea></label>'+
+  '<button type="button" class="primary gap" id="part-send">Pedir cambio</button><p id="part-status" role="status"></p>'+
+  '<small>Solo se pide un cambio. La aprobación sigue en Telegram.</small><h3 class="gap">Historial</h3><div id="part-history"></div></div></div>',true);
+ const player=$('part-player'), choice=$('part-choice'), note=$('part-note'), submit=$('part-send'), status=$('part-status');
+ const history=$('part-history'), line=$('part-line'), clock=$('part-time');
+ let selected='video', start=0, stop=null;
+ function draw(){
+  history.innerHTML=item.history.map(h=>'<div class="gap"><b>'+e(labels[h.part])+'</b> · '+e(h.origin)+' · '+e(states[h.status]||h.status)+
+   (h.revision!==revision?' · versión anterior':'')+'<p>'+e(h.prompt)+'</p></div>').join('')||'<small>Todavía no hay comentarios.</small>';
+ }
+ function select(){
+  drafts[selected]=note.value;selected=choice.value;note.value=drafts[selected]||'';status.textContent='';
+  const span=item.fragments[selected]||{};
+  start=span.start||0;stop=span.end||null;player.pause();player.currentTime=start;
+  line.textContent=span.text||span.recipe||'';
+  clock.textContent=stop?start.toFixed(2)+' – '+stop.toFixed(2)+' s':'Video completo';
+ }
+ choice.value='video';choice.onchange=select;draw();select();
+ player.ontimeupdate=()=>{if(stop&&player.currentTime>=stop&&!player.paused)player.currentTime=start};
+ $('part-play').onclick=()=>{player.currentTime=start;player.play().catch(fail)};
+ submit.onclick=async()=>{
+  const part=selected,prompt=note.value.trim();
+  if(!prompt){status.textContent='Escribí el cambio que querés.';return}
+  submit.disabled=choice.disabled=note.disabled=true;
+  try{
+   await api('/api/fragments',{key,revision,part,prompt});
+   item.history.unshift({part,revision,prompt,origin:'Studio',status:'queued'});draw();
+   note.value='';drafts[part]='';status.textContent='Cambio guardado para '+labels[part]+'. En cola para el bot.';
+  }catch(err){status.textContent=err.message}
+  finally{submit.disabled=choice.disabled=note.disabled=false}
+ };
+ const src=await media('pending',key+'/'+revision);
+ if(!player.isConnected){URL.revokeObjectURL(src);return}
+ if(videoURL)URL.revokeObjectURL(videoURL);
+ player.src=videoURL=src;player.onloadedmetadata=()=>{player.currentTime=start};
 }
 async function watch(key,version){
  const card=data.cards[key],current=card.version||'base',shown=version||current;

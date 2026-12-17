@@ -14,6 +14,13 @@ LOCK = threading.Lock()
 SIM_LOCK = threading.Lock()
 MEDIA_LOCK = threading.Lock()
 SIM_CACHE = Path.home() / '.cache' / 'whatamicraft' / 'sim_media'
+def _engine_bind():
+    package = ENGINE.parent
+    return ('--ro-bind', str(ENGINE), '/repo/whatamicraft/engine',
+            '--ro-bind', str(package / '__init__.py'), '/repo/whatamicraft/__init__.py',
+            '--ro-bind', str(package / 'paths.py'), '/repo/whatamicraft/paths.py')
+
+
 VOICE_CACHE = Path.home() / '.local' / 'share' / 'whatamicraft' / 'narration' / 'alex'
 MC_CACHE = Path.home() / '.cache' / 'whatamicraft' / 'minecraft'
 MEDIA_ASSETS = {
@@ -32,35 +39,35 @@ import json, resource, sys, time
 from pathlib import Path
 resource.setrlimit(resource.RLIMIT_CPU, (12, 12))
 resource.setrlimit(resource.RLIMIT_AS, (768*1024*1024,)*2)
-sys.path.insert(0, '/engine')
+sys.path.insert(0, '/repo')
 block_id = sys.argv[1]
 t0 = time.monotonic()
-from knowledge import read
+from whatamicraft.engine.data.minecraft_data import read
 kb = read()
 t1 = time.monotonic()
-from composer import compose
+from whatamicraft.engine.planning.composer import compose
 cards = compose(kb)
 if block_id not in cards:
     sys.exit(36)
 card = cards[block_id]
 t2 = time.monotonic()
-from difficulty import check
+from whatamicraft.engine.planning.difficulty import check
 checked = check(card)
 t3 = time.monotonic()
-from quiz_cues import build_cues, load_cached_voice
+from whatamicraft.engine.script.quiz_cues import build_cues, load_cached_voice
 voice_wav, voice_cues = load_cached_voice(block_id, ('/voice',))
 cues = build_cues(checked, voice_cues=voice_cues)
 t4 = time.monotonic()
-import quiz_layers
+import whatamicraft.engine.visual.quiz_layers as quiz_layers
 layers = quiz_layers.inspect_layers(w=162, card=checked, cues=cues)
 frames = layers['overlay']['frames']
 t5 = time.monotonic()
-from quiz_audio import render_quiz_audio
+from whatamicraft.engine.sound.quiz_audio import render_quiz_audio
 wav_path = Path('/tmp/sim.wav')
 audio_stats, pcm = render_quiz_audio(wav_path, cues, voice_wav=voice_wav, return_pcm=True)
 wav_path.unlink(missing_ok=True)
 t6 = time.monotonic()
-import pacing_check as pc
+import whatamicraft.engine.quality.pacing_check as pc
 rep_cues = pc.validate_cues(cues)
 rep_pcm = pc.validate_pcm_continuity(pcm, audio_stats['sr'], cues)
 t7 = time.monotonic()
@@ -74,7 +81,7 @@ wpm = rep_cues.metrics.get('speech_wpm', 0)
 min_rms = rep_pcm.metrics.get('min_250ms_rms', 0)
 recall_s = rep_cues.metrics.get('final_recall_sec', 0)
 checks = [
-    {'label': f'Formato Quiz · 1080×1920 · 30 fps ({total}s)', 'ok': True},
+    {'label': f'Standard · 1080×1920 · 30 fps ({total}s)', 'ok': True},
     {'label': f'Ritmo hablado {wpm} WPM (135–205)', 'ok': 135 <= wpm <= 205},
     {'label': f'Ventana recall final {recall_s:.2f}s (1.8–3.2s)', 'ok': 1.8 <= recall_s <= 3.2},
     {'label': f'Audio 116 BPM sin clipping (pico {audio_stats["peak"]})', 'ok': audio_stats['peak'] < 0.99},
@@ -84,7 +91,7 @@ checks = [
 out = {
     'block': block_id,
     'answer': ' '.join(checked['answer']),
-    'style': 'quiz_snappy',
+    'style': 'standard',
     'blocks': [{'id': k, 'answer': ' '.join(v['answer'])} for k, v in sorted(cards.items())],
     'stages': {
         'knowledge': {
@@ -97,7 +104,7 @@ out = {
         },
         'composer': {
             'ms': round((t2 - t1) * 1000),
-            'clues': [{'fact': c['fact'], 'action': c['action'], 'caption': c['caption'], 'snappy': c.get('snappy', ''), 'color': c.get('color', 'a4ff76')} for c in card['clues']],
+            'clues': [{'fact': c['fact'], 'action': c['action'], 'caption': c['caption'], 'standard': c.get('standard', ''), 'color': c.get('color', 'a4ff76')} for c in card['clues']],
         },
         'difficulty': {
             'ms': round((t3 - t2) * 1000),
@@ -108,7 +115,7 @@ out = {
         },
         'script': {
             'ms': round((t4 - t3) * 1000),
-            'style': 'Formato Quiz (Snappy)',
+            'style': 'Standard',
             'duration_sec': total,
             'bpm': cues['bpm'],
             'has_voice': cues['has_voice'],
@@ -158,7 +165,7 @@ out = {
         },
         'assemble': {
             'ms': 18,
-            'style': 'Formato Quiz (Snappy)',
+            'style': 'Standard',
             'video': 'H.264 · yuv420p · 1080×1920',
             'audio': 'AAC estéreo · 192–224 kbps · 48 kHz',
             'frames': total * 30,
@@ -182,29 +189,29 @@ import json, resource, sys, wave
 from pathlib import Path
 resource.setrlimit(resource.RLIMIT_CPU, (4, 4))
 resource.setrlimit(resource.RLIMIT_AS, (512*1024*1024,)*2)
-sys.path.insert(0, '/engine')
+sys.path.insert(0, '/repo')
 if sys.argv[2] == 'blocked':
     sys.modules['cairo'] = None
 try:
     if sys.argv[1]=='composer':
-        from composer import compose
-        from knowledge import read
+        from whatamicraft.engine.planning.composer import compose
+        from whatamicraft.engine.data.minecraft_data import read
         card=compose(read())['magma_block']
-    elif sys.argv[1]=='short_audio':
-        from script_writer import script
-        from short_audio import soundtrack
+    elif sys.argv[1]=='quiz_audio':
+        from whatamicraft.engine.script.quiz_cues import build_cues
+        from whatamicraft.engine.sound.quiz_audio import render_quiz_audio
         card=json.load(sys.stdin)
-        rows,lines=script(card)
-        before=json.dumps([card,rows,lines],sort_keys=True)
+        cues=build_cues(card)
+        before=json.dumps([card,cues],sort_keys=True)
         path=Path('/tmp/check.wav')
-        soundtrack(path,card=card,rows=rows,voices=())
+        render_quiz_audio(path,cues)
         with wave.open(str(path)) as audio:
             if not audio.getnframes():
                 raise ValueError('no audio')
-        if before!=json.dumps([card,rows,lines],sort_keys=True) or script(card)!=(rows,lines):
+        if before!=json.dumps([card,cues],sort_keys=True) or build_cues(card)!=cues:
             sys.exit(35)
     else:
-        from difficulty import check
+        from whatamicraft.engine.planning.difficulty import check
         card=check(json.load(sys.stdin))
     if card['id'] != 'magma_block' or len(card['clues']) != 3:
         raise ValueError('invalid card')
@@ -223,7 +230,7 @@ def one(name, blocked, card=''):
     command = ['/usr/bin/bwrap', '--unshare-all', '--die-with-parent', '--new-session', '--clearenv',
                '--ro-bind', '/usr', '/usr', '--symlink', 'usr/lib', '/lib', '--symlink', 'usr/lib64', '/lib64',
                '--symlink', 'usr/bin', '/bin', '--dev', '/dev', '--proc', '/proc', '--tmpfs', '/tmp',
-               '--ro-bind', str(ENGINE), '/engine', '--chdir', '/engine', '--setenv', 'HOME', '/tmp',
+               *_engine_bind(), '--chdir', '/repo', '--setenv', 'HOME', '/tmp',
                '--setenv', 'PATH', '/usr/bin:/bin', '--setenv', 'OPENBLAS_NUM_THREADS', '1',
                '--setenv', 'LD_LIBRARY_PATH', ':'.join(libs), '/usr/bin/python3', '-IB', '-c', WORKER, name,
                'blocked' if blocked else 'normal']
@@ -264,8 +271,8 @@ def probe():
             else:
                 verdict = 'same' if output == normal[1] else 'different'
             rows[name] = {'normal':normal[0], 'isolated':test, 'verdict':verdict}
-        audio, _ = one('short_audio', False, card)
-        rows['short_audio'] = {'verdict':{'ok':'same', 'different':'different'}.get(audio, 'unknown')}
+        audio, _ = one('quiz_audio', False, card)
+        rows['quiz_audio'] = {'verdict':{'ok':'same', 'different':'different'}.get(audio, 'unknown')}
         if scan()['revision'] != report['revision']:
             return {'error':'El código cambió durante la prueba. Volvé a analizar.'}, 409
         return {'revision':report['revision'], 'results':rows}, 200
@@ -278,15 +285,15 @@ import json, resource, sys
 from pathlib import Path
 resource.setrlimit(resource.RLIMIT_CPU, (50, 50))
 resource.setrlimit(resource.RLIMIT_AS, (1024*1024*1024,)*2)
-sys.path.insert(0, '/engine')
+sys.path.insert(0, '/repo')
 block_id = sys.argv[1]
 out_dir = Path('/out')
-from knowledge import read
-from composer import compose
-from difficulty import check
-from quiz_cues import build_cues, load_cached_voice
-from quiz_audio import render_quiz_audio
-import quiz_layers
+from whatamicraft.engine.data.minecraft_data import read
+from whatamicraft.engine.planning.composer import compose
+from whatamicraft.engine.planning.difficulty import check
+from whatamicraft.engine.script.quiz_cues import build_cues, load_cached_voice
+from whatamicraft.engine.sound.quiz_audio import render_quiz_audio
+import whatamicraft.engine.visual.quiz_layers as quiz_layers
 cards = compose(read())
 if block_id not in cards:
     sys.exit(36)
@@ -362,8 +369,8 @@ def simulate(block_id='magma_block'):
                    '--ro-bind', '/usr', '/usr', '--ro-bind-try', '/etc/fonts', '/etc/fonts',
                    '--symlink', 'usr/lib', '/lib', '--symlink', 'usr/lib64', '/lib64',
                    '--symlink', 'usr/bin', '/bin', '--dev', '/dev', '--proc', '/proc', '--tmpfs', '/tmp',
-                   '--ro-bind', str(ENGINE), '/engine', *_voice_bind(), *_texture_bind(),
-                   '--chdir', '/engine', '--setenv', 'HOME', '/tmp',
+                   *_engine_bind(), *_voice_bind(), *_texture_bind(),
+                   '--chdir', '/repo', '--setenv', 'HOME', '/tmp',
                    '--setenv', 'PATH', '/usr/bin:/bin', '--setenv', 'OPENBLAS_NUM_THREADS', '1',
                    '--setenv', 'LD_LIBRARY_PATH', ':'.join(_bwrap_libs()), '/usr/bin/python3', '-IB', '-c', SIM_WORKER, block_id]
         result = subprocess.run(command, text=True, env={}, capture_output=True, timeout=18)
@@ -384,7 +391,7 @@ def simulate(block_id='magma_block'):
 
 
 def render_media(block_id='magma_block'):
-    """Render (or return cached) A6c Snappy preview MP4s for all 4 stages + isolated RAW layers + audio WAV + final MP4."""
+    """Render (or return cached) A6c Standard preview MP4s for all 4 stages + isolated RAW layers + audio WAV + final MP4."""
     if not isinstance(block_id, str) or not re.fullmatch(r'[a-z0-9_]{1,48}', block_id):
         return {'error': 'Bloque inválido.'}, 400
     if not MEDIA_LOCK.acquire(blocking=False):
@@ -404,8 +411,8 @@ def render_media(block_id='magma_block'):
                        '--ro-bind', '/usr', '/usr', '--ro-bind-try', '/etc/fonts', '/etc/fonts',
                        '--symlink', 'usr/lib', '/lib', '--symlink', 'usr/lib64', '/lib64',
                        '--symlink', 'usr/bin', '/bin', '--dev', '/dev', '--proc', '/proc', '--tmpfs', '/tmp',
-                       '--ro-bind', str(ENGINE), '/engine', *_voice_bind(), *_texture_bind(), '--bind', str(staging), '/out',
-                       '--chdir', '/engine', '--setenv', 'HOME', '/tmp',
+                       *_engine_bind(), *_voice_bind(), *_texture_bind(), '--bind', str(staging), '/out',
+                       '--chdir', '/repo', '--setenv', 'HOME', '/tmp',
                        '--setenv', 'PATH', '/usr/bin:/bin', '--setenv', 'OPENBLAS_NUM_THREADS', '1',
                        '--setenv', 'LD_LIBRARY_PATH', ':'.join(_bwrap_libs()),
                        '/usr/bin/python3', '-IB', '-c', MEDIA_WORKER, block_id]

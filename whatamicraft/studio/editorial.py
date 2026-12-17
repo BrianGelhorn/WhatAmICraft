@@ -12,8 +12,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 import inventory
 import auto_produce as ap
-from quiz_cues import action_theme, split_two_lines, build_cues
-from pacing_check import validate_cues
+from whatamicraft.engine.script.quiz_cues import action_theme, split_two_lines, build_cues
+from whatamicraft.engine.quality.pacing_check import validate_cues
 
 
 def full(data):

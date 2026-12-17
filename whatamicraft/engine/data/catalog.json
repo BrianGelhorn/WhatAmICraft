@@ -1,0 +1,66 @@
+{
+  "ice": {
+    "answer": ["ICE"], "theme": "frost",
+    "clues": [
+      ["glide", "Boats fly across me."],
+      ["pond", "Lily pads can sit on me."],
+      ["melt", "A torch turns me to water."]
+    ]
+  },
+  "packed_ice": {
+    "answer": ["PACKED","ICE"], "theme": "frost",
+    "clues": [
+      ["resist", "Torchlight can't melt me."],
+      ["glide", "Boats race across me."],
+      ["chime", "I give note blocks a chime."]
+    ]
+  },
+  "honey_block": {
+    "answer": ["HONEY","BLOCK"], "theme": "amber",
+    "clues": [
+      ["cling", "Slide down my side slowly."],
+      ["leave_slime", "Slime won't stick to me."],
+      ["short_jump", "I make your jumps shorter."]
+    ]
+  },
+  "sand": {
+    "answer": ["SAND"], "theme": "amber",
+    "clues": [
+      ["gravity", "No support? I fall."],
+      ["cactus", "A cactus grows on me."],
+      ["dunes", "I blanket the desert."]
+    ]
+  },
+  "concrete_powder": {
+    "answer": ["CONCRETE","POWDER"], "theme": "reef",
+    "clues": [
+      ["dyes", "I come in 16 colors."],
+      ["gravity", "Take my floor away. I fall."],
+      ["harden", "Water makes me solid."]
+    ]
+  },
+  "slime_block": {
+    "answer": ["SLIME","BLOCK"], "theme": "reef",
+    "clues": [
+      ["carry", "Stone sticks to my sides."],
+      ["leave_honey", "Honey stays behind."],
+      ["rebound", "Land on me and bounce!"]
+    ]
+  },
+  "daylight_detector": {
+    "answer": ["DAYLIGHT","DETECTOR"], "theme": "sky",
+    "clues": [
+      ["dark", "Torchlight? Nothing."],
+      ["sunrise", "More sun, more power."],
+      ["reverse", "Flip me. Night works too."]
+    ]
+  },
+  "note_block": {
+    "answer": ["NOTE","BLOCK"], "theme": "music",
+    "clues": [
+      ["drum", "Stone gives me a bass drum."],
+      ["guitar", "Wool gives me a guitar."],
+      ["bell", "Gold gives me a bell."]
+    ]
+  }
+}

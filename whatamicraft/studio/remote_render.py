@@ -212,13 +212,12 @@ def render_video(
     repo_dir: Path | None = None,
     draft: bool = False,
     voice: str = 'auto',
-    directed_voice: Path | None = None,
     thumb_style: str = 'auto',
     embed_cover: bool = True,
     intro: str | None = None,
-    natural: bool = False,
-    pulse: bool = False,
     epilogue: str | None = None,
+    checkpoint: Path | None = None,
+    variation: str | None = None,
     take: int = 0,
     keep_failed: bool = False,
     make_sheet: bool = True,
@@ -251,18 +250,13 @@ def render_video(
 
     try:
         _sync_repo(cfg, src_repo, remote_repo)
-        if voice != 'off' and not directed_voice:
+        if voice != 'off' and checkpoint is None:
             _sync_narration(cfg, Path(data_dir), block_key)
         if intro:
             _sync_narration(cfg, Path(data_dir), 'slime_block')
 
         _run_ssh(cfg, f'mkdir -p "$HOME"/{shlex.quote(remote_out)}', timeout=20)
 
-        voice_env = ''
-        if directed_voice:
-            for name in ('snappy-timed.wav','snappy-cues.json'):
-                _rsync(cfg,str(directed_voice/name),f"{cfg['host']}:{remote_job}/{name}",timeout=90)
-            voice_env = f'WAC_DIRECTED_VOICE="$HOME"/{shlex.quote(remote_job)} '
         gen_args = [
             f'"$HOME"/{shlex.quote(remote_repo)}/whatamicraft/engine/generate.py',
             '--block', shlex.quote(block_key),
@@ -271,18 +265,23 @@ def render_video(
             '--voice', shlex.quote(voice),
             '--thumb-style', shlex.quote(thumb_style),
         ]
+        if checkpoint is not None:
+            # Only plan.json and alex.wav live here; no credentials or shared cache.
+            for name in ('plan.json','alex.wav'):
+                src = Path(checkpoint)/name
+                if src.is_file():
+                    _rsync(cfg,str(src),f"{cfg['host']}:{remote_job}/{name}",timeout=90)
+            gen_args.extend(['--checkpoint', f'"$HOME"/{shlex.quote(remote_job)}'])
         if draft:
             gen_args.append('--draft')
         if not embed_cover:
             gen_args.append('--no-embed-cover')
         if intro:
             gen_args.extend(['--intro', shlex.quote(intro)])
-        if pulse:
-            gen_args.append('--natural-pulse')
-        elif natural:
-            gen_args.append('--natural')
         if epilogue:
             gen_args.extend(['--epilogue', shlex.quote(epilogue)])
+        if variation:
+            gen_args.extend(['--variation', shlex.quote(variation)])
         if take:
             gen_args.extend(['--take', str(int(take))])
         if keep_failed:
@@ -301,7 +300,7 @@ def render_video(
 
         remote_cmd = (
             f'set -o pipefail; '
-            f'{voice_env}WAC_RENDER_HOST="" PYTHONPATH="$HOME"/{shlex.quote(remote_repo)} '
+            f'WAC_RENDER_HOST="" PYTHONPATH="$HOME"/{shlex.quote(remote_repo)} '
             f'bash "$HOME"/{shlex.quote(remote_repo)}/deploy/runtime.sh '
             f'/usr/bin/python3 {" ".join(gen_args)}'
             f'{sheet_snip}'
@@ -416,12 +415,10 @@ def _run_local_video_cli(args) -> dict:
         cmd.append('--no-embed-cover')
     if args.intro:
         cmd.extend(['--intro', args.intro])
-    if args.natural_pulse:
-        cmd.append('--natural-pulse')
-    elif args.natural:
-        cmd.append('--natural')
     if args.epilogue:
         cmd.extend(['--epilogue', args.epilogue])
+    if args.variation:
+        cmd.extend(['--variation', args.variation])
     if args.take:
         cmd.extend(['--take', str(args.take)])
     if args.keep_failed:
@@ -447,13 +444,12 @@ def main(argv=None) -> int:
     rv.add_argument('--out', type=Path, required=True, help='Directorio local de salida')
     rv.add_argument('--workers', type=int, default=None, help='Cantidad de workers en el nodo de render')
     rv.add_argument('--draft', action='store_true', help='Render borrador 540x960')
-    rv.add_argument('--voice', choices=('auto', 'kokoro', 'off'), default='auto')
+    rv.add_argument('--voice', choices=('auto', 'off'), default='auto')
     rv.add_argument('--thumb-style', default='auto')
     rv.add_argument('--no-embed-cover', action='store_true')
     rv.add_argument('--intro', default=None)
-    rv.add_argument('--natural', action='store_true')
-    rv.add_argument('--natural-pulse', action='store_true')
     rv.add_argument('--epilogue', default=None)
+    rv.add_argument('--variation')
     rv.add_argument('--take', type=int, default=0)
     rv.add_argument('--keep-failed', action='store_true')
     rv.add_argument('--no-sheet', action='store_true', help='No generar contact-sheet.png')
@@ -481,10 +477,8 @@ def main(argv=None) -> int:
                     thumb_style=args.thumb_style,
                     embed_cover=not args.no_embed_cover,
                     intro=args.intro,
-                    natural=args.natural,
-                    pulse=args.natural_pulse,
                     epilogue=args.epilogue,
-                    take=args.take,
+                    variation=args.variation, take=args.take,
                     keep_failed=args.keep_failed,
                     make_sheet=not args.no_sheet,
                     workers=args.workers,
