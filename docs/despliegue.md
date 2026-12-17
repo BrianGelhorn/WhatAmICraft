@@ -5,7 +5,7 @@
 
 ## Estado observado
 
-- **Mini PC (`brian@192.168.0.106`):** checkout `/home/brian/WhatAmICraft`, rama `feature/reels07-control` en `2a9af60` con cambios locales y archivos sin seguimiento. Datos en `~/.local/share/whatamicraft`; runtime privado en `~/.local/opt/whatamicraft/runtime`; configuración de render en `~/.config/whatamicraft/render.env`.
+- **Mini PC (`brian@192.168.0.106`):** checkout `/home/brian/WhatAmICraft`. Los cambios locales que estaban sin confirmar se respaldaron en `~/whatamicraft-local-backup-20261217.tar.gz`, se integraron en `pre-main` (incluida la actuación de hielo) y el checkout quedó limpio para el deploy automático. Datos en `~/.local/share/whatamicraft`; runtime privado en `~/.local/opt/whatamicraft/runtime`; configuración de render en `~/.config/whatamicraft/render.env`.
 - **Servicios de usuario:** `openclaw-gateway.service`, `whatamicraft-studio.service` y `whatamicraft-telegram.service` activos. Studio escucha solo en `127.0.0.1:8767`.
 - **Render remoto:** `WAC_RENDER_HOST=whatamicraft@192.168.0.202`, `WAC_RENDER_REPO=WhatAmICraft`, `WAC_RENDER_WORKERS=6`, `WAC_RENDER_TIMEOUT=600`, `WAC_RENDER_FALLBACK=0`, con clave SSH configurada.
 - **OpenClaw:** dos automatizaciones habilitadas (`whatamicraft-daily-video` y `whatamicraft-creative-lab`) creadas fuera de Git.
@@ -13,7 +13,7 @@
 
 ## Deploy automático desde `main`
 
-**Propuesta incorporada en el código, todavía no ejecutada en producción.** El workflow `.github/workflows/deploy-production.yml` se dispara con `push` a `main` (o `workflow_dispatch` sobre `main`) y ejecuta `deploy/deploy-production.sh` en el runner self-hosted de la mini PC (`[self-hosted, linux, x64]`).
+**Activo al 17/12/2026.** El workflow `.github/workflows/deploy-production.yml` se dispara con `push` a `main` (o `workflow_dispatch` sobre `main`) y ejecuta `deploy/deploy-production.sh` en el runner self-hosted de la mini PC (`[self-hosted, linux, x64]`).
 
 El script:
 
@@ -28,7 +28,7 @@ El deploy **no** toca `~/.local/share/whatamicraft`, `~/.config/whatamicraft`, s
 
 El workflow requiere que el runner self-hosted `MiniPc` esté registrado y activo en GitHub. Al 17/12/2026 se volvió a registrar como `MiniPc` con las etiquetas `self-hosted, linux, x64, mini-pc` y quedó online como unidad transitoria de usuario `whatamicraft-actions-runner`. La unidad de sistema existente sigue habilitada para el arranque, pero estaba inactiva y no se pudo iniciar sin `sudo`; para dejarla como servicio permanente hay que ejecutar `sudo systemctl restart actions.runner.BrianGelhorn-WhatAmICraft.MiniPc.service`.
 
-El workflow todavía no está en `main`: `main` mantiene el stack Node/Remotion anterior, sin historial común con `dev`. Para que el deploy se active, primero hay que promover el stack Python a `main`; recién entonces un push a `main` dispara el workflow. El script va a rechazar el primer deploy mientras el checkout `/home/brian/WhatAmICraft` conserve cambios locales sin reconciliar.
+El stack Python reemplazó al stack Node/Remotion anterior en `main`; a partir de esa promoción, cada push a `main` dispara el deploy. El script rechaza el deploy si el checkout `/home/brian/WhatAmICraft` conserva cambios locales sin reconciliar; por eso los cambios locales se respaldaron y se limpiaron antes de promover.
 
 ## Piezas de una instalación
 
