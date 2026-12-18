@@ -40,12 +40,18 @@ git -C "$app_dir" cat-file -e "${DEPLOY_SHA}^{commit}" \
 write_units() {
   local unit_dir="$HOME/.config/systemd/user"
   install -d -m 700 "$unit_dir"
+  install -d -m 700 "$HOME/.local/bin"
+  if [ -f "$app_dir/deploy/minipc-watchdog.sh" ]; then
+    install -m 0755 "$app_dir/deploy/minipc-watchdog.sh" "$HOME/.local/bin/whatamicraft-watchdog.sh"
+  fi
   local svc
-  for svc in whatamicraft-studio.service whatamicraft-telegram.service; do
+  for svc in whatamicraft-studio.service whatamicraft-telegram.service whatamicraft-watchdog.service; do
+    [ -f "$app_dir/deploy/$svc" ] || continue
     sed "s|%h/WhatAmICraft|$app_dir|g" "$app_dir/deploy/$svc" > "$unit_dir/$svc"
     chmod 0644 "$unit_dir/$svc"
   done
   systemctl --user daemon-reload
+  systemctl --user enable whatamicraft-watchdog.service >/dev/null 2>&1 || true
 }
 
 restart_studio() {

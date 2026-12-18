@@ -1,0 +1,12 @@
+[Unit]
+Description=WhatAmICraft self-healing watchdog (services + network + Tailscale)
+After=openclaw-gateway.service whatamicraft-studio.service whatamicraft-telegram.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/env bash %h/.local/bin/whatamicraft-watchdog.sh
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

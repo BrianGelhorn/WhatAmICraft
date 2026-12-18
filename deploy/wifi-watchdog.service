@@ -1,0 +1,16 @@
+[Unit]
+Description=Reconnect WiFi automatically when internet is down
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+Environment=WIFI_IFACE=wlan0
+Environment=CHECK_INTERVAL=15
+Environment=FAILS_BEFORE_RECOVERY=2
+ExecStart=/usr/local/sbin/wifi-watchdog.sh
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

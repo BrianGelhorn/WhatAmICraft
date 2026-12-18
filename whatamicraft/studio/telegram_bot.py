@@ -1526,6 +1526,16 @@ class ApprovalBot:
                 self._active_job = None
             raise
 
+    def _write_heartbeat(self) -> None:
+        """Record a successful poll cycle so the host watchdog can detect a hung bot."""
+        try:
+            path = self.data_dir / 'telegram-heartbeat.json'
+            tmp = path.with_suffix('.tmp')
+            tmp.write_text(json.dumps({'at': int(time.time())}), encoding='utf-8')
+            tmp.replace(path)
+        except OSError:
+            pass
+
     def poll_once(self, *, timeout_sec: int = 30) -> int:
         token, chat_id, _ = self._require_config()
         self._notify_boot_recovery(token, chat_id)
@@ -1546,6 +1556,7 @@ class ApprovalBot:
         updates = tg.get_updates(token, offset=state.get('offset', 0), timeout_sec=timeout_sec)
         for upd in updates:
             self.process_update(upd)
+        self._write_heartbeat()
         return len(updates)
 
     def run_forever(self) -> None:
