@@ -1,30 +1,32 @@
-# WhatAmICraft · Manual técnico
+# WhatAmICraft · Technical manual
 
-**Corte del 17 de diciembre de 2026 · Uso interno.** Este sitio describe la instalación observada y el código de desarrollo. No es un monitor en vivo. Contiene rutas e IP privadas; no lo publiques en Internet.
+[Start with the system context (C1)](contexto.md)
 
-WhatAmICraft produce quizzes verticales en inglés. El agente escribe pistas sobre hechos de Minecraft, Alex las narra y el motor Standard dibuja y mezcla el episodio. **Una generación exitosa deja un candidato, no una publicación.**
+**December 17, 2026 snapshot · Internal use only.** This guide describes the observed installation and the development tree. It is not a live monitor. It includes private addresses and paths. Do not publish it online.
+
+WhatAmICraft creates vertical quizzes in English. An agent writes clues based on Minecraft facts, Alex narrates them, and the Standard engine renders and mixes the episode. **A successful run produces a candidate, not a published video.**
 
 <div class="wac-map">
-<div class="primary"><strong>01 · La mini PC coordina</strong>Telegram o reloj → una misma tarea diaria de OpenClaw → ficha, guion y voz.</div>
-<div><strong>02 · La Lenovo renderiza</strong>Recibe código e insumos por SSH. Devuelve video, portada y metadatos. No decide qué publicar.</div>
-<div><strong>03 · Studio conserva el estado</strong>La mini PC guarda los archivos, la revisión, las reservas por red y las métricas.</div>
-<div class="gate"><strong>04 · La aprobación es humana</strong>Telegram → aprobar y programar, guardar en inventario, pedir cambios o rechazar. Cada red confirma su propio resultado.</div>
+<div class="primary"><strong>01 · The mini PC coordinates production</strong>Telegram and the scheduler trigger the same daily OpenClaw job to prepare the episode card, script and narration.</div>
+<div><strong>02 · The Lenovo renders</strong>It receives code and inputs over SSH and returns the video, cover and metadata. It never decides what to publish.</div>
+<div><strong>03 · Studio tracks progress</strong>The mini PC stores files, review decisions, per-platform reservations and metrics.</div>
+<div class="gate"><strong>04 · The Admin decides</strong>In Telegram, approve and schedule, save to inventory, request changes or reject. Each platform confirms its own result.</div>
 </div>
 
-## ¿Qué necesitás resolver?
+## What do you need to do?
 
-| Pregunta | Punto de entrada |
+| Question | Start here |
 |---|---|
-| ¿Qué versión está corriendo y qué falta subir? | [Comparación real](versiones.md) y [riesgos priorizados](estabilidad.md) |
-| ¿Qué máquina debería revisar? | [Infraestructura](infraestructura.md) y [diagnóstico por síntoma](incidentes.md) |
-| ¿Por qué una pista se repite? | [Guion y puesta en escena](motor.md), [datos](data.md) y [dirección creativa](agentes.md) |
-| ¿Se puede retomar un intento? | [Flujo de producción](produccion.md) e [historial en dev](fragmentos.md) |
-| ¿Se publicó dos veces o quedó esperando? | [Estados por red](publicacion.md) y [consultas de solo lectura](persistencia.md) |
-| ¿Cómo cambio o recupero el sistema? | [Despliegue](despliegue.md), [recuperación](recuperacion.md) y [pruebas](pruebas.md) |
+| What is running and what remains to deploy? | [Version comparison](versiones.md) and [priority risks](estabilidad.md) |
+| Which machine should I check? | [Infrastructure](infraestructura.md) and [troubleshooting by symptom](incidentes.md) |
+| Why does a clue repeat? | [Script and staging](motor.md), [data](data.md) and [creative direction](agentes.md) |
+| Can I resume an attempt? | [Production workflow](produccion.md) and [attempt history in development](fragmentos.md) |
+| Did a post go live twice or is it still pending? | [Platform states](publicacion.md) and [read-only queries](persistencia.md) |
+| How do I change or recover the system? | [Deployment](despliegue.md), [recovery](recuperacion.md) and [testing](pruebas.md) |
 
-!!! warning "No confundir el repositorio con la instalación"
-    La mini PC y el equipo de desarrollo no usan el mismo árbol de archivos. Las dos copias tienen cambios locales. El historial de intentos y la revisión por partes están en desarrollo; no se observaron en el servicio activo.
+!!! warning "The repository is not the deployed installation"
+    The mini PC and the development machine use different working trees. Both had local changes at the time of the snapshot. Attempt history and per-part review were under development and were not observed in the running service.
 
-## Cómo leer el manual
+## Reading this manual
 
-**Producción** indica lo observado en la mini PC o su configuración al corte. **Dev** indica el árbol local, incluidos archivos sin confirmar. **Propuesta** identifica una decisión pendiente, no una función disponible. Los comandos de diagnóstico no inician renders ni programan publicaciones. Las instrucciones de cambio se identifican por separado.
+**Production** describes the mini PC or its configuration at the time of the snapshot. **. Dev** refers to the local tree, including uncommitted files. **. Proposal** marks a pending decision, not an available feature. Diagnostic commands do not start renders or schedule posts. Instructions that change the system are listed separately.

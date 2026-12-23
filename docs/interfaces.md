@@ -1,83 +1,83 @@
-# Studio, Telegram y API
+# Studio, Telegram and API
 
-Hay tres interfaz de operación: el Estudio web local, el bot de Telegram y las vistas de Actividad/Arquitectura. Todas leen el mismo directorio de datos privado; ninguna es un servicio público.
+The local Studio website, Telegram bot and Activity/Architecture views share a private data directory. None is a public service.
 
-## Abrir Studio
+## Open Studio
 
-Studio escucha solo en loopback (`127.0.0.1:8767`). Al hostear el dashboard en local incluye el manual compilado en `http://127.0.0.1:8767/docs/` (requiere `mkdocs build`) y un enlace **Manual** en la barra de navegación. No hace falta abrir el puerto en la LAN ni publicarlo. Desde el equipo de desarrollo se accede con un túnel SSH:
+Studio listens only to the loopback (`127.0.0.1:8767`). When hosting the dashboard in local, it includes the manual compiled in `http://127.0.0.1:8767/docs/` (requires `mkdocs build`) and a link. **Manual** on the navigation bar. You don't need to open the port in the LAN or publish it. From the development machine you can access it with an SSH tunnel:
 
 ```bash
-ssh -L 8767:127.0.0.1:8767 brian@192.168.0.106
+ssh -L 8767:127.0.0.1:8767 "${MINIPC_USER:?Set MINIPC_USER to the mini PC login}@192.168.0.106"
 ```
 
-Después abrí en el navegador local `http://127.0.0.1:8767`. El token local de Studio se puede consultar en la mini PC con:
+Then I opened in the local browser `http://127.0.0.1:8767`. The local Studio token can be accessed on the mini PC with:
 
 ```bash
 PYTHONPATH=$HOME/WhatAmICraft bash $HOME/WhatAmICraft/deploy/runtime.sh \
   /usr/bin/python3 -m whatamicraft.studio.server token
 ```
 
-No pegues ese token en mensajes, capturas ni issues. Studio inyecta el token en la página servida y exige la cabecera `X-Studio` en sus endpoints de API; además valida el origen `http://127.0.0.1:8767`, `Content-Type: application/json` y que la petición venga de loopback. El endpoint `/hello` devuelve el hash del token para comprobar que el servicio responde sin revelarlo.
+Do not stick that token into messages, catches or issues. Studio inject the token into the served page and require the `X-Studio` header in its API endpoints; it also applies the origin `http://127.0.0.1:8767`, `Content-Type: application/json` and that the request comes from loopback. The dots `/hello` returns the hash to check that the service responds without revealing it.
 
-## Secciones de Studio
+## Studio sections
 
-| Ruta | Sección | Función principal |
+| Route | Section | Main function |
 |---|---|---|
-| `/` | Inicio | Estado general, inventario y accesos |
-| `/metricas` | Métricas | Últimos datos, experimentos y sincronización manual de métricas |
-| `/publicaciones` | Publicaciones | Revisión de videos, programación, calendario, cuentas por red, portada, edición, enlaces, reintentos y retiro |
-| `/cuentas` | Cuentas | Verificación y conexión de cuentas sociales y configuración de narración/Telegram según la vista local |
-| `/actividad` | Actividad | Servicios, memoria/disco, colas, corridas de OpenClaw y logs con redacción |
-| `/arquitectura` | Arquitectura | Mapa de módulos, auditoría estática, simulación/probar videos por capa |
-| `/plan` | Plan | Roadmap de piezas reutilizables y métricas reales del motor |
+| `/` | Home | General status, inventory and access |
+| `/metricas` | Metric | Latest data, experiments and manual synchronization of metrics |
+| `/publicaciones` | Publications | Video review, scheduling, calendar, network accounts, cover, editing, links, reattempts and withdrawal |
+| `/cuentas` | Accounts | Verification and connection of social accounts and configuration of narration/Telegram according to local view |
+| `/actividad` | Activity | Services, memory/disk, queues, OpenClaw runs and writing logs |
+| `/arquitectura` | Architecture | Modules map, static audit, simulation/test videos per layer |
+| `/plan` | Plan | Roadmap of real reusable and metric parts of the engine |
 
-Las acciones de API se agrupan en:
+API actions are grouped into:
 
-- **Métricas:** `sync`, `latest`, `experiment`.
-- **Publicaciones:** `schedule`, `pause`, `cancel`, `retry`, `link`, `retire`, `reset_inbox`, `edition`, `thumbnail`.
-- **Cuentas:** `probe`, `connect`, `recent`.
+- **Metric:** `sync`, `latest`, `experiment`.
+- **Publications:** `schedule`, `pause`, `cancel`, `retry`, `link`, `retire`, `reset_inbox`, `edition`, `thumbnail`.
+- **Accounts:** `probe`, `connect`, `recent`.
 
-En dev existen además `/api/attempts` y `/api/fragments` para historial de intentos y revisión por partes. No se observaron esas pantallas en el servicio activo de producción; no asumir que están desplegadas.
+In dev there are also `/api/attempts` and `/api/fragments` for the history of attempts and review by parts. No such screens were observed in the active production service; no assumption that they are deployed.
 
-### Vistas de diagnóstico
+### Diagnostic views
 
-- **Actividad:** consulta servicios de usuario, uso de memoria y disco, colas de revisión, ejecuciones de OpenClaw y logs recientes. Redacta tokens y claves antes de mostrarlos; aun así, tratar la vista como información privada. Es de solo lectura salvo las acciones normales de Studio.
-- **Arquitectura:** ejecuta `architecture.py` sin importar el motor ni leer configuración de usuario. Muestra módulos, dependencias, ciclos conocidos del baseline y hallazgos nuevos. Las acciones “probar”, “simular” y “videos” pueden lanzar una simulación aislada o un render de prueba; no usarlas en producción sin autorización.
-- **Plan:** lee `roadmap.json` y calcula métricas en vivo (fichas, acciones, cobertura de remates, cruces a Cairo, hallazgos nuevos). No modifica el plan.
+- **Activity:** check user services, memory and disk use, review queues, OpenClaw executions and recent log. Tokens and keys are written before showing them; even so, treat the view as private information. It is read only except for normal Studio actions.
+- **Architecture:** It runs `architecture.py` regardless of the engine or read user settings. It shows modules, dependencies, known baseline cycles and new findings. Actions - try, simulate, and videos - can launch an isolated simulation or test render; not use them in production without authorization.
+- **Plan:** Read `roadmap.json` and calculate live metrics (episode cards, actions, cover of outings, crosses to Cairo, new findings).
 
-## Bot de Telegram
+## Telegram bot
 
-El bot corre como `python3 -m whatamicraft.studio.telegram_bot run`. Solo atiende el chat configurado en `telegram.json`; ignora mensajes y callbacks de otros chats. Mantiene `offset`, mensajes enviados y feedback pendiente en `telegram-state.json`, y usa bloqueos de archivo para evitar acciones simultáneas.
+The bot runs like `python3 -m whatamicraft.studio.telegram_bot run`. It only attends the chat set up in `telegram.json`; it ignores messages and callbacks of other chats. It keeps `offset`, messages sent and feedback pending in `telegram-state.json`, and uses file blocks to avoid simultaneous actions.
 
-### Comandos observados
+### Available commands
 
-| Comando | Acción |
+| Command | Action |
 |---|---|
-| `/start`, `/ayuda`, `/help`, `/menu` | Muestra menú y botones |
-| `/generar [bloque]` | Dispara producción de un video (con bloque opcional) y respeta límites |
-| `/intro`, `/intros` | Genera una vista previa de intro o elige/rota una guardada |
-| `/lab` | Dispara el taller creativo de escenas/pistas |
-| `/estado` | Estado de servicios, colas, automatizaciones y corridas |
-| `/pendientes` | Reenvía videos y escenas pendientes de aprobación |
-| `/cola` | Muestra la cola de publicación |
-| `/pausar`, `/reanudar` | Pausa o activa los envíos automáticos de Studio |
-| `/reiniciar` | Pide confirmación y solicita reinicio de la mini PC si el permiso está configurado |
-| `/historial`, `/ideas` | Historial de intentos y creación de ideas (**dev**; no observado activo en producción) |
+| `/start`, `/ayuda`, `/help`, `/menu` | Show menu and buttons |
+| `/generar [block]` | Shoot a video production (with optional block) and respect limits |
+| `/intro`, `/intros` | It generates a prior view of the intro or selects/rotates a saved one |
+| `/lab` | Shoot the creative workshop of scenes/clues |
+| `/estado` | Status of services, queues, automations and runs |
+| `/pendientes` | Resends videos and scenes pending approval |
+| `/cola` | Show the publication queue |
+| `/pausar`, `/reanudar` | Pause or activate Studio automatic uploads |
+| `/reiniciar` | Request confirmation and request reboot of the mini PC if the permit is configured |
+| `/historial`, `/ideas` | History of attempts and ideas (**dev**; not observed as active in production) |
 
-### Acciones por botón
+### Button actions
 
-- **Video pendiente:** Aprobar y programar, Guardar en inventario (`ready`) sin programar, Rechazar, Pedir cambios con prompt, Regenerar.
-- **Escena/demo:** Aprobar o Descartar; enviar prompt de feedback en caso de fallo.
-- **Intro:** elegir una guardada o rotación automática; guardar o descartar una vista previa.
-- **Menú:** estado, cola, pendientes, disparar video/taller e iniciar reinicio con confirmación.
-- **Revisión por partes (dev):** elegir tramo y responder al mensaje del bot con el cambio propuesto.
+- **Video pending:** Approval and schedule, Save in inventory (`ready`) without scheduling, Reject, Ask for changes with prompt, Regenerate.
+- **Scene/demo:** To approve or discard; send feedback prompt in case of failure.
+- **Intro:** choose a saved or automatic rotation; save or discard a preview.
+- **Menu:** status, tail, pending items, shoot video/workshop and start restart with confirmation.
+- **Part-by-part review (dev):** choose section and respond to the bot message with the proposed change.
 
-Los mensajes de aprobación incluyen resumen de horario, redes, título y descripción; las acciones de programación solo se ejecutan si la cuenta y el hash del video siguen siendo válidos.
+The approval messages include a summary of the time, networks, title and description; the scheduling actions are only executed if the video account and hash remain valid.
 
-## Protección y límites
+## Safeguards and limits
 
-- **Sin publicación por Telegram directa:** los botones crean reservas o mueven inventario; el trabajador de Studio es quien habla con las redes.
-- **Configuración sensible:** `telegram.json` y `accounts.json` contienen credenciales y viven fuera de Git con permisos privados. No mostrarlos ni incluirlos en respaldos compartidos.
-- **Acceso local:** el túnel SSH es la vía prevista para Studio desde otra máquina. No exponer el puerto 8767 en `0.0.0.0` ni agregar proxy público sin autenticación y decisión explícita.
-- **Reinicio:** `/reiniciar` depende de un permiso de sudo acotado instalado por `deploy/harden-minipc.sh`. Si no está, el bot informa el comando de instalación; no ejecutarlo automáticamente.
-- **Dos escritores:** Studio y el bot comparten datos. No usar ambas interfaces para aprobar, pausar o programar el mismo bloque al mismo tiempo.
+- **No direct Telegram publication:** The buttons create reserves or move inventory; the worker of Studio is the one who talks to the networks.
+- **Sensitive configuration:** `telegram.json` and `accounts.json` contain credentials and live outside Git with private permits. Do not show them or include them in shared backups.
+- **Local access:** The SSH tunnel is the route planned for Studio from another machine. Do not expose port 8767 in `0.0.0.0` or add public proxy without authentication and explicit decision.
+- **Reboot:** `/reiniciar` depends on a masked sudo permit installed by `deploy/harden-minipc.sh`. If it is not, the bot informs the installation command; do not run it automatically.
+- **Two writers:** Studio and the bot share data. Do not use both interfaces to approve, pause or program the same block at the same time.

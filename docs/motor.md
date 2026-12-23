@@ -1,69 +1,69 @@
-# Guion, imagen y sonido
+# Script, visuals and sound
 
-**Standard (Edición 10) es el único formato activo.** El motor es determinista y offline: lee datos locales, arma un plan validado, dibuja cuatro capas Cairo, sintetiza música/SFX con NumPy y codifica con FFmpeg. No consulta Minecraft ni un modelo durante el render.
+**Standard (Edition 10) is the only active format.** The engine runs offline. It reads local data, builds and validates a plan, draws four layers with Cairo, synthesizes music and effects with NumPy and encodes the video with FFmpeg. It never queries Minecraft or an AI model during rendering.
 
-## Pipeline Standard
+## Standard pipeline
 
-| Etapa | Módulo representativo (dev) | Qué produce |
+| Stage | Representative module (dev) | What does it produce? |
 |---|---|---|
-| Datos | `engine/data/` | Catálogo de fichas, reglas de pistas, paletas y base de Minecraft |
-| Selección y dificultad | `engine/planning/` | Valida que una pista no delate la respuesta y estima embudo 3→2→1 |
-| Guion y tiempos | `engine/script/quiz_cues.py` | Cues de 3 pistas, puentes, bloqueo, revelación y CTA |
-| Fragmentos | `engine/script/fragments.py` | Movimiento y puesta en escena reutilizable por hecho |
-| Formato | `engine/formats/formats.py` | `compile_quiz`: compila el episodio, elige plantilla de intro/remate y aplica variación |
-| Validación de ritmo | `engine/quality/pacing_check.py` | Métricas y fallas de ritmo, lectura y continuidad sonora |
-| Imagen | `engine/visual/` | Fondo, bloque/escena, efectos ASMR y textos/HUD |
-| Sonido | `engine/sound/` | Música 116 BPM, SFX de biblioteca o síntesis, mezcla con voz |
-| Ensamble | `engine/production/` | Renderiza frames por memoria compartida y escribe MP4 con FFmpeg |
-| Control | `engine/quality/verify.py` | Comprueba el archivo final entregado |
+| Data | `engine/data/` | Catalogue of episode cards, clue rules, palettes and Minecraft base |
+| Selection and difficulty | `engine/planning/` | Checks for spoilers and estimates the 3 → 2 → 1 difficulty curve |
+| Script and timing | `engine/script/quiz_cues.py` | Three clues, bridge, lock-in, reveal and call to action |
+| Fragments | `engine/script/fragments.py` | Movement and staging reusable for fact |
+| Format | `engine/formats/formats.py` | `compile_quiz`: compiles the episode, chooses intro/payoff template and applies variation |
+| Rhythm Validation | `engine/quality/pacing_check.py` | Metric and rhythm, reading and sound continuity failures |
+| Image | `engine/visual/` | Fund, block/scene, ASMR and text/HUD effects |
+| Sound | `engine/sound/` | Music 116 BPM, SFX library or synthesis, mix with voice |
+| Test | `engine/production/` | Renderize frames by shared memory and write MP4 with FFmpeg |
+| Control | `engine/quality/verify.py` | Check the final file delivered |
 
-En producción el árbol es plano (`whatamicraft/engine/*.py`), no los paquetes de dev. El contrato funcional se parece, pero las rutas y la compatibilidad de opciones deben verificarse antes de suponer equivalencia. Ver [Producción frente a desarrollo](versiones.md).
+In production the tree is flat (`whatamicraft/engine/*.py`), not the dev packages. The functional contract is similar, but the routes and the compatibility of options must be verified before assuming equivalence. [Production against development](versiones.md).
 
-## Ritmo y estructura
+## Pacing and structure
 
-- **Duración:** entre 15 y 30 segundos, 30 fps, 1080×1920 (existe variante de borrador a 540×1920 para revisión), video H.264 `yuv420p` y audio AAC estéreo.
-- **Estructura:** intro con bloque misterioso, tres pistas con puntaje 3, 2 y 1, ventana de recuerdo (“Got it?”), revelación del bloque y llamada a comentar puntaje.
-- **Pistas:** tres hechos verificados por episodio. El catálogo puede fijar orden para bloques especiales como `note_block` y `daylight_detector`; en el resto se ordena de mayor a menor dificultad.
-- **Ritmo cognitivo:** `pacing_check` valida velocidad de habla (135–205 WPM), pausas de procesamiento, separación entre pistas, ventana de recuerdo, permanencia mínima en pantalla, velocidad de lectura de textos y continuidad de audio. El render no avanza si el plan falla.
-- **Voz:** Alex se sintetiza fuera del motor (`voice_synth`) y el motor lee el WAV y los tiempos cacheados. Sin toma disponible, puede renderizar instrumental con `voice=off`; en producción el flujo pide la voz antes.
-- **Foco visual:** cada pista tiene una sola acción visible y un apoyo físico; los tiempos, curvas y posiciones son deterministas a partir de la ficha, la variante y semillas estables.
+- **Duration:** between 15 and 30 seconds, 30 fps, 1080 × 1920 (there is draft variant at 540 × 1920 for review), video H.264 `yuv420p` and stereo AAC audio.
+- **Structure:** intro with mysterious block, three clues with score 3, 2 and 1, window of memory (got it?), block revelation and call to comment on score.
+- **Track:** Three facts verified per episode. The catalogue can set order for special blocks as `note_block` and `daylight_detector`; in the rest it is ordered from greater to less difficulty.
+- **Cognitive rhythm:** `pacing_check` valid speech speed (135-205 WPM), processing breaks, clue separation, memory window, minimum on-screen stay, text reading speed and audio continuity. The render does not advance if the plan fails.
+- **Voice:** Alex is synthesized outside the engine (`voice_synth`) and the engine reads the WAV and the cached times. Without available take, it can render instrumental with `voice=off`; in production the flow asks the voice before.
+- **Visual focus:** Each clue has a single visible action and physical support; the times, curves and positions are deterministic from the tab, the variant and stable seeds.
 
-## Las cuatro capas visuales
+## The four visual layers
 
-`quiz_layers.compose_frame` compone cada cuadro en cuatro pasos inspeccionables:
+`quiz_layers.compose_frame` each table is composed of four inspected steps:
 
-1. **Fondo:** cielo, resplandor temático, horizonte de vóxeles y borde de caverna con parallax.
-2. **Sujeto:** cubo misterioso, lente macro, escena animada de la pista o espécimen revelado.
-3. **Efectos:** rayos, aura, burbujas/brasas, anillo de foco, carga de bloqueo y corchetes de revelación.
-4. **Overlay:** titulares, HUD de tres pistas, marcador de puntaje y CTA.
+1. **Fund:** sky, thematic glow, voxel horizon and cavern edge with parallax.
+2. **Subject:** mysterious cube, macro lens, animated scene of the clue or revealed specimen.
+3. **Effects:** rays, aura, bubbles/embers, focus ring, lock load and disclosure square brackets.
+4. **Overlay:** headline, three-clue HUD, score marker and CTA.
 
-El audio tiene buses separados: música, SFX y voz. La música usa kalimba/marimba, sub-bajo y shaker a 116 BPM; los acentos usan la biblioteca privada si existe o síntesis local. Con voz, la música y los SFX bajan por sidechain para no tapar las pistas.
+The audio has separate buses: music, SFX and voice. The music uses kalimba/marimba, sub- bass and shaker to 116 BPM; accents use the private library if it exists or local synthesis. With voice, music and SFX go down by sidechain to avoid covering the clues.
 
-## Entradas y salidas de una generación
+## Generation inputs and outputs
 
-La CLI del generador permite producir un bloque a un directorio local sin tocar inventario ni publicar. Por ejemplo:
+The generator CLI allows a block to be produced to a local directory without taking inventory or publishing. For example:
 
 ```bash
 python3 -m whatamicraft.engine.generate --block magma_block --out local/prototipos/test-magma
 ```
 
-Produce un trío:
+It produces a threesome:
 
-- `WhatAmICraft-<bloque>.json`: ficha, edición, `style`, `seconds`, `bpm`, líneas, hechos, intro, remate, `fragments`, variante y `source_hash`.
-- `WhatAmICraft-<bloque>.png`: portada 1080×1920.
-- `WhatAmICraft-<bloque>.mp4`: video validado.
-- En dev y en el flujo de revisión también se genera `WhatAmICraft-<bloque>.source.zip` con las fuentes del motor que produjeron el render; no contiene voces, texturas, audio ni secretos. Se archiva por hash en `fragment-library/sources/` al pasar a revisión, pero no se descomprime ni ejecuta automáticamente.
-- `contact-sheet.png`: vista 3×2 de control visual, generada por el flujo de producción.
+- `WhatAmICraft-<block>.json`: file, edition, `style`, `seconds`, `bpm`, lines, facts, intro, remate, `fragments`, variant and `source_hash`.
+- `WhatAmICraft-<block>.png`: cover 1080 × 1920.
+- `WhatAmICraft-<block>.mp4`: video validated.
+- In dev and in the review flow, `WhatAmICraft-<block>.source.zip` is also generated with the engine sources that produced the render; it does not contain voices, textures, audio or secrets. It is archived by hash in `fragment-library/sources/` when it is reviewed, but it is not decompressed or automatically executed.
+- `contact-sheet.png`: view 3 × 2 of visual control, generated by the production flow.
 
-## Variantes, portadas e intros
+## Variants, covers and intros
 
-- **Thumbnails:** seis estilos (`split_peek`, `macro_zoom`, `versus_bait`, `danger_clue`, `close_up`, `case_file`) más la original. El título y el gancho se derivan de la ficha; `copy_gen`/Studio validan que no haya spoilers y permiten cambiar la portada antes de publicar. El MP4 puede reincrustar el cuadro 0 de la portada elegida antes de subirlo.
-- **Intros:** recetas con concepto, texto y tiempos; el guion se reajusta (`retime`) al introducir la intro y se vuelve a validar. `intro_lab` permite reservar, previsualizar y fijar intros; las demos se revisan por Telegram.
-- **Remates:** piezas reutilizables por familia o rasgo; `epilogue_specs` y `visual/epilogues.py` eligen una compatible. El taller creativo puede proponer nuevos remates.
-- **Variación:** `--variation` controla la puesta en escena y la semilla; no garantiza un archivo idéntico bit a bit. Para conservar una pieza revisada se pasan variante, intro, remate y toma anteriores.
+- **Thumbnails:** Six styles (`split_peek`, `macro_zoom`, `versus_bait`, `danger_clue`, `close_up`, `case_file`) plus the original. The title and hook are derived from the tab; `copy_gen` / Studio validate that there are no spoilers and allow the cover to be changed before publishing. The MP4 can reembed the table 0 of the chosen cover before uploading it.
+- **Intra:** recipes with concept, text and times; the script is readjusted (`retime`) when entering the intro and revalidated. `intro_lab` allows to reserve, preview and set inters; the demos are reviewed by Telegram.
+- **Remates:** reusable parts by family or trait; `epilogue_specs` and `visual/epilogues.py` choose a compatible one. The creative workshop can propose new outings.
+- **Variation:** `--variation` controls the setting and seed; it does not guarantee an identical file bit to bit. To keep a revised piece, variant, intro, override and take are passed.
 
-## Validación de salida
+## Output validation
 
-`verify.py` inspecciona el MP4 final con `ffprobe`/`ffmpeg`: códecs, resolución, relación 9:16, duración, tasa de cuadros, audio, y decodificación de video y audio para rechazar tramos negros, congelados o silenciosos. `inventory.validate` además exige portada 1080×1920, ficha igual al catálogo actual, `draft` desactivado y Edición 10 Standard antes de aceptar un archivo para revisión o publicación.
+`verify.py` inspects the final MP4 with `ffprobe` / `ffmpeg`: codecs, resolution, 9:16 ratio, duration, picture rate, audio, and video and audio decoding to reject black, frozen or silent sections. `inventory.validate` also requires cover 1080 × 1920, file equal to the current catalog, `draft` disabled and Edition 10 Standard before accepting a file for review or publication.
 
-Estas comprobaciones no reemplazan la revisión humana de contenido, texto, spoilers o encuadre: por eso todo render termina en revisión.
+These checks do not replace human review of content, text, spoilers or frame: therefore, all render ends in revision.

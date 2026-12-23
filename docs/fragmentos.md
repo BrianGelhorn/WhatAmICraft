@@ -1,21 +1,21 @@
-# Standard: revisión por fragmento
+# Standard: fragment review
 
-En el Studio en vivo: **Publicaciones → Revisión por partes**. Elegí un video pendiente y un tramo. En Telegram: **Revisar por partes**, elegí una parte y respondé al mensaje del bot. Para videos sin tiempos guardados se muestra el video entero. El hook es el arranque de la intro (hasta 1,5 s); el outro incluye el pedido de puntaje y el remate. Portada y copy son objetivos editoriales, no tramos del MP4.
+In Studio, open **Posts → Review by part** and select a pending video and segment. In Telegram, choose **Review by part**, select a segment and reply to the bot. If timing data is missing, the full video appears. The hook covers up to the first 1.5 seconds of the intro. The outro includes the score prompt and payoff. Cover and copy are editorial items, not MP4 segments.
 
-Las notas se guardan por bloque y SHA-256 del MP4 en fragment-review.sqlite3. El bot agrupa las notas pendientes de esa versión en su siguiente ciclo; necesita estar activo para procesarlas. No se trasladan automáticamente a otro render. Si la versión cambia, revisá las notas anteriores antes de volver a pedir el ajuste. La aceptación sigue siendo exclusiva de Telegram.
+Notes in `fragment-review.sqlite3` are keyed by block and MP4 SHA-256. The bot must be running to group outstanding notes on its next cycle. Notes do not transfer to another render. Check the previous version before requesting edits again. Only Telegram approval authorizes scheduling.
 
-## Código y reproducción
+## Code and playback
 
-El generador devuelve además del trío un archivo .source.zip: no lo descartes al mover el resultado. Incluye las fuentes y reglas del motor que ejecutó el render, sin voces, texturas, secretos ni archivos de audio. No se ejecuta ni se descomprime automáticamente. Al enviar a revisión, se conserva en el directorio de datos:
+Keep the `.source.zip` file alongside the three output files. It contains the engine source and rules used for the render, excluding voices, textures, secrets and audio. Nothing runs or unpacks automatically. Review stores the archive and manifest under the data directory:
 
-- fragment-library/sources/<source_hash>.zip
-- fragment-library/versions/<bloque>/<sha256-del-mp4>.json
+- `fragment-library/sources/<source_hash>.zip`
+- `fragment-library/versions/<block>/<mp4_sha256>.json`
 
-Los manifiestos contienen los tiempos, la acción, su fila y el programa de movimiento. Cada generación elige otra semilla; para ajustar una pieza, conservá --variation, la intro, el remate y la toma de la versión anterior. Para reemplazar un pendiente, pasá expected_revision al llamar a stage_video. La semilla controla la puesta en escena, no garantiza identidad binaria de todo el archivo.
+Manifests record the timing, action, action row and motion program. Each generation chooses a new seed. To adjust one part, preserve the previous `--variation`, intro, payoff and voice take. Supply `expected_revision` to `stage_video` when replacing a pending candidate. A seed controls staging, not binary identity.
 
-## Reutilizar en otro bloque
+## Reuse in another block
 
-Ejemplo con el manifiesto de un video previo y una ficha nueva:
+Example using a previous video manifest and a new episode card:
 
 ```python
 import json
@@ -25,16 +25,16 @@ parts = json.loads(manifest.read_text())['fragments']
 (frame, audio), meta = compile_quiz(card, reuse={'clue2': parts['clue1']})
 ```
 
-Se copia movimiento, dirección e intensidad. La acción la resuelve la ficha de destino: no se copian texto, textura, sonido ni propiedades de otro bloque. Las escenas específicas se registran como funciones parametrizadas por acción. Para una pista verificada sin dibujante, el motor genera un diagrama cinético del texto; no inventa una interacción de Minecraft. Si se necesita una demostración nueva, pedila por fragmento y validala con dos bloques compatibles.
+Reuse copies motion, direction and intensity. The target card determines the action. Text, textures, audio and block properties never transfer. Register specific scenes as functions parameterized by action. If a verified clue lacks a renderer, the engine animates the text instead of inventing Minecraft behavior. Request a new demonstration by fragment and validate it with two compatible blocks.
 
-## Historial e ideas
+## History and ideas
 
-En Studio: Publicaciones → Historial e ideas. En Telegram: /historial. Crear una idea propone tres pistas del catálogo y no ejecuta un render. La nota es una referencia editorial; para cambiar lo narrado, editá las pistas en inglés. Continuar deja el intento en cola para el proceso de Telegram. Pausar retira un trabajo que aún no arrancó. Papelera es reversible y no borra publicaciones, pendientes ni código compartido.
+In Studio, open **Posts → History and ideas**. In Telegram, use `/historial`. Creating an idea suggests three catalog clues without rendering. Notes provide editorial context; edit the English clues to change the narration. Continue queues the attempt for Telegram. Pause removes a job that has not started. Trash is reversible and does not delete posts, candidates or shared code.
 
-Los intentos de auto_produce viven en el directorio de datos, en attempts/<id>. El estado se escribe por reemplazo atómico y un bloqueo de sistema evita dos ejecuciones del mismo intento. Un proceso interrumpido queda pausado. Se conserva el guion, la voz, la intro, la variante y cada salida de render, incluso después de cerrar Studio. Los intentos anteriores al sistema sin archivos recuperables no tienen puntos de reanudación.
+The `auto_produce` workflow stores each attempt under `attempts/<id>` in the data directory. Atomic state replacement and a system lock prevent duplicate execution. Interrupted attempts pause. Scripts, narration, intros, variants and renders survive Studio restarts. Older attempts without recoverable files have no resume point.
 
-- Si falla el render, se vuelve a renderizar el video desde el guion y audio guardados, no desde un fotograma parcial.
-- Si falla el título o la entrega se conserva el render.
-- Corregir pistas invalida la toma y los pasos siguientes; la voz corregida se guarda separada de la caché compartida.
-- Cambiar intro o portada repite el render, no la voz. Una vez enviado a revisión usá los comentarios por fragmento.
-- En la CLI de producción: python3 -m whatamicraft.studio.auto_produce --resume ID. No se publica ni se programa desde el historial.
+- If rendering fails, restart from the saved script and audio, not a partial frame.
+- If title generation or delivery fails, keep the render.
+- Editing clues invalidates the take and later stages. Corrected narration stays separate from the shared cache.
+- Changing the intro or cover repeats the render, not narration. After submission, request changes by fragment.
+- Resume from the CLI with `python3 -m whatamicraft.studio.auto_produce --resume ID`. History never publishes or schedules videos.

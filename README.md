@@ -1,67 +1,71 @@
 # WhatAmICraft
 
-Motor determinista de videos cortos (quizzes de bloques de Minecraft) y Estudio local de producción, métricas y publicación.
+Deterministic short-form Minecraft block quizzes and a local Studio for production, analytics and publishing.
 
-## Estructura del paquete
+## Package layout
 
 ```text
 WhatAmICraft/
 ├── whatamicraft/
-│   ├── paths.py               # Rutas locales (~/.local/share/whatamicraft y ~/.cache/whatamicraft)
+│   ├── paths.py               # Local paths (~/.local/share/whatamicraft and ~/.cache/whatamicraft)
 │   ├── engine/
-│   │   ├── generate.py        # Entrada: coordina la generación
-│   │   ├── data/              # Catálogo, reglas, paletas y datos de Minecraft
-│   │   ├── planning/          # Selección y dificultad de las pistas
-│   │   ├── script/            # Guion, tiempos y especificaciones
-│   │   ├── formats/           # Adapta el plan a Standard, el único formato
-│   │   ├── visual/            # Dibujo, animaciones (shots/), texturas y portadas
-│   │   ├── sound/             # Eventos de audio, mezcla y voz
-│   │   ├── production/        # Render y ensamble final
-│   │   └── quality/           # Verificación y ritmo
-│   └── studio/                # Estudio web local (server.py), inventario (inventory.py), APIs sociales,
-│                              # ElevenLabs (elevenlabs.py), arquitectura y plan
-├── tests/                     # Toda la suite de pruebas separada del código de producción
-│   ├── engine/                # Pruebas del motor
-│   └── studio/                # Pruebas del Estudio, bot de Telegram y contrato de arquitectura
-├── deploy/                    # Scripts de dependencias y runtime para Linux / mini PC
-├── local/                     # Assets locales ignorados por Git (videos, voces, prototipos, investigación)
+│   │   ├── generate.py        # Generation entry point
+│   │   ├── data/              # Catalog, rules, palettes and Minecraft data
+│   │   ├── planning/          # Clue selection and difficulty
+│   │   ├── script/            # Script, timing and specifications
+│   │   ├── formats/           # Adapts the plan to Standard, the only format
+│   │   ├── visual/            # Drawing, animation (shots/), textures and covers
+│   │   ├── sound/             # Audio events, mixing and narration
+│   │   ├── production/        # Rendering and final assembly
+│   │   └── quality/           # Validation and pacing
+│   └── studio/                # Local web studio (server.py), inventory (inventory.py), social APIs,
+│                              # ElevenLabs (elevenlabs.py), architecture and roadmap
+├── tests/                     # Test suite, separate from production code
+│   ├── engine/                # Engine tests
+│   └── studio/                # Studio, Telegram bot and architecture contract tests
+├── deploy/                    # Linux and mini PC dependency and runtime scripts
+├── local/                     # Git-ignored videos, voices, prototypes and research
 └── pyproject.toml
 ```
 
 See the [engine data guide](docs/data.md) for episode cards, clue rules, and Minecraft data synchronization.
 
-## Uso rápido
+## Quick start
 
-### Levantar el Estudio local
+### Start Studio locally
 ```bash
 python3 -m whatamicraft.studio.server serve
 ```
-Escucha únicamente en `http://127.0.0.1:8767`. Para consultar el token local:
+Studio listens only on `http://127.0.0.1:8767`. To retrieve the local token:
 ```bash
 python3 -m whatamicraft.studio.server token
 ```
 
-### Generar un video de prueba (sin tocar el inventario)
+### Generate a test video without changing inventory
 ```bash
 python3 -m whatamicraft.engine.generate --block magma_block --out local/prototipos/test-magma
 ```
 
-### Correr pruebas y auditoría de arquitectura
+### Run tests and audit the architecture
 ```bash
-# Toda la suite (motor + Estudio)
+# Full suite (engine and Studio)
 python3 -m unittest discover -s tests -t .
 
-# Solo motor o solo Estudio
+# Engine or Studio only
 python3 -m unittest discover -s tests/engine
 python3 -m unittest discover -s tests/studio
 
-# Auditoría estática de fronteras (0 cruces a Cairo, 0 hallazgos nuevos)
+# Static boundary audit (no Cairo crossings or new findings)
 python3 whatamicraft/studio/architecture.py
 ```
 
-## Datos locales (fuera del repositorio)
+## Local data outside the repository
 
-- `~/.local/share/whatamicraft/`: inventario (`ready/`, `published/`, `rejected/`), base SQLite (`social.sqlite3`), credenciales (`accounts.json`, `narration/elevenlabs.json`) y tomas cacheadas de ElevenLabs Alex (`narration/alex/`).
-- `~/.cache/whatamicraft/`: JAR oficial de Minecraft 26.4 (`minecraft/`) y caché de simulaciones (`sim_media/`).
+- `~/.local/share/whatamicraft/`: inventory (`ready/`, `published/`, `rejected/`), SQLite database (`social.sqlite3`), credentials (`accounts.json`, `narration/elevenlabs.json`), and cached ElevenLabs Alex takes (`narration/alex/`).
+- `~/.cache/whatamicraft/`: Official Minecraft 26.4 JAR (`minecraft/`) and simulation cache (`sim_media/`).
 
-[Revisión por fragmentos y reutilización de escenas](docs/fragmentos.md)
+[Review individual fragments and reuse scenes](docs/fragmentos.md)
+
+## Documentation
+
+Run `mkdocs serve` and open [the local manual](http://127.0.0.1:8017/). See [system context](docs/contexto.md) for diagram generation.
