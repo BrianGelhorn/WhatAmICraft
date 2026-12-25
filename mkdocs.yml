@@ -1,5 +1,5 @@
 site_name: WhatAmICraft
-site_description: Manual interno de arquitectura, producción y operación
+site_description: Internal architecture, production and operations manual
 docs_dir: docs
 site_dir: local/mkdocs/site
 dev_addr: 127.0.0.1:8017
@@ -7,14 +7,14 @@ use_directory_urls: false
 strict: true
 theme:
   name: readthedocs
-  locale: es
+  locale: en
   highlightjs: false
   navigation_depth: 3
   titles_only: true
   sticky_navigation: false
 plugins:
   - search:
-      lang: [es, en]
+      lang: [en]
 markdown_extensions:
   - admonition
   - tables
@@ -29,25 +29,27 @@ validation:
     anchors: warn
     unrecognized_links: warn
 nav:
-  - Inicio: index.md
-  - Arquitectura:
-      - Infraestructura: infraestructura.md
-      - Producción y desarrollo: versiones.md
-      - Riesgos y prioridades: estabilidad.md
-  - Producción:
-      - Del botón al video: produccion.md
-      - IA y automatizaciones: agentes.md
-      - Revisión y publicación: publicacion.md
-      - Historial y fragmentos (dev): fragmentos.md
-  - Motor Standard:
-      - Guion, imagen y sonido: motor.md
-      - Datos de Minecraft: data.md
-  - Referencia:
-      - Studio, Telegram y API: interfaces.md
-      - Archivos y bases de datos: persistencia.md
-      - Mapa de código: modulos.md
-  - Operación:
-      - Instalación y despliegue: despliegue.md
-      - Diagnóstico: incidentes.md
-      - Respaldo y recuperación: recuperacion.md
-      - Pruebas y documentación: pruebas.md
+  - Home: index.md
+  - Architecture:
+      - C1 · System context: contexto.md
+      - C2 · Containers: containers.md
+      - Infrastructure: infraestructura.md
+      - Production vs. development: versiones.md
+      - Risks and priorities: estabilidad.md
+  - Production:
+      - From request to video: produccion.md
+      - AI and automation: agentes.md
+      - Review and publishing: publicacion.md
+      - History and fragments (dev): fragmentos.md
+  - Standard engine:
+      - Script, visuals and sound: motor.md
+      - Minecraft data: data.md
+  - Reference:
+      - Studio, Telegram and API: interfaces.md
+      - Files and databases: persistencia.md
+      - Code map: modulos.md
+  - Operations:
+      - Installation and deployment: despliegue.md
+      - Troubleshooting: incidentes.md
+      - Backup and recovery: recuperacion.md
+      - Testing and documentation: pruebas.md

@@ -1,55 +1,55 @@
-# Archivos y bases de datos
+# Files and databases
 
-El estado operativo vive fuera del repositorio en `~/.local/share/whatamicraft` de la mini PC (configurable con `WAC_DATA`). Los archivos de configuración y credenciales están en el mismo árbol de datos y no se versionan. El código en Git no reconstruye por sí solo la cola, las métricas, las tomas de voz ni las cuentas sociales.
+The operating state lives outside the repository in `~/.local/share/whatamicraft` of the mini PC (configurable with `WAC_DATA`). Configuration and credentials files are in the same data tree and are not versed. The code in Git does not by itself reconstruct the queue, the metrics, the voice-taking and the social accounts.
 
-## Directorios y archivos observados
+## Observed directories and files
 
-| Ruta bajo el directorio de datos | Qué contiene | Notas |
+| Route under the data directory | What it contains | Notes |
 |---|---|---|
-| `pending_review/<bloque>/` | Trío renderizado, `review.json`, `copy.json`, `contact-sheet.png`, `thumbnails/` | Candidatos esperando aprobación humana |
-| `pending_scenes/<slug>/` | `demo.mp4`, `scene.json` | Demos de escenas, pistas o intros del taller; incluye `tests_ok`, rama, worktree y feedback |
-| `ready/<bloque>/` | Trío aprobado | Inventario listo para publicar; puede quedarse si alguna red falla |
-| `published/<bloque>/` | Trío archivado | Se mueve al quedar todas las redes `live` |
-| `rejected/<bloque>[-timestamp]/` | Trío rechazado y `rejection.json` | Papelera operativa; no borrar sin respaldo |
-| `incoming/` | Transferencias temporales de inventario | Directorio de trabajo con lock de inventario |
-| `editorial/<id>/` | `brief.json`, `script.json`, `started`, `lock` | Pedidos del carril diario; el pedido vence a los 60 min |
-| `attempts/<id>/` | `state.json`, guion, voz, renders y puntos de control | **Dev**; historial persistente por intento |
-| `attempts/` | Estado de intentos | Si no hay archivos recuperables de versiones viejas, no reanudables |
-| `narration/alex/` | Tomas WAV y metadatos de voz por bloque/ruta dirigida | Caché costosa de reemplazar; no borrar sin backup |
-| `narration/elevenlabs.json` | Configuración de voz de ElevenLabs | Secreto; permisos privados |
-| `intro-history.sqlite3` | Decisiones de recetas de intro (`picks`, `forced`) | Lo usa `intro_lab` |
-| `fragment-review.sqlite3` | Notas por bloque, revisión/hash, tramo, origen, estado | **Dev**; cola de feedback por partes |
-| `fragment-library/` | `versions/<bloque>/<sha>.json` y `sources/<hash>.zip` | **Dev**; manifiestos y fuentes archivadas por hash |
-| `social.sqlite3` (+ `-wal`, `-shm`) | Cuentas, posts, muestras de métricas y flags | Estado de publicación y métricas |
-| `telegram.json` | Token del bot, chat, `slot_time`, `auto_schedule`, `max_pending`, `networks` | Secreto; las escrituras guardan backup `telegram-previous-*` |
-| `accounts.json` | Credenciales y configuración de redes sociales | Secreto |
-| `state.json` y `lock` | Estado del inventario clásico y bloqueo de reserva | No editar a mano |
-| `backup-daily-*` | Copias diarias observadas | No se verificó su contenido ni restauración |
-| `lab-worktrees/`, `lab-renders/`, `lab-output/` | Worktrees, renders y salidas del taller | Persistentes; pueden ocupar espacio |
-| `alex/`, `whatamicraft/` | Directorios de datos observados en la raíz | Revisar antes de asumir su contenido; no borrar a ciegas |
+| `pending_review/<block>/` | Rented trio, `review.json`, `copy.json`, `contact-sheet.png`, `thumbnails/` | Candidates awaiting human approval |
+| `pending_scenes/<slug>/` | `demo.mp4`, `scene.json` | We give scenes, clues or intras of the workshop; includes `tests_ok`, branch, worktree and feedback |
+| `ready/<block>/` | Approved threesome | Inventory ready to publish; you can stay if any network fails |
+| `published/<block>/` | Trio archived | It moves when all the `live` networks are left |
+| `rejected/<block>[-timestamp]/` | Threesome rejected and `rejection.json` | Operational paper; not delete without backup |
+| `incoming/` | Temporary inventory transfers | Work directory with inventory lock |
+| `editorial/<id>/` | `brief.json`, `script.json`, `started`, `lock` | Daily lane orders; order is over 60 min |
+| `attempts/<id>/` | `state.json`, script, voice, reins and control points | **Dev**; persistent history by attempt |
+| `attempts/` | Status of attempts | If there are no recoverable files from old, non-reusable versions |
+| `narration/alex/` | WAV tomas and voice metadata for block/path directed | Cost-effective cache to replace; not delete without backup |
+| `narration/elevenlabs.json` | ElevenLabs voice configuration | Secret; private permits |
+| `intro-history.sqlite3` | Intro Recipes Decisions (`picks`, `forced`) | He uses it `intro_lab`. |
+| `fragment-review.sqlite3` | Notes by block, review/hash, section, origin, status | **Dev**; feed tail by parts |
+| `fragment-library/` | `versions/<block>/<sha>.json` and `sources/<hash>.zip` | **Dev**; manifests and sources archived by hash |
+| `social.sqlite3` (+ `-wal`, `-shm`) | Accounts, posts, metric samples and flags | Status of publication and metrics |
+| `telegram.json` | Bot token, chat, `slot_time`, `auto_schedule`, `max_pending`, `networks` | Secret; the scriptures keep back `telegram-previous-*` |
+| `accounts.json` | Credentials and social networking configuration | Secret |
+| `state.json` and `lock` | Status of the classic inventory and reserve lock | Not hand-edit |
+| `backup-daily-*` | Daily copies observed | No verification of its content or restoration |
+| `lab-worktrees/`, `lab-renders/`, `lab-output/` | Workshops, renders and exits from the workshop | Peristents; can occupy space |
+| `alex/`, `whatamicraft/` | Data directories observed in the root | Review before assuming its content; do not delete it in blind |
 
-El bot guarda su propio estado en `telegram-state.json` (offset de actualizaciones, mensajes enviados, feedback pendiente y salud de servicios), protegido por `.telegram-state.lock` y `.telegram-send.lock`. Existen además configuraciones de los modos Desktop/voice-only; confirmar en el código antes de moverlas.
+The bot keeps its own state in `telegram-state.json` (offset of updates, messages sent, pending feedback and health services), protected by `.telegram-state.lock` and `.telegram-send.lock`. There are also Desktop/voice-only modes configurations; confirm in the code before moving them.
 
 ## `social.sqlite3`
 
-La base se abre en modo WAL y se comparte entre Studio y el bot; el trabajador de Studio es el que despacha publicaciones y métricas. Esquema observado:
+The base is opened in WAL mode and is shared between Studio and the bot; the worker of Studio is the one that sends publications and metrics.
 
-- `accounts(net PRIMARY KEY, uid, name, checked, error)`: cuenta verificada por red.
-- `posts(key, net, phase, remote, due, published, updated, title, caption, uid, error, own, link, last_fetch)`: una fila por bloque y red, clave primaria `(key, net)`. Índice único en `(net, remote)` cuando `remote != ''`.
-- `samples(key, net, stamp, source, metrics)`: muestras JSON de métricas, fuente `api` o `manual`.
-- `flags(name PRIMARY KEY, value)`: pausa, heartbeat, error, estado de sincronización, edición/portada/creatividad elegida, experimentos y tokens de sincronización.
+- `accounts(net PRIMARY KEY, uid, name, checked, error)`: network-verified account.
+- `posts(key, net, phase, remote, due, published, updated, title, caption, uid, error, own, link, last_fetch)`: one row per block and network, primary key `(key, net)`. Single index at `(net, remote)` when `remote != ''`.
+- `samples(key, net, stamp, source, metrics)`: JSON samples of metrics, source `api` or `manual`.
+- `flags(name PRIMARY KEY, value)`: pause, heart beat, error, synchronization status, chosen edition/cover/creative, experiments and synchronization tokens.
 
-## Concurrencia y escritura
+## Concurrent access and writes
 
-- **`social.sqlite3`:** WAL y transacciones para reservas; el trabajador y los endpoints usan un lock en memoria dentro de Studio. Entre procesos distintos, el bot puede leer/escribir flags y reservas a través de su propia instancia de `Studio`; no hay coordinación global más allá de la base.
-- **Colas de revisión:** `review_queue` toma un `flock` por bloque (`pending_review/.<bloque>.lock`) y usa reemplazo atómico de `review.json`. `stage_video` escribe en un temporal y lo mueve al final. `fragment_review` usa transacciones `BEGIN IMMEDIATE`.
-- **Inventario:** `inventory.py` usa `lock` con `flock` y reemplazo atómico de `state.json`; las transferencias escriben primero en `incoming/` y renombran al aceptar.
-- **Intentos (dev):** `attempts.py` usa `state.tmp` y reemplazo atómico más bloqueo por intento.
-- **Regla práctica:** no editar JSON ni SQLite “en caliente” desde otra terminal. Para consultar, abrir en solo lectura; para cambiar estado, usar Studio, Telegram o las funciones del código.
+- **`social.sqlite3`:** WAL and transactions for reserves; the worker and endpoints use a lock in memory within Studio. Between different processes, the bot can read/write lags and reserves through its own instance of `Studio`; there is no global coordination beyond the base.
+- **Review poles:** `review_queue` takes a `flock` per block (`pending_review/.<block>.lock`) and uses atomic replacement of `review.json`. `stage_video` writes in a temporary and moves it at the end. `fragment_review` uses `BEGIN IMMEDIATE` transactions.
+- **Inventory:** `inventory.py` uses `lock` with `flock` and atomic replacement of `state.json`; the transfers first write in `incoming/` and rename when accepting.
+- **Attempts (dev):** `attempts.py` uses `state.tmp` and atomic replacement plus attempt block.
+- **Practical rule:** do not edit JSON or SQLite hp hot hp from another terminal. To consult, open in reading only; to change status, use Studio, Telegram or the functions of the code.
 
-## Consultas de solo lectura
+## Read-only queries
 
-En la mini PC, sin `sqlite3` instalado necesariamente, se puede usar Python en modo read-only. Este ejemplo no modifica ni bloquea la base:
+In the mini PC, without `sqlite3` installed necessarily, Python can be used in read-only mode. This example does not modify or block the base:
 
 ```bash
 python3 - <<'PY'
@@ -57,17 +57,17 @@ import sqlite3
 from pathlib import Path
 p = Path.home() / '.local/share/whatamicraft' / 'social.sqlite3'
 con = sqlite3.connect(f'file:{p}?mode=ro', uri=True)
-print('posts por fase:', con.execute(
+print('posts by phase:', con.execute(
     'SELECT phase, COUNT(*) FROM posts GROUP BY phase ORDER BY phase').fetchall())
-print('pausa:', con.execute(
+print('paused:', con.execute(
     "SELECT value FROM flags WHERE name='paused'").fetchone())
-print('cuentas:', con.execute(
+print('accounts:', con.execute(
     'SELECT net, uid, name, error FROM accounts ORDER BY net').fetchall())
 con.close()
 PY
 ```
 
-Para revisar colas en disco:
+To check the disk queues:
 
 ```bash
 python3 - <<'PY'
@@ -79,4 +79,4 @@ for name in ('pending_review', 'pending_scenes', 'ready', 'published', 'rejected
 PY
 ```
 
-No imprimir `accounts.json`, `telegram.json`, `narration/elevenlabs.json` ni valores de `flags` que contengan creatividades o tokens. Los reportes de incidentes deben usar solo conteos, IDs de bloque y estados.
+Do not print `accounts.json`, `telegram.json`, `narration/elevenlabs.json` or `flags` values containing creativities or tokens. Incident reports should use only counts, block IDs and states.

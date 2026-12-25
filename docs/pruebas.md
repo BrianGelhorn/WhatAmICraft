@@ -1,91 +1,104 @@
-# Pruebas y documentación
+# Testing and documentation
 
-Las pruebas unitarias y la auditoría estática son la red de seguridad para cambiar el motor y Studio, pero **no reemplazan** una prueba controlada contra la Lenovo, los proveedores sociales, OpenClaw ni una restauración. Durante este relevamiento no se ejecutó la suite ni se hicieron llamadas de red.
+Unitary testing and static audit are the safety net for changing the engine and Studio, but **do not replace** a controlled test against the Lenovo, social suppliers, OpenClaw or a restoration. During this survey, the suite was not executed or network calls made.
 
-## Suite actual (dev)
+## Current test suite (dev)
 
-El repositorio separa las pruebas del código:
+The repository separates the tests from the code:
 
-- `tests/engine/`: catálogo y datos de Minecraft, composición, dificultad, quiz, ritmo, portadas, animación, texturas, remates, contrato de planos, biblioteca de SFX y motor.
-- `tests/studio/`: actividad, arquitectura, inventario, servidor, Telegram, colas, intentos, fragmentos, intros, voz, copy, render remoto, roadmap y contrato de arquitectura.
+- `tests/engine/`: catalogue and data of Minecraft, composition, difficulty, quiz, rhythm, covers, animation, textures, remats, plan contract, SFX library and engine.
+- `tests/studio/`: activity, architecture, inventory, server, Telegram, queues, attempts, fragments, intros, voice, copy, render remote, roadmap and architectural contract.
 
-Al corte, un conteo estático encuentra 27 archivos de prueba y 210 métodos `def test_`. **Ese número no es un resultado de ejecución**; la cantidad real de casos puede variar con subtests o cambios locales. No usar cifras de corridas viejas como certificación del estado actual.
+At the time of the audit, a static count finds 27 test files and 210 methods `def test_`. **That number is not an implementation result**; the actual number of cases may vary with subtests or local changes. Do not use old-run figures as a certification of the current state.
 
-Comandos documentados en el repositorio:
+Managers documented in the repository:
 
 ```bash
-# Toda la suite
+# Full suite
 python3 -m unittest discover -s tests -t .
 
-# Solo motor o solo Studio
+# Engine or Studio only
 python3 -m unittest discover -s tests/engine
 python3 -m unittest discover -s tests/studio
 
-# Auditoría estática de fronteras
+# Static boundary audit
 python3 whatamicraft/studio/architecture.py
 ```
 
-La guía de datos también usa `pytest` para un subconjunto:
+The data guide also uses `pytest` for a subset:
 
 ```bash
 python3 -m pytest -q tests/engine/test_block_catalog.py \
   tests/engine/test_minecraft_data.py tests/engine/test_difficulty.py
 ```
 
-Ejecutar estas pruebas escribe cachés (`__pycache__`, `.pytest_cache`) y puede tocar archivos temporales; no debería modificar producción ni publicar. Aun así, correrlas en el checkout de desarrollo, no en el de producción sin autorización.
+Run these tests write caches (`__pycache__`, `.pytest_cache`) and can touch temporary files; it should not modify production or publish. However, run them on the development checkout, not on the production without authorization.
 
-## Auditoría de arquitectura
+## Architecture audit
 
-`whatamicraft/studio/architecture.py` analiza el AST de `engine/` sin importar el motor ni leer credenciales. Clasifica módulos por rol y marca cruces indebidos: pistas importando imagen/sonido/Cairo, imagen importando ElevenLabs, ensamble importando compositor, motor importando Studio/red. Compara contra `architecture_baseline.json`; los ciclos históricos del baseline son conocidos y no bloquean, pero cualquier hallazgo nuevo debe investigarse. `tests/studio/test_architecture_contract.py` convierte esa regla en prueba.
+`whatamicraft/studio/architecture.py` analyzes the AST of `engine/` regardless of the engine or read credentials. It classifies modules by role and mark undue crosses: clues importing visuals/sound/Cairo, image importing ElevenLabs, assembly importing composer, engine importing Studio / network. Compare against `architecture_baseline.json`; the historical cycles of the baseline are known and do not block, but any new finding must be investigated. `tests/studio/test_architecture_contract.py` turns that rule into test.
 
-La vista Arquitectura de Studio expone el mismo análisis y permite simulaciones aisladas. No usar sus botones de render/probar en producción sin autorización.
+The Studio Architecture view shows the same analysis and allows isolated simulations. Do not use your render/test buttons in production without authorization.
 
-## Qué cubren y qué no
+## What the tests cover and what they miss
 
-| Cubierto por pruebas unitarias / estáticas | No cubierto por la suite |
+| Covered by unit / static tests | Not covered by the suite |
 |---|---|
-| Reglas de datos y validación de fichas | Render real en la Lenovo y tiempos de pared |
-| Ritmo, textos y estructura de cues | Permisos y cuotas reales de Instagram/Facebook/YouTube/TikTok |
-| Composición de capas y contrato de planos | Comportamiento efectivo de Zernio/TikTok (incluida la discrepancia de borrador/público) |
-| Inventario, colas, locks y validación de trío | Restauración real de backups y recuperación tras corte de luz |
-| Rutas de publicación con dobles y estados | Dos corridas reales simultáneas contra el mismo render remoto |
-| Bot, callbacks y servidor local | Tareas registradas en OpenClaw, modelos vivos y prompts |
-| Arquitectura estática y regresiones de imports | Publicación real y conciliación de métricas en cada red |
+| Data rules and validation of data sheets | Real render in the Lenovo and wall times |
+| Rhythm, texts and cue structure | Permissions and actual assessed contributions of Instagram / Facebook / YouTube / TikTok |
+| Composition of layers and contract of plans | Effective behaviour of Zernio / TikTok (including discrepancy of draft/public) |
+| Inventory, queues, locks and trio validation | Real backups restoration and recovery after light cut |
+| Publication routes with double and state | Two simultaneous real runs against the same remote render |
+| Bot, callbacks and local server | Tasks recorded in OpenClaw, live models and prompts |
+| Static architecture and regressions of imports | Real publication and reconciliation of metrics in each network |
 
-Los tests que usan archivos temporales y dobles de proveedores no necesitan credenciales reales; cualquier prueba que pudiera generar un render pesado o llamar a un proveedor debe revisarse antes de ejecutarla.
+Tests using temporary and double-file suppliers do not need real credentials; any evidence that could generate a heavy render or call a supplier should be reviewed before it is executed.
 
-## Pruebas manuales que requieren autorización
+## Manual tests that require authorization
 
-**Propuesta de lista de control, no ejecutada:**
+**Proposal for a checklist, not implemented:**
 
-1. **Render local de borrador** en un directorio de salida descartable, sin tocar inventario, con `--voice off` si no se quiere gastar voz. Revisar que `verify.py` pase y mirar la hoja de contacto.
-2. **Render remoto** de un bloque de prueba con `remote_render`, verificando SSH, sincronización, transferencia de vuelta y limpieza remota.
-3. **Inventario** en un directorio `WAC_DATA` aislado: stage, aprobar sin programar, rechazar y validar que no se pise un pendiente existente.
-4. **Publicación** solo con cuentas de prueba o en un entorno sandbox; nunca como “prueba” en las cuentas reales sin aprobación explícita.
-5. **OpenClaw** en una tarea de prueba aislada, con modelo y límites acordados, sin tocar las tareas reales.
-6. **Backup y restauración** completos en un entorno separado, incluyendo verificación de `integrity_check` y arranque de Studio/bot con datos restaurados.
-7. **Reinicio de servicios y de la mini PC** en una ventana autorizada, comprobando recuperación de colas y aviso de arranque del bot.
+1. **Local draft delivery** in a disposable output directory, without touching inventory, with `--voice off` if you don't want to spend voice. Check that `verify.py` pass and look at the contact sheet.
+2. **Remote render** of a test block with `remote_render`, checking SSH, synchronization, return transfer and remote cleaning.
+3. **Inventory** in an isolated `WAC_DATA` directory: stage, approve without scheduling, reject and validate that an existing pending item is not stepped on.
+4. **Publication** only with test accounts or in a sandbox environment; never as proof in the actual accounts without explicit approval.
+5. **OpenClaw** in an isolated test task, with agreed model and limits, without touching the actual tasks.
+6. **Backup and restoration** complete in a separate environment, including `integrity_check` verification and Studio / bot boot with restored data.
+7. **Reboot of services and mini-PC** in an approved window, checking queue recovery and boot notice of the bot.
 
-## Documentación con MkDocs
+## Documentation with MkDocs
 
-El manual usa MkDocs 1.6.1 con tema Read the Docs, búsqueda, tablas, admoniciones y validación estricta de enlaces y anclas. Está configurado para escribir el sitio en `local/mkdocs/site` (ignorado por Git) y servir en `127.0.0.1:8017`. Además, el Estudio local sirve el sitio ya compilado en `http://127.0.0.1:8767/docs/` y muestra el enlace **Manual** en la barra de navegación cuando se levanta el dashboard en local:
+The manual uses MkDocs 1.6.1 with Read the Docs theme, search, tables, admonitions and strict validation of links and anchors. It is configured to write the site in `local/mkdocs/site` (ignored by Git) and serve in `127.0.0.1:8017`. In addition, the Local Study serves the site already compiled in `http://127.0.0.1:8767/docs/` and shows the link **Manual** on the navigation bar when the dashboard is raised in local:
 
 ```bash
-# Instalar la única dependencia fijada (si hace falta)
+# Install the pinned dependency if needed
 python3 -m pip install -r requirements-docs.txt
 
-# Validar y generar el sitio local
+# Validate and build the local site
 mkdocs build --strict
 
-# Servir solo en loopback para revisión local
+# Serve on loopback only for local review
 mkdocs serve --dev-addr 127.0.0.1:8017
 ```
 
-`mkdocs build --strict` falla si falta una página de la navegación, si un enlace relativo no existe, si un ancla no coincide o si hay un enlace no reconocido. El sitio contiene rutas e IP privadas: no publicarlo en Internet ni subir `local/mkdocs/site` a un servicio público.
+Or with Docker Compose (`compose.docs.yml`), which exports the interactive Structurizr viewer from `architecture/workspace.dsl` into `docs/assets/structurizr/` before starting MkDocs:
 
-Al agregar o cambiar páginas:
+```bash
+# Export C4 diagrams and serve MkDocs on 127.0.0.1:8017
+docker compose -f compose.docs.yml up -d --build
 
-- Mantener la separación entre **Producción observada**, **Dev** y **Propuesta**.
-- Actualizar la fecha de corte y no presentar datos viejos como monitor en vivo.
-- Verificar enlaces internos después de renombrar títulos, porque los anclas cambian con el texto.
-- No incluir tokens, claves, capturas de configuración ni contenido de `accounts.json`, `telegram.json` o `render.env`.
+# Validate links and compile local/mkdocs/site (used by Studio /docs/)
+docker compose -f compose.docs.yml --profile build run --rm mkdocs-build
+
+# Optional: open Structurizr's interactive local viewer on 127.0.0.1:8080
+docker compose -f compose.docs.yml --profile editor up structurizr-local
+```
+
+`mkdocs build --strict` fails if a navigation page is missing, if a relative link does not exist, if an anchor does not match or if there is an unrecognized link. The site contains private routes and IP: do not publish it on the Internet or upload `local/mkdocs/site` to a public service.
+
+When adding or changing pages:
+
+- Maintain the separation between **Production observed**, **Dev** and **Proposal**.
+- Update the time of the audit date and do not present old data as a live monitor.
+- Check internal links after renaming titles, because the anchors change with the text.
+- Do not include tokens, keys, configuration catches or `accounts.json`, `telegram.json` or `render.env` content.

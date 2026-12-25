@@ -1,38 +1,38 @@
-# Infraestructura observada
+# Infrastructure
 
-La mini PC mantiene la cola incluso cuando la Lenovo está apagada. El costo de separar las máquinas es que **tener el bot activo no prueba que se pueda renderizar**.
+The mini PC maintains the queue even when the Lenovo is offline. **A responsive bot does not prove the render worker is available.** Set `MINIPC_USER` to your SSH login on the mini PC before using the connection examples.
 
-| Nodo | Responsabilidad | Estado observado |
+| Node | Responsibility | Observed state |
 |---|---|---|
-| Equipo de desarrollo | Edición, pruebas y manual en `/home/brian/Documents/WhatAmICraft` | Rama `dev`, Python 3.14.4, MkDocs 1.6.1 |
-| `brian@192.168.0.106` | Control 24/7. Checkout `/home/brian/WhatAmICraft`, datos privados en el home del usuario | Debian 13, Python 3.13.5. Tres servicios activos y habilitados. Studio escucha en `127.0.0.1:8767` |
-| `whatamicraft@192.168.0.202` | Lenovo IdeaPad Slim 3. Compone y codifica videos, intros y demos pesadas | La sonda desde la mini PC respondió `brian-IdeaPad-Slim-3-15IRH10`. No se hizo un render completo durante el relevamiento |
+| Development machine | Edition, testing and manual in `~/Documents/WhatAmICraft` | Branch `dev`, Python 3.14.4, MkDocs 1.6.1 |
+| `${MINIPC_USER}@192.168.0.106` | Control 24/7. Checkout `~/WhatAmICraft`, private data in the user's home | Debian 13, Python 3.13.5. Three active and enabled services. Studio listens in `127.0.0.1:8767` |
+| `whatamicraft@192.168.0.202` | Lenovo IdeaPad Slim 3. Composites and encodes videos, intros and resource-intensive demos. | The SSH probe from the mini PC succeeded. The audit did not include a full render. |
 
-## Servicios del usuario en la mini PC
+## User services on the mini PC
 
-| Unidad | Ejecuta | Qué se pierde si se detiene |
+| Unit | Execute | What is lost if it stops |
 |---|---|---|
-| `openclaw-gateway.service` | Gateway existente, tareas y agentes | Ejecución asistida y automatizaciones. No crear un segundo gateway. |
-| `whatamicraft-telegram.service` | `python3 -m whatamicraft.studio.telegram_bot run` | Menú, mensajes de revisión, comandos, consulta periódica de actualizaciones. |
-| `whatamicraft-studio.service` | `python3 -m whatamicraft.studio.server serve` | HTTP local, trabajador de publicaciones y actualización de métricas. |
+| `openclaw-gateway.service` | Existing Gateway, tasks and agents | Assisted execution and automations. Do not create a second gateway. |
+| `whatamicraft-telegram.service` | `python3 -m whatamicraft.studio.telegram_bot run` | Menu, review messages, commands, regular update consultation. |
+| `whatamicraft-studio.service` | `python3 -m whatamicraft.studio.server serve` | Local HTTP, publishing worker and metric update. |
 
-Studio y el bot son procesos separados con archivos y SQLite compartidos, no dos clientes aislados detrás de una API única. El bot también puede abrir una instancia de `Studio` para programar. Las unidades del proyecto usan `deploy/runtime.sh` y `Restart=on-failure` con cinco segundos de espera. Una unidad habilitada no demuestra que el gestor del usuario vaya a iniciarse sin sesión: verificá `loginctl show-user brian -p Linger`.
+Studio and the bot run as separate processes sharing files and SQLite, not as isolated API clients. The bot can also instantiate `Studio` to schedule posts. Both units use `deploy/runtime.sh` and `Restart=on-failure` with a five-second delay. Enabling a unit does not guarantee startup without a login. On the mini PC, run `loginctl show-user "$USER" -p Linger`.
 
-## Conexiones y límites
+## Connections and boundaries
 
-- **Operador → Studio:** HTTP por loopback. Desde el equipo de desarrollo se puede usar el túnel de [acceso local](interfaces.md#abrir-studio). El sitio MkDocs es otro proceso, puerto 8017.
-- **Bot → Telegram:** API saliente y sondeo de actualizaciones. El chat configurado identifica el origen aceptado. No se necesita publicar Studio en la LAN.
-- **Agente → generador:** comandos locales con JSON. ElevenLabs recibe el guion para sintetizar la voz. Los proveedores sociales reciben los archivos aprobados; no intervienen en el dibujo.
-- **Control → Lenovo:** SSH y rsync con credenciales del usuario de control. No se envía toda la biblioteca privada ni se instala un servicio web en la Lenovo. Revisá qué carpetas se sincronizan antes de agregar un secreto al árbol.
-- **OpenClaw → observabilidad:** consultas de solo lectura a la base del gateway y registros de ejecución. Esa base no es `social.sqlite3`.
+- **Operator → Studio:** HTTP by loopback. From the development machine you can use the tunnel [local access](interfaces.md#open-studio). The site MkDocs is another process, port 8017.
+- **Bot → Telegram:** Outgoing API and update survey. The set-up chat identifies the accepted origin. No need to post Studio on the LAN.
+- **Agent → Generator:** local commands with JSON. ElevenLabs receives the script to synthesize the voice. Social providers receive the approved files; they do not intervene in the drawing.
+- **Control → Lenovo:** SSH and rsync with control user credentials. The entire private library is not sent and a web service is not installed on Lenovo. Check which folders are synchronized before adding a secret to the tree.
+- **OpenClaw → observability:** Read-only queries to the gateway base and execution records, which are not `social.sqlite3`.
 
-## Contrato de render remoto
+## Remote rendering contract
 
-`remote_render.py` interpreta la configuración que carga `deploy/runtime.sh`. En el corte: host configurado, repositorio relativo `WhatAmICraft`, seis trabajadores, límite de 600 s y sustitución local desactivada.
+`remote_render.py` interprets the configuration loaded by `deploy/runtime.sh`. In the time of the audit: configured host, relative repository `WhatAmICraft`, six workers, limit of 600 s and local replacement deactivated.
 
-1. Verifica SSH y sincroniza `whatamicraft/` y `deploy/`. El código del nodo es una **copia de ejecución**, no la fuente de verdad. La sincronización del paquete usa borrado de sobrantes.
-2. Sincroniza `bank/` e `intros/` de Edwin Arenas si existen, más los archivos de voz necesarios. Las tomas dirigidas de producción viajan con el trabajo; en dev puede viajar un plan guardado.
-3. Ejecuta el generador con el reenvío remoto desactivado. El trabajo usa `~/render-jobs/job-…/out`; el repositorio principal se comparte, los experimentos pueden usar un checkout de trabajo dentro del directorio del job.
-4. Trae los artefactos y después intenta limpiar el directorio remoto. No uses ese directorio como respaldo. Dos trabajos que sincronizan versiones distintas contra la misma copia principal pueden interferirse.
+1. Verify SSH and synchronize `whatamicraft/` and `deploy/`. The node code is a **copy of implementation**. The synchronization of the package uses the deletion of leftovers.
+2. Synchronizes `bank/` and `intros/` of Edwin Arenas if there are, plus the necessary voice files. The directed production takes travel with the work; in dev you can travel a saved plan.
+3. Run the generator with the remote reshipment off. Work uses `~/render-jobs/job-…/out`; the main repository is shared, experiments can use a work checkout within the job directory.
+4. Bring the artifacts and then try to clean the remote directory. Do not use that directory as a backup. Two works that synchronize different versions against the same main copy can be interfered.
 
-**Si falla SSH**, el flujo dirigido no debe cargar el render pesado en la mini PC. El diagnóstico empieza en [Lenovo no responde](incidentes.md#lenovo-no-responde).
+**If SSH fails** the directed workflow should not load the heavy render on the mini PC. The diagnosis begins in [Lenovo not responding](incidentes.md#lenovo-not-responding).

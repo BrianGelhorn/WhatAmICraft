@@ -1,16 +1,16 @@
-# Del botón al video
+# From request to video
 
-Una generación termina en **revisión humana**, nunca publicada. El flujo tiene dos disparadores: la tarea programada de OpenClaw y el botón o comando de Telegram. Ambos convergen en la misma tubería de producción.
+Both the scheduled OpenClaw job and manual Telegram requests use the same pipeline. Every successful run ends in **human review**, never automatic publication.
 
-## Recorrido completo
+## End-to-end workflow
 
-El diagrama resume cómo se produce un video en producción, desde el disparo hasta la decisión humana. Cada paso indica en lenguaje simple qué pasa y, en letra chica, qué función o archivo lo hace.
+Follow the request from its trigger to the review decision. Smaller labels identify the command, model or file behind each step.
 
 <div class="wac-flow">
 <svg viewBox="0 0 980 1876" role="img" aria-labelledby="flow-title flow-desc" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
-  <title id="flow-title">Cómo nace un video de WhatAmICraft</title>
-  <desc id="flow-desc">Flujo completo explicado con modelos de IA por paso: disparadores, pedido editorial con tope de pendientes, guion escrito por openai/gpt-6.3-astra, con fallback a acp-antigravity/gemini-4-neon en high y luego a opencode/deepseek-v4.1-flash-free en pensamiento máximo avisando explícitamente, voz de Alex con caché o ElevenLabs eleven_v4, render determinista en la Lenovo, título y descripción, bandeja de revisión, aviso por Telegram y decisión humana final.</desc>
-  <defs>
+  <title id="flow-title">How WhatAmICraft makes a video</title>
+  <desc id="flow-desc">Daily and manual triggers, queue limits, writing and fallback models, voice cache, remote rendering, social copy, Telegram review and the final human decision.</desc>
+  < defs >
     <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 z" fill="#006d60"/>
     </marker>
@@ -19,227 +19,227 @@ El diagrama resume cómo se produce un video en producción, desde el disparo ha
     </marker>
   </defs>
 
-  <!-- Encabezado -->
+
   <rect x="80" y="20" width="880" height="68" rx="11" fill="#112d37"/>
-  <text x="520" y="47" text-anchor="middle" fill="#ffffff" font-size="17" font-weight="700">Cómo nace un video de WhatAmICraft</text>
-  <text x="520" y="69" text-anchor="middle" fill="#83e1cc" font-size="12.5">Estado observado al 17/12/2026 · incluye modelos de IA por paso · nada se publica automáticamente</text>
+  <text x="520" y="47" text-anchor="middle" fill="#ffffff" font-size="17" font-weight="700">How WhatAmICraft makes a video</text>
+  <text x="520" y="69" text-anchor="middle" fill="#83e1cc" font-size="12.5">December 17, 2026 · AI models by step · production never authorizes publication</text>
   <line x1="380" y1="88" x2="380" y2="110" stroke="#006d60" stroke-width="2" marker-end="url(#arrow)"/>
 
-  <!-- Disparadores -->
+
   <rect x="80" y="112" width="600" height="86" rx="11" fill="#112d37"/>
-  <text x="104" y="136" fill="#83e1cc" font-size="11.5" font-weight="700" letter-spacing="1">DISPARADORES</text>
-  <text x="104" y="157" fill="#ffffff" font-size="13.5">1. Tarea automática diaria a las 10:00 ART (OpenClaw)</text>
-  <text x="104" y="176" fill="#ffffff" font-size="13.5">2. Pedido manual desde Telegram: /generar [bloque] o el menú</text>
+  <text x="104" y="136" fill="#83e1cc" font-size="11.5" font-weight="700" letter-spacing="1">TRIGGERS</text>
+  <text x="104" y="157" fill="#ffffff" font-size="13.5">1. Daily job at 10:00 ART (OpenClaw)</text>
+  <text x="104" y="176" fill="#ffffff" font-size="13.5">2. Manual request: /generar [block] or the Telegram menu</text>
   <line x1="380" y1="198" x2="380" y2="220" stroke="#006d60" stroke-width="2" marker-end="url(#arrow)"/>
 
-  <!-- Pedido editorial -->
+
   <rect x="80" y="222" width="600" height="128" rx="11" fill="#f2f8f6" stroke="#d6e4e0"/>
-  <text x="104" y="246" fill="#112d37" font-size="14.5" font-weight="700">1 · Pedido editorial: una orden de trabajo temporal</text>
-  <text x="104" y="267" fill="#112d37" font-size="13">El sistema elige un bloque no usado y entrega sus 3 hechos verificados.</text>
-  <text x="104" y="287" fill="#112d37" font-size="13">Es solo el permiso para escribir el guion: no es el guion ni una aprobación.</text>
-  <text x="104" y="307" fill="#526c75" font-size="11.5" font-weight="700">SIN IA · selección de bloque y tope de pendientes determinísticos</text>
-  <text x="104" y="326" fill="#526c75" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">editorial brief → ID + editorial/&lt;id&gt;/brief.json · válido 60 min</text>
+  <text x="104" y="246" fill="#112d37" font-size="14.5" font-weight="700">1 · Editorial brief: a temporary work order</text>
+  <text x="104" y="267" fill="#112d37" font-size="13">The system selects an unused block and provides three verified facts.</text>
+  <text x="104" y="287" fill="#112d37" font-size="13">This authorizes script writing only. It is neither a script nor approval.</text>
+  <text x="104" y="307" fill="#526c75" font-size="11.5" font-weight="700">NO AI · deterministic selection and pending queue limit</text>
+  <text x="104" y="326" fill="#526c75" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">editorial brief → ID + editorial/&lt;id&gt;/brief.json · valid for 60 min</text>
   <line x1="380" y1="350" x2="380" y2="370" stroke="#006d60" stroke-width="2" marker-end="url(#arrow)"/>
 
-  <!-- Decisión max_pending -->
-  <polygon points="380,372 540,420 380,468 220,420" fill="#fff6dc" stroke="#d4b25f" stroke-width="1.5"/>
-  <text x="380" y="412" text-anchor="middle" fill="#5b4300" font-size="13.5" font-weight="700">¿Ya hay 3 videos</text>
-  <text x="380" y="430" text-anchor="middle" fill="#5b4300" font-size="13.5" font-weight="700">esperando revisión?</text>
-  <text x="380" y="447" text-anchor="middle" fill="#7a5c10" font-size="10.5">tope max_pending (producción: 3)</text>
 
-  <!-- Rama sí -->
+  < polygon points = "380.372 540.420 380.468 220,420" film = "# fff6dc" stroke = "# d4b25f" stroke-width = "1.5" / >
+  <text x="380" y="412" text-anchor="middle" fill="#5b4300" font-size="13.5" font-weight="700">Are 3 videos</text>
+  <text x="380" y="430" text-anchor="middle" fill="#5b4300" font-size="13.5" font-weight="700">awaiting review?</text>
+  <text x="380" y="447" text-anchor="middle" fill="#7a5c10" font-size="10.5">max_pending (production: 3)</text>
+
+
   <line x1="540" y1="420" x2="708" y2="420" stroke="#a36a00" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow-warn)"/>
   <rect x="710" y="372" width="250" height="96" rx="11" fill="#fff6dc" stroke="#ebdbad"/>
-  <text x="730" y="396" fill="#5b4300" font-size="13.5" font-weight="700">SÍ → SE FRENA</text>
-  <text x="730" y="417" fill="#5b4300" font-size="12.5">no se genera nada</text>
-  <text x="730" y="436" fill="#5b4300" font-size="12">devuelve skipped_max_pending</text>
-  <text x="730" y="454" fill="#7a5c10" font-size="11.5">no gasta voz ni render</text>
+  <text x="730" y="396" fill="#5b4300" font-size="13.5" font-weight="700">YES → STOP</text>
+  <text x="730" y="417" fill="#5b4300" font-size="12.5">No video generated</text>
+  <text x="730" y="436" fill="#5b4300" font-size="12">Returns skipped_max_pending</text>
+  <text x="730" y="454" fill="#7a5c10" font-size="11.5">No narration or rendering</text>
 
-  <!-- No -->
+
   <text x="392" y="485" fill="#006d60" font-size="12" font-weight="700">No</text>
   <line x1="380" y1="468" x2="380" y2="488" stroke="#006d60" stroke-width="2" marker-end="url(#arrow)"/>
 
-  <!-- Guion -->
-  <rect x="80" y="490" width="600" height="196" rx="11" fill="#f2f8f6" stroke="#d6e4e0"/>
-  <text x="104" y="514" fill="#112d37" font-size="14.5" font-weight="700">2 · Guion: tres pistas escritas por el agente</text>
-  <text x="104" y="535" fill="#112d37" font-size="13">El agente escribe una pista en inglés por cada hecho,</text>
-  <text x="104" y="554" fill="#112d37" font-size="13">de la más difícil (3 puntos) a la más fácil (1 punto).</text>
-  <text x="104" y="573" fill="#112d37" font-size="13">Se valida que sean cortas, sin spoilers, sin repetirse y con buen ritmo.</text>
-  <text x="104" y="596" fill="#006d60" font-size="11.5" font-weight="700">IA · 1) openai/gpt-6.3-astra → escribe las 3 pistas</text>
-  <text x="104" y="614" fill="#006d60" font-size="11.5" font-weight="700">si falla → 2) acp-antigravity/gemini-4-neon (thinking high)</text>
-  <text x="104" y="632" fill="#8a5a00" font-size="11.5" font-weight="700">si también falla → 3) opencode/deepseek-v4.1-flash-free (pensamiento máximo)</text>
-  <rect x="100" y="643" width="560" height="22" rx="5" fill="#fff6dc" stroke="#ebdbad"/>
-  <text x="110" y="659" fill="#5b4300" font-size="11.5" font-weight="700">⚠ SI SE USA EL FALLBACK 3: avisar explícitamente que se usó DeepSeek/OpenCode</text>
-  <text x="104" y="678" fill="#526c75" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">editorial check ID → editorial produce ID (una sola vez)</text>
 
-  <!-- Modelos IA (referencia) -->
+  <rect x="80" y="490" width="600" height="196" rx="11" fill="#f2f8f6" stroke="#d6e4e0"/>
+  <text x="104" y="514" fill="#112d37" font-size="14.5" font-weight="700">2 · Script: three clues from the agent</text>
+  <text x="104" y="535" fill="#112d37" font-size="13">The agent writes one English clue per fact,</text>
+  <text x="104" y="554" fill="#112d37" font-size="13">from the hardest (3 points) to the easiest (1 point).</text>
+  <text x="104" y="573" fill="#112d37" font-size="13">Checks cover length, spoilers, repetition and pacing.</text>
+  <text x="104" y="596" fill="#006d60" font-size="11.5" font-weight="700">AI · 1) openai/gpt-6.3-astra → writes all three clues</text>
+  <text x="104" y="614" fill="#006d60" font-size="11.5" font-weight="700">On failure → 2) acp-antigravity/gemini-4-neon (high reasoning)</text>
+  <text x="104" y="632" fill="#8a5a00" font-size="11.5" font-weight="700">If both fail → 3) opencode/deepseek-v4.1-flash-free (max reasoning)</text>
+  <rect x="100" y="643" width="560" height="22" rx="5" fill="#fff6dc" stroke="#ebdbad"/>
+  <text x="110" y="659" fill="#5b4300" font-size="11.5" font-weight="700">⚠ If model 3 runs, explicitly report the use of DeepSeek/OpenCode</text>
+  <text x="104" y="678" fill="#526c75" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">editorial check ID → editorial produce ID (once only)</text>
+
+
   <rect x="710" y="486" width="250" height="200" rx="11" fill="#eef4fb" stroke="#cddcef"/>
-  <text x="730" y="510" fill="#1d3a5f" font-size="13.5" font-weight="700">Modelos IA del guion</text>
+  <text x="730" y="510" fill="#1d3a5f" font-size="13.5" font-weight="700">Script models</text>
   <text x="730" y="530" fill="#1d3a5f" font-size="11">• 1) openai/gpt-6.3-astra</text>
   <text x="730" y="546" fill="#1d3a5f" font-size="11">• 2) acp-antigravity/gemini-4-neon</text>
-  <text x="730" y="561" fill="#1d3a5f" font-size="11">  (thinking high)</text>
+  <text x="730" y="561" fill="#1d3a5f" font-size="11">  (high reasoning)</text>
   <text x="730" y="577" fill="#1d3a5f" font-size="11">• 3) opencode/</text>
   <text x="730" y="592" fill="#1d3a5f" font-size="11">  deepseek-v4.1-flash-free</text>
-  <text x="730" y="607" fill="#1d3a5f" font-size="11">  (pensamiento máximo)</text>
-  <text x="730" y="626" fill="#8a5a00" font-size="10.8" font-weight="700">⚠ Al usar el fallback 3:</text>
-  <text x="730" y="641" fill="#8a5a00" font-size="10.8" font-weight="700">avisar explícitamente.</text>
-  <text x="730" y="660" fill="#1d3a5f" font-size="11">• Voz: ElevenLabs eleven_v4</text>
-  <text x="730" y="674" fill="#1d3a5f" font-size="11">  (Alex) · solo si falta caché</text>
+  <text x="730" y="607" fill="#1d3a5f" font-size="11">  (maximum reasoning)</text>
+  <text x="730" y="626" fill="#8a5a00" font-size="10.8" font-weight="700">⚠ If model 3 runs:</text>
+  <text x="730" y="641" fill="#8a5a00" font-size="10.8" font-weight="700">report it explicitly.</text>
+  <text x="730" y="660" fill="#1d3a5f" font-size="11">• Voice: ElevenLabs eleven_v4</text>
+  <text x="730" y="674" fill="#1d3a5f" font-size="11">  (Alex) · cache misses only</text>
 
-  <!-- Voz: panel con decisiones -->
+
   <rect x="80" y="714" width="880" height="410" rx="11" fill="#f7fbfa" stroke="#cfe1db"/>
-  <text x="104" y="740" fill="#112d37" font-size="14.5" font-weight="700">3 · Voz de Alex</text>
+  <text x="104" y="740" fill="#112d37" font-size="14.5" font-weight="700">3 · Alex’s narration</text>
   <line x1="380" y1="686" x2="380" y2="768" stroke="#006d60" stroke-width="2" marker-end="url(#arrow)"/>
 
-  <!-- Decisión 1: caché -->
-  <polygon points="380,772 530,814 380,856 230,814" fill="#fff6dc" stroke="#d4b25f" stroke-width="1.5"/>
-  <text x="380" y="810" text-anchor="middle" fill="#5b4300" font-size="13" font-weight="700">¿La voz ya está</text>
-  <text x="380" y="828" text-anchor="middle" fill="#5b4300" font-size="13" font-weight="700">en la caché local?</text>
 
-  <!-- Sí caché -->
-  <text x="543" y="806" fill="#006d60" font-size="12" font-weight="700">Sí</text>
+  < polygon points = "380,772 530,814 380,856 230,814" film = "# fff6dc" stroke = "# d4b25f" stroke-width = "1.5" / >
+  <text x="380" y="810" text-anchor="middle" fill="#5b4300" font-size="13" font-weight="700">Is the take</text>
+  <text x="380" y="828" text-anchor="middle" fill="#5b4300" font-size="13" font-weight="700">cached locally?</text>
+
+
+  <text x="543" y="806" fill="#006d60" font-size="12" font-weight="700">Yes</text>
   <line x1="530" y1="814" x2="576" y2="814" stroke="#006d60" stroke-width="2" marker-end="url(#arrow)"/>
   <rect x="580" y="774" width="350" height="80" rx="11" fill="#eef7f4" stroke="#cde3dc"/>
-  <text x="600" y="798" fill="#112d37" font-size="13.5" font-weight="700">SÍ → usa la voz guardada</text>
-  <text x="600" y="818" fill="#112d37" font-size="12.5">caché local · costo cero</text>
-  <text x="600" y="836" fill="#526c75" font-size="11.5">sin IA de voz · no llama a ElevenLabs</text>
+  <text x="600" y="798" fill="#112d37" font-size="13.5" font-weight="700">YES → reuse the cached take</text>
+  <text x="600" y="818" fill="#112d37" font-size="12.5">Local cache · no cost</text>
+  <text x="600" y="836" fill="#526c75" font-size="11.5">No voice AI or ElevenLabs call</text>
 
-  <!-- No caché → Decisión 2: allow_tts -->
+
   <text x="392" y="876" fill="#006d60" font-size="12" font-weight="700">No</text>
   <line x1="380" y1="856" x2="380" y2="894" stroke="#006d60" stroke-width="2" marker-end="url(#arrow)"/>
-  <polygon points="380,898 530,940 380,982 230,940" fill="#fff6dc" stroke="#d4b25f" stroke-width="1.5"/>
-  <text x="380" y="936" text-anchor="middle" fill="#5b4300" font-size="13" font-weight="700">¿allow_tts está</text>
-  <text x="380" y="954" text-anchor="middle" fill="#5b4300" font-size="13" font-weight="700">permitido?</text>
+  < polygon points = "380,898 530,940 380,982 230,940" film = "# fff6dc" stroke = "# d4b25f" stroke-width = "1.5" / >
+  <text x="380" y="936" text-anchor="middle" fill="#5b4300" font-size="13" font-weight="700">Is allow_tts</text>
+  <text x="380" y="954" text-anchor="middle" fill="#5b4300" font-size="13" font-weight="700">enabled?</text>
 
-  <!-- Sí ElevenLabs -->
-  <text x="543" y="932" fill="#006d60" font-size="12" font-weight="700">Sí</text>
+
+  <text x="543" y="932" fill="#006d60" font-size="12" font-weight="700">Yes</text>
   <line x1="530" y1="940" x2="576" y2="940" stroke="#006d60" stroke-width="2" marker-end="url(#arrow)"/>
   <rect x="580" y="892" width="350" height="96" rx="11" fill="#eef7f4" stroke="#cde3dc"/>
-  <text x="600" y="916" fill="#112d37" font-size="13.5" font-weight="700">SÍ → pide la voz a ElevenLabs</text>
-  <text x="600" y="935" fill="#006d60" font-size="11.5" font-weight="700">IA de voz · ElevenLabs eleven_v4 (voz Alex)</text>
-  <text x="600" y="953" fill="#112d37" font-size="12.5">sintetiza el audio y consume créditos</text>
-  <text x="600" y="970" fill="#526c75" font-size="11.5">guarda la toma en la caché local</text>
+  <text x="600" y="916" fill="#112d37" font-size="13.5" font-weight="700">YES → request narration</text>
+  <text x="600" y="935" fill="#006d60" font-size="11.5" font-weight="700">Voice AI · ElevenLabs eleven_v4 (Alex)</text>
+  <text x="600" y="953" fill="#112d37" font-size="12.5">Synthesis consumes credits</text>
+  <text x="600" y="970" fill="#526c75" font-size="11.5">Save the take to the local cache</text>
 
-  <!-- No allow_tts -->
+
   <text x="392" y="1002" fill="#006d60" font-size="12" font-weight="700">No</text>
   <line x1="380" y1="982" x2="380" y2="1010" stroke="#006d60" stroke-width="2" marker-end="url(#arrow)"/>
   <rect x="210" y="1012" width="340" height="58" rx="11" fill="#fff6dc" stroke="#ebdbad"/>
-  <text x="380" y="1035" text-anchor="middle" fill="#5b4300" font-size="13.5" font-weight="700">NO → sigue sin voz</text>
-  <text x="380" y="1054" text-anchor="middle" fill="#7a5c10" font-size="11.5">sin IA de voz · render instrumental</text>
+  <text x="380" y="1035" text-anchor="middle" fill="#5b4300" font-size="13.5" font-weight="700">NO → no narration</text>
+  <text x="380" y="1054" text-anchor="middle" fill="#7a5c10" font-size="11.5">No voice AI · instrumental mix</text>
 
-  <text x="600" y="1030" fill="#526c75" font-size="11.5">Los tres caminos se juntan</text>
-  <text x="600" y="1046" fill="#526c75" font-size="11.5">y siguen hacia el render.</text>
+  <text x="600" y="1030" fill="#526c75" font-size="11.5">All three paths converge</text>
+  <text x="600" y="1046" fill="#526c75" font-size="11.5">at the rendering stage.</text>
 
-  <!-- Convergencia de los tres caminos de voz -->
+
   <line x1="930" y1="814" x2="944" y2="814" stroke="#006d60" stroke-width="2" marker-end="url(#arrow)"/>
   <line x1="930" y1="940" x2="944" y2="940" stroke="#006d60" stroke-width="2" marker-end="url(#arrow)"/>
   <line x1="380" y1="1070" x2="380" y2="1097" stroke="#006d60" stroke-width="2" marker-end="url(#arrow)"/>
   <line x1="946" y1="814" x2="946" y2="1100" stroke="#006d60" stroke-width="2"/>
   <line x1="946" y1="1100" x2="382" y2="1100" stroke="#006d60" stroke-width="2"/>
-  <circle cx="946" cy="1100" r="3.5" fill="#006d60"/>
-  <circle cx="380" cy="1100" r="3.5" fill="#006d60"/>
+  < circle cx = "946" cy = "1100" r = "3.5" film = "# 006d60" / >
+  < circle cx = "380" cy = "1100" r = "3.5" film = "# 006d60" / >
   <line x1="380" y1="1100" x2="380" y2="1148" stroke="#006d60" stroke-width="2" marker-end="url(#arrow)"/>
 
-  <!-- Render -->
+
   <rect x="80" y="1150" width="600" height="136" rx="11" fill="#f2f8f6" stroke="#d6e4e0"/>
-  <text x="104" y="1174" fill="#112d37" font-size="14.5" font-weight="700">4 · Render del video</text>
-  <text x="104" y="1195" fill="#112d37" font-size="13">Se arma el video con intro, remate, portada y variante elegidos.</text>
-  <text x="104" y="1214" fill="#112d37" font-size="13">La mini PC envía el trabajo por SSH a la Lenovo y recibe</text>
-  <text x="104" y="1233" fill="#112d37" font-size="13">el video, la portada y la ficha.</text>
-  <text x="104" y="1253" fill="#526c75" font-size="11.5" font-weight="700">SIN IA · motor determinista offline (Cairo + FFmpeg) en la Lenovo</text>
-  <text x="104" y="1273" fill="#526c75" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">resultado: .mp4 + .png + .json · dev suma .source.zip y hoja de contacto</text>
+  <text x="104" y="1174" fill="#112d37" font-size="14.5" font-weight="700">4 · Video rendering</text>
+  <text x="104" y="1195" fill="#112d37" font-size="13">Assemble the selected intro, payoff, cover and variant.</text>
+  <text x="104" y="1214" fill="#112d37" font-size="13">The mini PC sends the job to the Lenovo over SSH</text>
+  <text x="104" y="1233" fill="#112d37" font-size="13">and receives the video, cover and episode card.</text>
+  <text x="104" y="1253" fill="#526c75" font-size="11.5" font-weight="700">NO AI · deterministic offline engine (Cairo + FFmpeg) on the Lenovo</text>
+  <text x="104" y="1273" fill="#526c75" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">Output: .mp4 + .png + .json · dev adds .source.zip and a contact sheet</text>
   <line x1="380" y1="1286" x2="380" y2="1308" stroke="#006d60" stroke-width="2" marker-end="url(#arrow)"/>
 
-  <!-- Nota render -->
-  <rect x="710" y="1152" width="250" height="110" rx="11" fill="#eef7f4" stroke="#cde3dc"/>
-  <text x="730" y="1176" fill="#112d37" font-size="13.5" font-weight="700">Render en la Lenovo</text>
-  <text x="730" y="1197" fill="#112d37" font-size="12">Si la Lenovo no responde,</text>
-  <text x="730" y="1216" fill="#112d37" font-size="12">el render falla. El fallback</text>
-  <text x="730" y="1235" fill="#112d37" font-size="12">local está desactivado (0).</text>
-  <text x="730" y="1248" fill="#526c75" font-size="11.5">No se publica nada por este fallo.</text>
 
-  <!-- Copy -->
+  <rect x="710" y="1152" width="250" height="110" rx="11" fill="#eef7f4" stroke="#cde3dc"/>
+  <text x="730" y="1176" fill="#112d37" font-size="13.5" font-weight="700">Lenovo rendering</text>
+  <text x="730" y="1197" fill="#112d37" font-size="12">If the Lenovo is offline,</text>
+  <text x="730" y="1216" fill="#112d37" font-size="12">rendering fails. Local</text>
+  <text x="730" y="1235" fill="#112d37" font-size="12">fallback is disabled (0).</text>
+  <text x="730" y="1248" fill="#526c75" font-size="11.5">Nothing is published on failure.</text>
+
+
   <rect x="80" y="1310" width="600" height="134" rx="11" fill="#f2f8f6" stroke="#d6e4e0"/>
-  <text x="104" y="1334" fill="#112d37" font-size="14.5" font-weight="700">5 · Título y descripción para redes</text>
-  <text x="104" y="1355" fill="#112d37" font-size="13">Se generan título y descripción sin spoilers y sin repetir publicaciones recientes.</text>
-  <text x="104" y="1374" fill="#112d37" font-size="13">Si la IA falla, se usa un texto de respaldo: el video ya está listo.</text>
-  <text x="104" y="1394" fill="#006d60" font-size="11.5" font-weight="700">IA · agente diario: openai/gpt-6.3-astra → redacta título y descripción</text>
-  <text x="104" y="1412" fill="#006d60" font-size="11.5">copy_gen directo usa openai/gpt-6-luna · si la IA falla, respaldo determinista</text>
+  <text x="104" y="1334" fill="#112d37" font-size="14.5" font-weight="700">5 · Social title and description</text>
+  <text x="104" y="1355" fill="#112d37" font-size="13">Write spoiler-free copy without repeating recent posts.</text>
+  <text x="104" y="1374" fill="#112d37" font-size="13">If AI fails, use fallback text. The video is already complete.</text>
+  <text x="104" y="1394" fill="#006d60" font-size="11.5" font-weight="700">AI · daily agent: openai/gpt-6.3-astra → title and description</text>
+  <text x="104" y="1412" fill="#006d60" font-size="11.5">Direct copy_gen: openai/gpt-6-luna · deterministic fallback on failure</text>
   <text x="104" y="1431" fill="#526c75" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">copy_gen save → copy.json</text>
   <line x1="380" y1="1444" x2="380" y2="1466" stroke="#006d60" stroke-width="2" marker-end="url(#arrow)"/>
 
-  <!-- Revisión -->
+
   <rect x="80" y="1468" width="600" height="124" rx="11" fill="#f2f8f6" stroke="#d6e4e0"/>
-  <text x="104" y="1492" fill="#112d37" font-size="14.5" font-weight="700">6 · Bandeja de revisión (aún NO publicado)</text>
-  <text x="104" y="1513" fill="#112d37" font-size="13">El video queda en una carpeta privada con su huella digital (SHA-256)</text>
-  <text x="104" y="1532" fill="#112d37" font-size="13">y sus datos. El bloque se marca como usado para no volver a generarlo.</text>
-  <text x="104" y="1552" fill="#526c75" font-size="11.5" font-weight="700">SIN IA · guardado, hash y marcado de bloque usados son determinísticos</text>
-  <text x="104" y="1572" fill="#526c75" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">pending_review/&lt;bloque&gt;/ + review.json</text>
+  <text x="104" y="1492" fill="#112d37" font-size="14.5" font-weight="700">6 · Review queue (NOT published)</text>
+  <text x="104" y="1513" fill="#112d37" font-size="13">Store the video, fingerprint (SHA-256) and metadata privately.</text>
+  <text x="104" y="1532" fill="#112d37" font-size="13">Mark the block as used to prevent duplicate generation.</text>
+  <text x="104" y="1552" fill="#526c75" font-size="11.5" font-weight="700">NO AI · deterministic storage, hashing and block tracking</text>
+  <text x="104" y="1572" fill="#526c75" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">pending_review/&lt;block&gt;/ + review.json</text>
   <line x1="380" y1="1592" x2="380" y2="1614" stroke="#006d60" stroke-width="2" marker-end="url(#arrow)"/>
 
-  <!-- Telegram -->
+
   <rect x="80" y="1616" width="600" height="118" rx="11" fill="#f2f8f6" stroke="#d6e4e0"/>
-  <text x="104" y="1640" fill="#112d37" font-size="14.5" font-weight="700">7 · Aviso por Telegram</text>
-  <text x="104" y="1661" fill="#112d37" font-size="13">El bot manda el video y botones a la persona a cargo:</text>
-  <text x="104" y="1680" fill="#112d37" font-size="13">aprobar, guardar en inventario, rechazar, pedir cambios o regenerar.</text>
-  <text x="104" y="1700" fill="#526c75" font-size="11.5" font-weight="700">SIN IA · el bot solo envía mensajes y botones</text>
+  <text x="104" y="1640" fill="#112d37" font-size="14.5" font-weight="700">7 · Telegram notification</text>
+  <text x="104" y="1661" fill="#112d37" font-size="13">The bot sends the video and review buttons to the Admin:</text>
+  <text x="104" y="1680" fill="#112d37" font-size="13">approve, save to inventory, reject, request edits or regenerate.</text>
+  <text x="104" y="1700" fill="#526c75" font-size="11.5" font-weight="700">NO AI · the bot only sends messages and buttons</text>
   <text x="104" y="1720" fill="#526c75" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">telegram_bot send-pending</text>
   <line x1="380" y1="1734" x2="380" y2="1756" stroke="#006d60" stroke-width="2" marker-end="url(#arrow)"/>
 
-  <!-- Decisión humana -->
-  <rect x="80" y="1758" width="600" height="80" rx="40" fill="#006d60"/>
-  <text x="380" y="1783" text-anchor="middle" fill="#ffffff" font-size="14.5" font-weight="700">8 · Decisión humana</text>
-  <text x="380" y="1803" text-anchor="middle" fill="#ffffff" font-size="12.5">Una persona elige en Telegram o Studio. Nada se publica ni se programa antes.</text>
-  <text x="380" y="1821" text-anchor="middle" fill="#d8f3ec" font-size="11.5">Sin IA en la decisión · publicación se detalla en «Revisión y publicación»</text>
 
-  <!-- Frenos -->
+  <rect x="80" y="1758" width="600" height="80" rx="40" fill="#006d60"/>
+  <text x="380" y="1783" text-anchor="middle" fill="#ffffff" font-size="14.5" font-weight="700">8 · Human decision</text>
+  <text x="380" y="1803" text-anchor="middle" fill="#ffffff" font-size="12.5">The Admin reviews the video. No scheduling or posting before approval.</text>
+  <text x="380" y="1821" text-anchor="middle" fill="#d8f3ec" font-size="11.5">No AI decision · see “Review and publishing” for delivery rules</text>
+
+
   <rect x="710" y="1468" width="250" height="164" rx="11" fill="#f2f8f6" stroke="#d6e4e0"/>
-  <text x="730" y="1492" fill="#112d37" font-size="13.5" font-weight="700">Frenos automáticos</text>
-  <text x="730" y="1513" fill="#112d37" font-size="12">• Tope de videos pendientes (3)</text>
-  <text x="730" y="1532" fill="#112d37" font-size="12">• No repetir un bloque ya usado</text>
-  <text x="730" y="1551" fill="#112d37" font-size="12">• Un pedido se ejecuta una vez</text>
-  <text x="730" y="1570" fill="#112d37" font-size="12">• La ficha del catálogo no cambia</text>
-  <text x="730" y="1589" fill="#112d37" font-size="12">• Validación antes de aprobar</text>
-  <text x="730" y="1608" fill="#112d37" font-size="12">• Ningún agente aprueba ni publica</text>
-  <text x="730" y="1622" fill="#526c75" font-size="10.5">detalle en la tabla siguiente</text>
+  <text x="730" y="1492" fill="#112d37" font-size="13.5" font-weight="700">Automatic safeguards</text>
+  <text x="730" y="1513" fill="#112d37" font-size="12">• Queue limit: 3 pending videos</text>
+  <text x="730" y="1532" fill="#112d37" font-size="12">• Never reuse a block</text>
+  <text x="730" y="1551" fill="#112d37" font-size="12">• Run each request only once</text>
+  <text x="730" y="1570" fill="#112d37" font-size="12">• Keep catalog cards intact</text>
+  <text x="730" y="1589" fill="#112d37" font-size="12">• Validate before approval</text>
+  <text x="730" y="1608" fill="#112d37" font-size="12">• No agent approves or posts</text>
+  <text x="730" y="1622" fill="#526c75" font-size="10.5">See the table below</text>
 </svg>
 </div>
 
-<p class="wac-flow-note">Diagrama del flujo observado en producción al 17/12/2026. El ID de <code>editorial brief</code> es un pedido temporal: <code>editorial produce</code> lo rechaza si pasaron más de 60 minutos desde <code>brief.json</code> (<code>created</code>) o si ya existe la marca <code>started</code>. No vence el bloque ni el video. La aprobación se describe en <a href="publicacion.html">Revisión y publicación</a>.</p>
+<p class="wac-flow-note">Diagram of the observed flow in production at 17/12/2026. The ID of < code > editorial brief</code> is a temporary order: < code > editorial produces</code> it rejects if more than 60 minutes have passed from < code > brief.json</code> (< code > created</code>) or if the < code > started mark already exists</code>. The block and video are not defeated. The approval is described in < a href = "publication.html" > Review and publication</a>.</p>
 
-## Reglas que frenan el flujo
+## What can stop production?
 
-| Control | Dónde actúa | Qué evita |
+| Control | Where it works | What it prevents |
 |---|---|---|
-| `max_pending` (producción: 3) | `editorial.brief`, `editorial.run` y `auto_produce` | Acumular videos sin revisar y gastar voz/render de más |
-| Bloque ya usado | `used_blocks()` mira intentos activos, `pending_review`, `ready`, `published`, `rejected` y `posts` | Repetir un bloque en otro carril |
-| Pedido único | Archivo `started` y bloqueo en `editorial/<id>` | Ejecutar dos veces el mismo `produce` |
-| Selección manual | `.daily-selection` con vencimiento de 600 s | Mezclar un pedido manual con la corrida programada |
-| Sin publicación automática | El prompt diario prohíbe aprobar, programar y publicar; el agente solo envía a revisión | Que un error del agente publique |
-| Validación de inventario | `inventory.validate` antes de `ready/` y antes de despachar | Publicar un MP4 incompleto, con ficha vieja o fuera de Standard |
+| `max_pending` (production: 3) | `editorial.brief`, `editorial.run` and `auto_produce` | Accumulate videos without reviewing and spend voice/render more |
+| Block already used | `used_blocks()` looks at active attempts, `pending_review`, `ready`, `published`, `rejected` and `posts` | Repeat one block on another lane |
+| Single order | File `started` and lock in `editorial/<id>` | Run twice the same `produce` |
+| Manual selection | `.daily-selection` with maturity of 600 s | Mix a manual order with the scheduled run |
+| No automatic publication | The daily prompt prohibits approval, scheduling and publication; the agent only sends for review | A mistake of the agent to publish |
+| Inventory Validation | `inventory.validate` before and before `ready/` | Publish an incomplete MP4, with old tab or out of Standard |
 
-## Producción frente a dev
+## Production vs. development
 
-- **Producción** conserva el pedido editorial y el resultado en `pending_review/`, pero el trabajo intermedio pesado puede vivir en un temporal. No se observó en el servicio activo la pantalla de historial de intentos ni la revisión por partes que sí están en dev.
-- **Dev** agrega `attempts/<id>` con estado persistente, reintento por etapa y una CLI de reanudación: `python3 -m whatamicraft.studio.auto_produce --resume ID`. Esto no migra automáticamente los temporales de producción. Ver [Historial y fragmentos (dev)](fragmentos.md).
+- **Production** it keeps the editorial order and the result in `pending_review/`, but the heavy intermediate work can live in a temporary. No one observed in the active service the trial history screen or the review by parts that are in dev.
+- **Dev** adds `attempts/<id>` with persistent state, stage retry and a resumption CLI: `python3 -m whatamicraft.studio.auto_produce --resume ID`. This does not automatically migrate the production times. [History and fragments (dev)](fragmentos.md).
 
-## Archivos que produce una corrida
+## Files produced by a run
 
-En datos locales (`~/.local/share/whatamicraft`, o `WAC_DATA`):
+In local data (`~/.local/share/whatamicraft`, or `WAC_DATA`):
 
-- `pending_review/<bloque>/`: `WhatAmICraft-<bloque>.json`, `.png`, `.mp4`, `review.json`, `contact-sheet.png`, `copy.json` y, si aplica, `thumbnails/`.
-- `ready/<bloque>/`: el trío movido al aprobarlo; es la cola de publicación y el archivo de respaldo del inventario.
-- `published/<bloque>/`: archivo final cuando todas las redes registradas quedaron `live` y se retiró el bloque.
-- `rejected/<bloque>[-timestamp]/`: pendiente descartado con `rejection.json` y motivo si se agregó.
-- `editorial/<id>/`: pedido, guion aceptado y marca de inicio.
-- `attempts/<id>/` (dev): estado del intento, guion, voces, renders y punto de control.
+- `pending_review/<block>/`: `WhatAmICraft-<block>.json`, `.png`, `.mp4`, `review.json`, `contact-sheet.png`, `copy.json` and, if applicable, `thumbnails/`.
+- `ready/<block>/`: the trio moved when approved; it is the publication tail and the inventory backup file.
+- `published/<block>/`: final file when all registered networks were `live` and the block was removed.
+- `rejected/<block>[-timestamp]/`: pending item discarded with `rejection.json` and motive if added.
+- `editorial/<id>/`: order, accepted script and start mark.
+- `attempts/<id>/` (dev): state of the attempt, script, voices, renders and point of control.
 
-## Cómo diagnosticar una generación
+## Troubleshooting a run
 
-Sin iniciar otra corrida:
+Without starting another run:
 
-- Mirar la cola pendiente y los rechazados en Studio o con consultas de [Persistencia](persistencia.md).
-- Revisar los logs del servicio de Studio o del gateway de OpenClaw según dónde se disparó.
-- Si falló el render remoto, empezar por [Lenovo no responde](incidentes.md#lenovo-no-responde).
-- Si `editorial brief` devuelve `skipped_max_pending`, resolver primero los pendientes; no forzar `--force` sin decisión humana.
-- Si el bloque ya existe en `pending_review`, no pisarlo con `stage_video`: usar el control de revisión o `expected_revision` según corresponda.
+- Look at the pending tail and those rejected in Studio or with consultations of [Persistence](persistencia.md).
+- Check the Studio service or OpenClaw gateway log according to where it was fired.
+- If the remote render failed, start with [Lenovo not responding](incidentes.md#lenovo-not-responding).
+- If `editorial brief` returns `skipped_max_pending`, solve the pending items first; do not force `--force` without human decision.
+- If the block already exists in `pending_review`, do not step on it with `stage_video`: use the review control or `expected_revision` as appropriate.

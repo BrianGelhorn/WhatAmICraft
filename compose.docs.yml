@@ -1,0 +1,94 @@
+name: whatamicraft-docs
+
+services:
+  structurizr-merge:
+    image: structurizr/structurizr@sha256:8aebde645a7cc8d3b9e1e774cd6d75a84ce45d74ae70eb783876182fe7db31a2
+    user: "${UID:-1000}:${GID:-1000}"
+    network_mode: none
+    restart: "no"
+    volumes:
+      - ./architecture:/model:ro
+      - ./local/c1:/out
+    command:
+      - merge
+      - -w
+      - /model/workspace.dsl
+      - -l
+      - /model/workspace.json
+      - -o
+      - /out/workspace.json
+
+  structurizr-export:
+    image: structurizr/structurizr@sha256:8aebde645a7cc8d3b9e1e774cd6d75a84ce45d74ae70eb783876182fe7db31a2
+    user: "${UID:-1000}:${GID:-1000}"
+    network_mode: none
+    restart: "no"
+    depends_on:
+      structurizr-merge:
+        condition: service_completed_successfully
+    volumes:
+      - ./local/c1:/in:ro
+      - ./docs/assets/structurizr:/out
+    command:
+      - export
+      - -w
+      - /in/workspace.json
+      - -f
+      - static
+      - -o
+      - /out
+
+  mkdocs:
+    build:
+      context: .
+      dockerfile: deploy/docker/docs/Dockerfile
+    image: whatamicraft-docs:local
+    user: "${UID:-1000}:${GID:-1000}"
+    depends_on:
+      structurizr-export:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:8017:8017"
+    volumes:
+      - ./mkdocs.yml:/workspace/mkdocs.yml:ro
+      - ./docs:/workspace/docs
+      - ./local/mkdocs:/workspace/local/mkdocs
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - python3
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8017/', timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+  mkdocs-build:
+    image: whatamicraft-docs:local
+    build:
+      context: .
+      dockerfile: deploy/docker/docs/Dockerfile
+    profiles: ["build"]
+    user: "${UID:-1000}:${GID:-1000}"
+    depends_on:
+      structurizr-export:
+        condition: service_completed_successfully
+    volumes:
+      - ./mkdocs.yml:/workspace/mkdocs.yml:ro
+      - ./docs:/workspace/docs
+      - ./local/mkdocs:/workspace/local/mkdocs
+    command: ["build", "--strict"]
+    restart: "no"
+
+  structurizr-local:
+    image: structurizr/structurizr@sha256:8aebde645a7cc8d3b9e1e774cd6d75a84ce45d74ae70eb783876182fe7db31a2
+    profiles: ["editor"]
+    user: "${UID:-1000}:${GID:-1000}"
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./architecture:/usr/local/structurizr
+    command: ["local"]
+    restart: "no"

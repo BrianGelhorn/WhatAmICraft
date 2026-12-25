@@ -1,29 +1,29 @@
-# Producción frente a desarrollo
+# Production vs. development
 
-**Evidencia del 17/12/2026.** Se consultaron Git, las unidades de usuario, los procesos, el puerto de Studio, las dos tareas habilitadas, el catálogo y la sonda SSH. No se probó una publicación ni una llamada facturable a Alex. Un archivo en disco no garantiza que un proceso Python de larga vida lo haya recargado.
+**Evidence of 17/12/2026.** Git, user units, processes, port of Studio, the two tasks enabled, the catalogue and the SSH probe were consulted. No publication or a billing call to Alex was tested. A disk file does not guarantee that a long-life Python process has recharged it.
 
-| Aspecto | Mini PC · producción | Equipo de desarrollo |
+| What's that? | Mini PC · production | Development machine |
 |---|---|---|
-| Rama y base | `feature/reels07-control` · `2a9af60`, un commit por delante de su referencia remota local | `dev` · `ec245eb` |
-| Estado | Cambios locales de motor, Studio, bot y tareas. `editorial.py` y `daily-prompt.txt` sin seguimiento | Refactor amplio, bajas de código, archivos nuevos y documentación sin confirmar |
-| Motor | Módulos planos en `whatamicraft/engine/`. El flujo diario usa el quiz; el checkout conserva adaptadores anteriores | Paquetes `data`, `planning`, `script`, `formats`, `visual`, `sound`, `production` y `quality`. Standard es la única vía del generador |
-| Pruebas | También hay pruebas junto al paquete | Separadas en `tests/engine` y `tests/studio` |
-| Creación diaria | Agente → `editorial` → guion por hechos → voz dirigida → render remoto | Misma intención; pasa por intentos persistentes y plan de render |
-| Caché de voz | Nombres de archivo heredados, metadatos con `directed` y directorio por guion en la ruta dirigida | `standard-timed.wav`, `standard-cues.json` y, al reanudar, `plan.json` más `alex.wav` |
-| Trabajo intermedio | `TemporaryDirectory` para la salida de producción. Se conserva el pedido editorial, no todos los pasos | `attempts/<id>` y puntos de control. No es una migración de los temporales previos |
-| Revisión | Video completo, escenas, aprobación en Telegram | Agrega revisión por tramo, historial, biblioteca y comprobaciones de revisión |
-| Catálogo | 66 fichas cargadas | 66 fichas cargadas. Igual cantidad no prueba igualdad de texto, reglas o esquema |
+| Branch and base | `feature/reels07-control` · `2a9af60`, a commitment ahead of its local remote reference | `dev` · `ec245eb` |
+| State | Local motor changes, Studio, bot and tasks. `editorial.py` and `daily-prompt.txt` without follow-up | Wide Refactor, Code Loses, New Files and Unconfirmed Documentation |
+| Engine | Flat modules in `whatamicraft/engine/`. Daily flow uses the quiz; the checkout retains previous adapters | `data`, `planning`, `script`, `formats`, `visual`, `sound`, `production` and `quality`. Standard are the only way to the generator. |
+| Evidence | There are also tests next to the package | Separations in `tests/engine` and `tests/studio` |
+| Daily creation | Agent → `editorial` → fact-script → directed voice → remote render | Same intention; goes through persistent attempts and render plan |
+| Voice cache | Heired file names, metadata with `directed` and script directory on the directed route | `standard-timed.wav`, `standard-cues.json` and, upon resumption, `plan.json` plus `alex.wav` |
+| Intermediate work | `TemporaryDirectory` for output of production. The editorial order is kept, not all steps | `attempts/<id>` and control points. It is not a migration of previous times |
+| Review | Full video, scenes, approval in Telegram | Add review by section, history, library and review checks |
+| Catalogue | 66 files loaded | 66 files loaded. Equal amount does not prove equal text, rules or scheme |
 
-## Incompatibilidades que importan
+## Compatibility issues
 
-- El Studio que valida inventario compara la ficha renderizada con el catálogo. Renombrar un campo o cambiar reglas puede invalidar un MP4 sano. No regeneres ni migres los publicados en bloque.
-- El cliente de render debe enviar opciones que entienda el motor copiado a la Lenovo. Un archivo de guion nuevo con código viejo puede terminar en voz y pistas incompatibles.
-- La tarea activa vive en OpenClaw. Cambiar `deploy/daily-prompt.txt` o `register-crons.sh` en Git no actualiza por sí mismo el trabajo registrado. La recíproca también vale.
-- La versión del paquete en `pyproject.toml` no incluye el estado del directorio de trabajo, del banco de audio ni de los prompts.
+- The Studio that is valid for inventory compares the rendered tab with the catalogue. Renaming a field or changing rules can invalidate a healthy MP4. Do not regenerate or migrate those published in block.
+- The render client must send options that understand the copied engine to Lenovo. A new script file with old code can end up in voice and incompatible clues.
+- The active task lives in OpenClaw. Changing `deploy/daily-prompt.txt` or `register-crons.sh` in Git does not by itself update the registered work. The reciprocal also is worth.
+- The `pyproject.toml` version of the package does not include the status of the work directory, audio bank or prompts.
 
-## Cómo repetir el relevamiento
+## Repeat the audit
 
-Ejecutá por separado en cada checkout. El resultado de `status` incluye los archivos nuevos; un diff vacío no alcanza.
+Run separately on each checkout. The result of `status` includes new files; an empty diff does not reach.
 
 ```bash
 git branch --show-current
@@ -33,4 +33,4 @@ git diff --stat
 git diff --cached --stat
 ```
 
-Para distinguir el archivo editado del servicio cargado, compará `WorkingDirectory`, `ExecMainStartTimestamp` y la fecha de los módulos modificados. Ver [comprobaciones](incidentes.md). Antes de proponer una unificación, leé [riesgos y prioridades](estabilidad.md).
+To distinguish the edited file from the loaded service, compare `WorkingDirectory`, `ExecMainStartTimestamp` and the date of the modified modules. [checks](incidentes.md)Before I proposed a unification, I read [risks and priorities](estabilidad.md).

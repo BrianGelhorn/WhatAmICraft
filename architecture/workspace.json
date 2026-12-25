@@ -1,0 +1,870 @@
+{
+  "configuration": {},
+  "description": "Quiz production",
+  "documentation": {},
+  "id": 0,
+  "model": {
+    "people": [
+      {
+        "description": "Editorial lead",
+        "id": "1",
+        "name": "Admin",
+        "properties": {
+          "structurizr.dsl.identifier": "admin"
+        },
+        "relationships": [
+          {
+            "description": "Uses Studio",
+            "destinationId": "2",
+            "id": "17",
+            "sourceId": "1",
+            "tags": "Relationship"
+          },
+          {
+            "description": "Approves or requests edits",
+            "destinationId": "10",
+            "id": "18",
+            "sourceId": "1",
+            "tags": "Relationship"
+          },
+          {
+            "description": "Uses web UI",
+            "destinationId": "7",
+            "id": "40",
+            "sourceId": "1",
+            "tags": "Relationship"
+          }
+        ],
+        "tags": "Element,Person"
+      }
+    ],
+    "softwareSystems": [
+      {
+        "containers": [
+          {
+            "description": "Prepare and stage videos",
+            "documentation": {},
+            "id": "3",
+            "name": "Production job",
+            "properties": {
+              "structurizr.dsl.identifier": "job"
+            },
+            "relationships": [
+              {
+                "description": "Requests takes",
+                "destinationId": "12",
+                "id": "29",
+                "sourceId": "3",
+                "tags": "Relationship"
+              },
+              {
+                "description": "Runs via SSH",
+                "destinationId": "4",
+                "id": "30",
+                "sourceId": "3",
+                "tags": "Relationship"
+              },
+              {
+                "description": "Stages video",
+                "destinationId": "5",
+                "id": "31",
+                "sourceId": "3",
+                "tags": "Relationship"
+              },
+              {
+                "description": "Queues copy jobs",
+                "destinationId": "9",
+                "id": "32",
+                "sourceId": "3",
+                "tags": "Relationship"
+              }
+            ],
+            "tags": "Element,Container",
+            "technology": "Python CLI"
+          },
+          {
+            "description": "Compose video and audio",
+            "documentation": {},
+            "id": "4",
+            "name": "Render worker",
+            "properties": {
+              "structurizr.dsl.identifier": "renderer"
+            },
+            "tags": "Element,Container",
+            "technology": "Python + FFmpeg"
+          },
+          {
+            "description": "Videos, takes and reviews",
+            "documentation": {},
+            "id": "5",
+            "name": "Media files",
+            "properties": {
+              "structurizr.dsl.identifier": "files"
+            },
+            "tags": "Element,Container,Store",
+            "technology": "Filesystem"
+          },
+          {
+            "description": "Review, edits and approval",
+            "documentation": {},
+            "id": "6",
+            "name": "Telegram bot",
+            "properties": {
+              "structurizr.dsl.identifier": "bot"
+            },
+            "relationships": [
+              {
+                "description": "Sends previews",
+                "destinationId": "10",
+                "id": "33",
+                "sourceId": "6",
+                "tags": "Relationship"
+              },
+              {
+                "description": "Records reviews",
+                "destinationId": "5",
+                "id": "35",
+                "sourceId": "6",
+                "tags": "Relationship"
+              },
+              {
+                "description": "Queues edit jobs",
+                "destinationId": "9",
+                "id": "36",
+                "sourceId": "6",
+                "tags": "Relationship"
+              },
+              {
+                "description": "Schedules posts",
+                "destinationId": "8",
+                "id": "39",
+                "sourceId": "6",
+                "tags": "Relationship"
+              }
+            ],
+            "tags": "Element,Container",
+            "technology": "Python"
+          },
+          {
+            "description": "Manage and publish",
+            "documentation": {},
+            "id": "7",
+            "name": "Studio",
+            "properties": {
+              "structurizr.dsl.identifier": "studio"
+            },
+            "relationships": [
+              {
+                "description": "Reads media",
+                "destinationId": "5",
+                "id": "41",
+                "sourceId": "7",
+                "tags": "Relationship"
+              },
+              {
+                "description": "Updates posts",
+                "destinationId": "8",
+                "id": "42",
+                "sourceId": "7",
+                "tags": "Relationship"
+              },
+              {
+                "description": "Uploads Shorts",
+                "destinationId": "13",
+                "id": "43",
+                "sourceId": "7",
+                "tags": "Relationship"
+              },
+              {
+                "description": "Posts Reels",
+                "destinationId": "14",
+                "id": "44",
+                "sourceId": "7",
+                "tags": "Relationship"
+              },
+              {
+                "description": "Submits for TikTok",
+                "destinationId": "15",
+                "id": "45",
+                "sourceId": "7",
+                "tags": "Relationship"
+              }
+            ],
+            "tags": "Element,Container",
+            "technology": "Python + HTTP"
+          },
+          {
+            "description": "Posts, slots and metrics",
+            "documentation": {},
+            "id": "8",
+            "name": "Publishing DB",
+            "properties": {
+              "structurizr.dsl.identifier": "db"
+            },
+            "tags": "Element,Container,Store",
+            "technology": "SQLite"
+          },
+          {
+            "description": "Queue, quota, job state",
+            "documentation": {},
+            "id": "9",
+            "name": "Agent jobs",
+            "properties": {
+              "structurizr.dsl.identifier": "agentJobs"
+            },
+            "relationships": [
+              {
+                "description": "Runs agent turns",
+                "destinationId": "11",
+                "id": "37",
+                "sourceId": "9",
+                "tags": "Relationship"
+              }
+            ],
+            "tags": "Element,Container",
+            "technology": "Python module + SQLite"
+          }
+        ],
+        "description": "Produces quizzes, coordinates reviews and publishes approved videos.",
+        "documentation": {},
+        "id": "2",
+        "name": "WhatAmICraft",
+        "properties": {
+          "structurizr.dsl.identifier": "wac"
+        },
+        "relationships": [
+          {
+            "description": "Sends previews",
+            "destinationId": "10",
+            "id": "20",
+            "sourceId": "2",
+            "tags": "Relationship"
+          },
+          {
+            "description": "Requests edits",
+            "destinationId": "11",
+            "id": "22",
+            "sourceId": "2",
+            "tags": "Relationship"
+          },
+          {
+            "description": "Requests narration",
+            "destinationId": "12",
+            "id": "23",
+            "sourceId": "2",
+            "tags": "Relationship"
+          },
+          {
+            "description": "Publishes Shorts",
+            "destinationId": "13",
+            "id": "24",
+            "sourceId": "2",
+            "tags": "Relationship"
+          },
+          {
+            "description": "Publishes Reels",
+            "destinationId": "14",
+            "id": "25",
+            "sourceId": "2",
+            "tags": "Relationship"
+          },
+          {
+            "description": "Submits videos",
+            "destinationId": "15",
+            "id": "26",
+            "sourceId": "2",
+            "tags": "Relationship"
+          }
+        ],
+        "tags": "Element,Software System"
+      },
+      {
+        "description": "Review channel",
+        "documentation": {},
+        "id": "10",
+        "name": "Telegram",
+        "properties": {
+          "structurizr.dsl.identifier": "tg"
+        },
+        "relationships": [
+          {
+            "description": "Relays decisions",
+            "destinationId": "2",
+            "id": "19",
+            "sourceId": "10",
+            "tags": "Relationship"
+          },
+          {
+            "description": "Relays feedback",
+            "destinationId": "6",
+            "id": "34",
+            "sourceId": "10",
+            "tags": "Relationship"
+          }
+        ],
+        "tags": "Element,Software System,External"
+      },
+      {
+        "description": "Editorial automation",
+        "documentation": {},
+        "id": "11",
+        "name": "OpenClaw",
+        "properties": {
+          "structurizr.dsl.identifier": "oc"
+        },
+        "relationships": [
+          {
+            "description": "Starts production",
+            "destinationId": "2",
+            "id": "21",
+            "sourceId": "11",
+            "tags": "Relationship"
+          },
+          {
+            "description": "Starts job",
+            "destinationId": "3",
+            "id": "28",
+            "sourceId": "11",
+            "tags": "Relationship"
+          },
+          {
+            "description": "Stages revision",
+            "destinationId": "5",
+            "id": "38",
+            "sourceId": "11",
+            "tags": "Relationship"
+          }
+        ],
+        "tags": "Element,Software System,External"
+      },
+      {
+        "description": "Narration by Alex",
+        "documentation": {},
+        "id": "12",
+        "name": "ElevenLabs",
+        "properties": {
+          "structurizr.dsl.identifier": "voice"
+        },
+        "tags": "Element,Software System,External"
+      },
+      {
+        "description": "Shorts",
+        "documentation": {},
+        "id": "13",
+        "name": "YouTube",
+        "properties": {
+          "structurizr.dsl.identifier": "yt"
+        },
+        "tags": "Element,Software System,External"
+      },
+      {
+        "description": "Instagram and Facebook",
+        "documentation": {},
+        "id": "14",
+        "name": "Meta",
+        "properties": {
+          "structurizr.dsl.identifier": "meta"
+        },
+        "tags": "Element,Software System,External"
+      },
+      {
+        "description": "TikTok delivery",
+        "documentation": {},
+        "id": "15",
+        "name": "Zernio",
+        "properties": {
+          "structurizr.dsl.identifier": "z"
+        },
+        "relationships": [
+          {
+            "description": "Handles delivery",
+            "destinationId": "16",
+            "id": "27",
+            "sourceId": "15",
+            "tags": "Relationship"
+          }
+        ],
+        "tags": "Element,Software System,External"
+      },
+      {
+        "description": "Short videos",
+        "documentation": {},
+        "id": "16",
+        "name": "TikTok",
+        "properties": {
+          "structurizr.dsl.identifier": "tt"
+        },
+        "tags": "Element,Software System,External"
+      }
+    ]
+  },
+  "name": "WhatAmICraft",
+  "properties": {
+    "structurizr.inspection.error": "32",
+    "structurizr.dsl": "d29ya3NwYWNlICJXaGF0QW1JQ3JhZnQiICJRdWl6IHByb2R1Y3Rpb24iIHsKICAgIG1vZGVsIHsKICAgICAgICBhZG1pbiA9IHBlcnNvbiAiQWRtaW4iICJFZGl0b3JpYWwgbGVhZCIKICAgICAgICB3YWMgPSBzb2Z0d2FyZVN5c3RlbSAiV2hhdEFtSUNyYWZ0IiAiUHJvZHVjZXMgcXVpenplcywgY29vcmRpbmF0ZXMgcmV2aWV3cyBhbmQgcHVibGlzaGVzIGFwcHJvdmVkIHZpZGVvcy4iIHsKICAgICAgICAgICAgam9iID0gY29udGFpbmVyICJQcm9kdWN0aW9uIGpvYiIgIlByZXBhcmUgYW5kIHN0YWdlIHZpZGVvcyIgIlB5dGhvbiBDTEkiCiAgICAgICAgICAgIHJlbmRlcmVyID0gY29udGFpbmVyICJSZW5kZXIgd29ya2VyIiAiQ29tcG9zZSB2aWRlbyBhbmQgYXVkaW8iICJQeXRob24gKyBGRm1wZWciCiAgICAgICAgICAgIGZpbGVzID0gY29udGFpbmVyICJNZWRpYSBmaWxlcyIgIlZpZGVvcywgdGFrZXMgYW5kIHJldmlld3MiICJGaWxlc3lzdGVtIiAiU3RvcmUiCiAgICAgICAgICAgIGJvdCA9IGNvbnRhaW5lciAiVGVsZWdyYW0gYm90IiAiUmV2aWV3LCBlZGl0cyBhbmQgYXBwcm92YWwiICJQeXRob24iCiAgICAgICAgICAgIHN0dWRpbyA9IGNvbnRhaW5lciAiU3R1ZGlvIiAiTWFuYWdlIGFuZCBwdWJsaXNoIiAiUHl0aG9uICsgSFRUUCIKICAgICAgICAgICAgZGIgPSBjb250YWluZXIgIlB1Ymxpc2hpbmcgREIiICJQb3N0cywgc2xvdHMgYW5kIG1ldHJpY3MiICJTUUxpdGUiICJTdG9yZSIKICAgICAgICAgICAgYWdlbnRKb2JzID0gY29udGFpbmVyICJBZ2VudCBqb2JzIiAiUXVldWUsIHF1b3RhLCBqb2Igc3RhdGUiICJQeXRob24gbW9kdWxlICsgU1FMaXRlIgogICAgICAgIH0KICAgICAgICB0ZyA9IHNvZnR3YXJlU3lzdGVtICJUZWxlZ3JhbSIgIlJldmlldyBjaGFubmVsIiAiRXh0ZXJuYWwiCiAgICAgICAgb2MgPSBzb2Z0d2FyZVN5c3RlbSAiT3BlbkNsYXciICJFZGl0b3JpYWwgYXV0b21hdGlvbiIgIkV4dGVybmFsIgogICAgICAgIHZvaWNlID0gc29mdHdhcmVTeXN0ZW0gIkVsZXZlbkxhYnMiICJOYXJyYXRpb24gYnkgQWxleCIgIkV4dGVybmFsIgogICAgICAgIHl0ID0gc29mdHdhcmVTeXN0ZW0gIllvdVR1YmUiICJTaG9ydHMiICJFeHRlcm5hbCIKICAgICAgICBtZXRhID0gc29mdHdhcmVTeXN0ZW0gIk1ldGEiICJJbnN0YWdyYW0gYW5kIEZhY2Vib29rIiAiRXh0ZXJuYWwiCiAgICAgICAgeiA9IHNvZnR3YXJlU3lzdGVtICJaZXJuaW8iICJUaWtUb2sgZGVsaXZlcnkiICJFeHRlcm5hbCIKICAgICAgICB0dCA9IHNvZnR3YXJlU3lzdGVtICJUaWtUb2siICJTaG9ydCB2aWRlb3MiICJFeHRlcm5hbCIKICAgICAgICBhZG1pbiAtPiB3YWMgIlVzZXMgU3R1ZGlvIgogICAgICAgIGFkbWluIC0+IHRnICJBcHByb3ZlcyBvciByZXF1ZXN0cyBlZGl0cyIKICAgICAgICB0ZyAtPiB3YWMgIlJlbGF5cyBkZWNpc2lvbnMiCiAgICAgICAgd2FjIC0+IHRnICJTZW5kcyBwcmV2aWV3cyIKICAgICAgICBvYyAtPiB3YWMgIlN0YXJ0cyBwcm9kdWN0aW9uIgogICAgICAgIHdhYyAtPiBvYyAiUmVxdWVzdHMgZWRpdHMiCiAgICAgICAgd2FjIC0+IHZvaWNlICJSZXF1ZXN0cyBuYXJyYXRpb24iCiAgICAgICAgd2FjIC0+IHl0ICJQdWJsaXNoZXMgU2hvcnRzIgogICAgICAgIHdhYyAtPiBtZXRhICJQdWJsaXNoZXMgUmVlbHMiCiAgICAgICAgd2FjIC0+IHogIlN1Ym1pdHMgdmlkZW9zIgogICAgICAgIHogLT4gdHQgIkhhbmRsZXMgZGVsaXZlcnkiCgogICAgICAgIG9jIC0+IGpvYiAiU3RhcnRzIGpvYiIKICAgICAgICBqb2IgLT4gdm9pY2UgIlJlcXVlc3RzIHRha2VzIgogICAgICAgIGpvYiAtPiByZW5kZXJlciAiUnVucyB2aWEgU1NIIgogICAgICAgIGpvYiAtPiBmaWxlcyAiU3RhZ2VzIHZpZGVvIgogICAgICAgIGpvYiAtPiBhZ2VudEpvYnMgIlF1ZXVlcyBjb3B5IGpvYnMiCiAgICAgICAgYm90IC0+IHRnICJTZW5kcyBwcmV2aWV3cyIKICAgICAgICB0ZyAtPiBib3QgIlJlbGF5cyBmZWVkYmFjayIKICAgICAgICBib3QgLT4gZmlsZXMgIlJlY29yZHMgcmV2aWV3cyIKICAgICAgICBib3QgLT4gYWdlbnRKb2JzICJRdWV1ZXMgZWRpdCBqb2JzIgogICAgICAgIGFnZW50Sm9icyAtPiBvYyAiUnVucyBhZ2VudCB0dXJucyIKICAgICAgICBvYyAtPiBmaWxlcyAiU3RhZ2VzIHJldmlzaW9uIgogICAgICAgIGJvdCAtPiBkYiAiU2NoZWR1bGVzIHBvc3RzIgogICAgICAgIGFkbWluIC0+IHN0dWRpbyAiVXNlcyB3ZWIgVUkiCiAgICAgICAgc3R1ZGlvIC0+IGZpbGVzICJSZWFkcyBtZWRpYSIKICAgICAgICBzdHVkaW8gLT4gZGIgIlVwZGF0ZXMgcG9zdHMiCiAgICAgICAgc3R1ZGlvIC0+IHl0ICJVcGxvYWRzIFNob3J0cyIKICAgICAgICBzdHVkaW8gLT4gbWV0YSAiUG9zdHMgUmVlbHMiCiAgICAgICAgc3R1ZGlvIC0+IHogIlN1Ym1pdHMgZm9yIFRpa1RvayIKICAgIH0KICAgIHZpZXdzIHsKICAgICAgICBwcm9wZXJ0aWVzIHsKICAgICAgICAgICAgInN0cnVjdHVyaXpyLmludHJvZHVjdGlvbiIgImZhbHNlIgogICAgICAgIH0KICAgICAgICBzeXN0ZW1Db250ZXh0IHdhYyAiQzEiICJXaGF0QW1JQ3JhZnQgc3lzdGVtIGNvbnRleHQiIHsKICAgICAgICAgICAgaW5jbHVkZSAqCiAgICAgICAgICAgIGluY2x1ZGUgdHQKICAgICAgICB9CiAgICAgICAgY29udGFpbmVyIHdhYyAiQzIiICJXaGF0QW1JQ3JhZnQgY29udGFpbmVycyIgewogICAgICAgICAgICBpbmNsdWRlICoKICAgICAgICB9CiAgICAgICAgc3R5bGVzIHsKICAgICAgICAgICAgZWxlbWVudCAiUGVyc29uIiB7CiAgICAgICAgICAgICAgICBzaGFwZSBQZXJzb24KICAgICAgICAgICAgICAgIHdpZHRoIDM2MAogICAgICAgICAgICAgICAgaGVpZ2h0IDMwMAogICAgICAgICAgICAgICAgYmFja2dyb3VuZCAjOTE1NzAwCiAgICAgICAgICAgICAgICBjb2xvciAjZmZmZmZmCiAgICAgICAgICAgICAgICBmb250U2l6ZSAyOAogICAgICAgICAgICB9CiAgICAgICAgICAgIGVsZW1lbnQgIlNvZnR3YXJlIFN5c3RlbSIgewogICAgICAgICAgICAgICAgc2hhcGUgUm91bmRlZEJveAogICAgICAgICAgICAgICAgd2lkdGggNDIwCiAgICAgICAgICAgICAgICBoZWlnaHQgMjEwCiAgICAgICAgICAgICAgICBiYWNrZ3JvdW5kICMwMDZkNjAKICAgICAgICAgICAgICAgIGNvbG9yICNmZmZmZmYKICAgICAgICAgICAgICAgIGZvbnRTaXplIDI4CiAgICAgICAgICAgIH0KICAgICAgICAgICAgZWxlbWVudCAiQ29udGFpbmVyIiB7CiAgICAgICAgICAgICAgICBzaGFwZSBSb3VuZGVkQm94CiAgICAgICAgICAgICAgICB3aWR0aCA0MjAKICAgICAgICAgICAgICAgIGhlaWdodCAyMTAKICAgICAgICAgICAgICAgIGJhY2tncm91bmQgIzAwNmQ2MAogICAgICAgICAgICAgICAgY29sb3IgI2ZmZmZmZgogICAgICAgICAgICAgICAgZm9udFNpemUgMjgKICAgICAgICAgICAgfQogICAgICAgICAgICBlbGVtZW50ICJTdG9yZSIgewogICAgICAgICAgICAgICAgc2hhcGUgQ3lsaW5kZXIKICAgICAgICAgICAgICAgIHdpZHRoIDQyMAogICAgICAgICAgICAgICAgaGVpZ2h0IDIxMAogICAgICAgICAgICAgICAgYmFja2dyb3VuZCAjMmU1Njg4CiAgICAgICAgICAgICAgICBjb2xvciAjZmZmZmZmCiAgICAgICAgICAgICAgICBmb250U2l6ZSAyOAogICAgICAgICAgICB9CiAgICAgICAgICAgIGVsZW1lbnQgIkV4dGVybmFsIiB7CiAgICAgICAgICAgICAgICBzaGFwZSBSb3VuZGVkQm94CiAgICAgICAgICAgICAgICB3aWR0aCA0MjAKICAgICAgICAgICAgICAgIGhlaWdodCAyMTAKICAgICAgICAgICAgICAgIGJhY2tncm91bmQgI2VlZjNmNQogICAgICAgICAgICAgICAgY29sb3IgIzExMmQzNwogICAgICAgICAgICAgICAgc3Ryb2tlICM5OWFmYjcKICAgICAgICAgICAgICAgIGZvbnRTaXplIDI4CiAgICAgICAgICAgIH0KICAgICAgICAgICAgcmVsYXRpb25zaGlwICJSZWxhdGlvbnNoaXAiIHsKICAgICAgICAgICAgICAgIGNvbG9yICM0NTY0NzMKICAgICAgICAgICAgICAgIGRhc2hlZCBmYWxzZQogICAgICAgICAgICAgICAgcm91dGluZyBPcnRob2dvbmFsCiAgICAgICAgICAgICAgICB0aGlja25lc3MgMwogICAgICAgICAgICAgICAgZm9udFNpemUgMjQKICAgICAgICAgICAgfQogICAgICAgIH0KICAgIH0KfQ==",
+    "structurizr.inspection.info": "0",
+    "structurizr.inspection.ignore": "0",
+    "structurizr.inspection.warning": "0"
+  },
+  "views": {
+    "configuration": {
+      "properties": {
+        "structurizr.introduction": "false"
+      },
+      "styles": {
+        "elements": [
+          {
+            "background": "#006d60",
+            "color": "#ffffff",
+            "fontSize": 28,
+            "height": 210,
+            "shape": "RoundedBox",
+            "tag": "Container",
+            "width": 420
+          },
+          {
+            "background": "#eef3f5",
+            "color": "#112d37",
+            "fontSize": 28,
+            "height": 210,
+            "shape": "RoundedBox",
+            "stroke": "#99afb7",
+            "tag": "External",
+            "width": 420
+          },
+          {
+            "background": "#915700",
+            "color": "#ffffff",
+            "fontSize": 28,
+            "height": 300,
+            "shape": "Person",
+            "tag": "Person",
+            "width": 360
+          },
+          {
+            "background": "#006d60",
+            "color": "#ffffff",
+            "fontSize": 28,
+            "height": 210,
+            "shape": "RoundedBox",
+            "tag": "Software System",
+            "width": 420
+          },
+          {
+            "background": "#2e5688",
+            "color": "#ffffff",
+            "fontSize": 28,
+            "height": 210,
+            "shape": "Cylinder",
+            "tag": "Store",
+            "width": 420
+          }
+        ],
+        "relationships": [
+          {
+            "color": "#456473",
+            "dashed": false,
+            "fontSize": 24,
+            "routing": "Orthogonal",
+            "tag": "Relationship",
+            "thickness": 3
+          }
+        ]
+      },
+      "terminology": {}
+    },
+    "containerViews": [
+      {
+        "description": "WhatAmICraft containers",
+        "elements": [
+          {
+            "id": "1",
+            "x": 1980,
+            "y": 1000
+          },
+          {
+            "id": "3",
+            "x": 690,
+            "y": 80
+          },
+          {
+            "id": "4",
+            "x": 1320,
+            "y": 80
+          },
+          {
+            "id": "5",
+            "x": 690,
+            "y": 720
+          },
+          {
+            "id": "6",
+            "x": 1320,
+            "y": 720
+          },
+          {
+            "id": "7",
+            "x": 690,
+            "y": 1040
+          },
+          {
+            "id": "8",
+            "x": 1320,
+            "y": 1040
+          },
+          {
+            "id": "9",
+            "x": 1320,
+            "y": 400
+          },
+          {
+            "id": "10",
+            "x": 1950,
+            "y": 720
+          },
+          {
+            "id": "11",
+            "x": 60,
+            "y": 400
+          },
+          {
+            "id": "12",
+            "x": 60,
+            "y": 80
+          },
+          {
+            "id": "13",
+            "x": 420,
+            "y": 1430
+          },
+          {
+            "id": "14",
+            "x": 1010,
+            "y": 1430
+          },
+          {
+            "id": "15",
+            "x": 1600,
+            "y": 1430
+          }
+        ],
+        "externalSoftwareSystemBoundariesVisible": false,
+        "key": "C2",
+        "name": "Container View: WhatAmICraft",
+        "order": 2,
+        "relationships": [
+          {
+            "id": "18"
+          },
+          {
+            "id": "28",
+            "vertices": [
+              {
+                "x": 270,
+                "y": 335
+              },
+              {
+                "x": 790,
+                "y": 335
+              }
+            ],
+            "position": 55
+          },
+          {
+            "id": "29"
+          },
+          {
+            "id": "30"
+          },
+          {
+            "id": "31"
+          },
+          {
+            "id": "32",
+            "vertices": [
+              {
+                "x": 1030,
+                "y": 465
+              }
+            ],
+            "position": 58
+          },
+          {
+            "id": "33",
+            "vertices": [
+              {
+                "x": 1845,
+                "y": 780
+              }
+            ],
+            "position": 50
+          },
+          {
+            "id": "34",
+            "vertices": [
+              {
+                "x": 1845,
+                "y": 870
+              }
+            ],
+            "position": 50
+          },
+          {
+            "id": "35"
+          },
+          {
+            "id": "36"
+          },
+          {
+            "id": "37",
+            "vertices": [
+              {
+                "x": 1150,
+                "y": 545
+              },
+              {
+                "x": 600,
+                "y": 545
+              }
+            ],
+            "position": 50
+          },
+          {
+            "id": "38",
+            "vertices": [
+              {
+                "x": 270,
+                "y": 825
+              }
+            ],
+            "position": 62
+          },
+          {
+            "id": "39"
+          },
+          {
+            "id": "40",
+            "vertices": [
+              {
+                "x": 2160,
+                "y": 1325
+              },
+              {
+                "x": 1010,
+                "y": 1325
+              }
+            ],
+            "position": 50
+          },
+          {
+            "id": "41"
+          },
+          {
+            "id": "42"
+          },
+          {
+            "id": "43",
+            "vertices": [
+              {
+                "x": 790,
+                "y": 1365
+              },
+              {
+                "x": 630,
+                "y": 1365
+              }
+            ],
+            "position": 60
+          },
+          {
+            "id": "44",
+            "vertices": [
+              {
+                "x": 900,
+                "y": 1390
+              },
+              {
+                "x": 1220,
+                "y": 1390
+              }
+            ],
+            "position": 60
+          },
+          {
+            "id": "45",
+            "vertices": [
+              {
+                "x": 970,
+                "y": 1350
+              },
+              {
+                "x": 1810,
+                "y": 1350
+              }
+            ],
+            "position": 65
+          }
+        ],
+        "softwareSystemId": "2",
+        "dimensions": {
+          "width": 2460,
+          "height": 1800
+        }
+      }
+    ],
+    "systemContextViews": [
+      {
+        "description": "WhatAmICraft system context",
+        "elements": [
+          {
+            "id": "1",
+            "x": 90,
+            "y": 40
+          },
+          {
+            "id": "2",
+            "x": 700,
+            "y": 440
+          },
+          {
+            "id": "10",
+            "x": 700,
+            "y": 80
+          },
+          {
+            "id": "11",
+            "x": 1340,
+            "y": 80
+          },
+          {
+            "id": "12",
+            "x": 60,
+            "y": 440
+          },
+          {
+            "id": "13",
+            "x": 60,
+            "y": 820
+          },
+          {
+            "id": "14",
+            "x": 700,
+            "y": 820
+          },
+          {
+            "id": "15",
+            "x": 1340,
+            "y": 440
+          },
+          {
+            "id": "16",
+            "x": 1340,
+            "y": 820
+          }
+        ],
+        "enterpriseBoundaryVisible": true,
+        "key": "C1",
+        "name": "System Context View: WhatAmICraft",
+        "order": 1,
+        "relationships": [
+          {
+            "id": "17",
+            "vertices": [
+              {
+                "x": 270,
+                "y": 385
+              },
+              {
+                "x": 790,
+                "y": 385
+              }
+            ],
+            "position": 50
+          },
+          {
+            "id": "18"
+          },
+          {
+            "id": "19",
+            "vertices": [
+              {
+                "x": 855,
+                "y": 370
+              }
+            ],
+            "position": 50
+          },
+          {
+            "id": "20",
+            "vertices": [
+              {
+                "x": 965,
+                "y": 370
+              }
+            ],
+            "position": 50
+          },
+          {
+            "id": "21",
+            "vertices": [
+              {
+                "x": 1495,
+                "y": 350
+              },
+              {
+                "x": 1030,
+                "y": 350
+              }
+            ],
+            "position": 50
+          },
+          {
+            "id": "22",
+            "vertices": [
+              {
+                "x": 1075,
+                "y": 405
+              },
+              {
+                "x": 1605,
+                "y": 405
+              }
+            ],
+            "position": 50
+          },
+          {
+            "id": "23"
+          },
+          {
+            "id": "24",
+            "vertices": [
+              {
+                "x": 790,
+                "y": 740
+              },
+              {
+                "x": 270,
+                "y": 740
+              }
+            ],
+            "position": 50
+          },
+          {
+            "id": "25"
+          },
+          {
+            "id": "26"
+          },
+          {
+            "id": "27"
+          }
+        ],
+        "softwareSystemId": "2",
+        "dimensions": {
+          "width": 1820,
+          "height": 1180
+        }
+      }
+    ]
+  }
+}
