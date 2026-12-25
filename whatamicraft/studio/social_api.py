@@ -8,7 +8,7 @@ import time
 import urllib.error
 import urllib.parse as url
 import urllib.request as http
-from datetime import date, datetime, timezone
+from datetime import date
 from uuid import uuid4
 from pathlib import Path
 
@@ -290,16 +290,9 @@ class Client:
             raise Problem('La cuenta de TikTok está pausada (parked) en Zernio. Reactivala en Zernio antes de publicar.')
         if account.get('platformStatus') not in (None, '', 'active'):
             raise Problem('La cuenta de TikTok no está activa en Zernio. Revisá su estado en Zernio.')
-        expires = account.get('tokenExpiresAt')
-        if isinstance(expires, str) and expires:
-            try:
-                expires_at = datetime.fromisoformat(expires.replace('Z', '+00:00'))
-                if expires_at.tzinfo is None:
-                    expires_at = expires_at.replace(tzinfo=timezone.utc)
-                if expires_at <= datetime.now(timezone.utc):
-                    raise GrantExpired('El token de TikTok en Zernio venció. Reconectá la cuenta en Zernio.')
-            except ValueError:
-                pass
+        # Zernio refreshes the TikTok access token itself; tokenExpiresAt is only
+        # the TTL of the current token, not a disconnection. Trust needsReconnection
+        # and real API responses instead of expiring a healthy account here.
         name = account.get('username') or account.get('displayName')
         if not name:
             raise Problem('Zernio no devolvió el nombre de la cuenta de TikTok.')

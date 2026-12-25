@@ -132,6 +132,93 @@ class TelegramWorkflowTests(unittest.TestCase):
         video.write_bytes(payload)
         return folder
 
+    def _feedback_setup(self):
+        tg.settings(self.data,dict(op='save',bot_token=self.TOKEN,chat_id=self.CHAT_ID,
+                                   networks=['instagram'],auto_schedule=True))
+        bot = ApprovalBot(self.data,studio=self.studio)
+        key = 'blue_ice'
+        rq.stage_video(self.data,key,self._make_trio(key))
+        rec = rq.record_feedback_prompt(self.data,'video',key,'Sonido al pato')
+        return bot, rec
+
+    def test_feedback_no_output_is_failure_even_on_exit_zero(self):
+        bot, rec = self._feedback_setup()
+        with patch.object(bot, '_openclaw_cmd', return_value=['fake']), \
+             patch('telegram_bot.subprocess.Popen') as popen, patch.object(tg, 'send_video') as video, \
+             patch.object(tg, 'send_message', return_value={}), patch('telegram_bot.threading') as thread_module:
+            thread = thread_module.Thread
+            popen.return_value.returncode = 0
+            popen.return_value.communicate.return_value = (json.dumps(dict(result=dict(payloads=[
+                dict(text='Falló min_250ms_rms=0.0249 < 0.025')]))), '')
+            bot._start_feedback_run('video',rec['key'],rec,'Sonido al pato',self.TOKEN,self.CHAT_ID)
+            thread.call_args.kwargs['target']()
+            video.assert_called_once()
+            self.assertIn('0.0249', video.call_args.kwargs['caption'])
+            self.assertEqual(bot.send_pending()['videos_sent'],0)
+            retry = video.call_args.kwargs['keyboard'][0][0]['callback_data']
+            msg = {'chat': {'id':int(self.CHAT_ID)},'message_id':1}
+            with patch.object(bot, '_start_feedback_run',return_value=(True,'')) as start:
+                for n in (1,2):
+                    bot.process_update(dict(update_id=n,callback_query=dict(id=str(n),message=msg,data=retry)))
+                start.assert_called_once()
+                self.assertEqual(start.call_args.args[3], 'Sonido al pato')
+                self.assertNotEqual(start.call_args.args[2]['feedback_id'],rec['feedback_id'])
+
+    def test_feedback_edit_history_and_discard(self):
+        bot, rec = self._feedback_setup()
+        failed = bot._fail_video(rec,'timeout')
+        msg = {'chat':{'id':int(self.CHAT_ID)},'message_id':12}
+        with patch.object(tg,'send_message',return_value={'message_id':22}) as send, patch.object(tg,'send_video') as video:
+            bot._history(self.TOKEN,self.CHAT_ID)
+            self.assertIn('fix:view:'+failed['feedback_id'],str(send.call_args.kwargs))
+            bot._resume_feedback('edit',failed['feedback_id'],self.TOKEN,self.CHAT_ID)
+            with patch.object(bot,'_start_feedback_run',return_value=(True,'')) as start:
+                bot.process_update(dict(update_id=3,message=dict(msg,text='Solo al inicio',reply_to_message={'message_id':22})))
+                self.assertEqual(start.call_args.args[3], 'Solo al inicio')
+                new = bot._fail_video(start.call_args.args[2],'audio')
+            bot._resume_feedback('discard',new['feedback_id'],self.TOKEN,self.CHAT_ID)
+            self.assertIn('video:approve:', str(video.call_args.kwargs))
+            item = rq.list_pending_videos(self.data)[0]
+            self.assertEqual(item['sha256'],rec['sha256'])
+            self.assertEqual(item['status'],'pending')
+            self.assertFalse(self.studio.post(rec['key'],'instagram'))
+
+    def test_only_current_feedback_can_replace_video(self):
+        bot, rec = self._feedback_setup()
+        key = rec['key']
+        src = self._make_trio(key,payload=b'changed')
+        for stale in (None,'old'):
+            with self.assertRaises(ValueError):
+                rq.stage_video(self.data,key,src,feedback_id=stale)
+        updated = rq.stage_video(self.data,key,src,feedback_id=rec['feedback_id'])
+        self.assertEqual(updated['status'],'pending')
+        self.assertEqual(updated['feedback_history'][-1]['result'],'updated')
+        with self.assertRaises(ValueError):
+            bot._fail_video(rec,'late error')
+
+    def test_manual_b_needs_confirmation(self):
+        import time
+        tg.settings(self.data,dict(op='save',bot_token=self.TOKEN,chat_id=self.CHAT_ID,
+                                   networks=['instagram'],auto_schedule=True))
+        bot=ApprovalBot(self.data,studio=self.studio)
+        key='blue_ice'
+        src=self._make_trio(key)
+        meta=inventory.paths(src,key)[0]
+        meta.write_text(json.dumps(dict(json.loads(meta.read_text()),ab_variant='B')))
+        rec=rq.stage_video(self.data,key,src)
+        msg={'message_id':1,'chat':{'id':int(self.CHAT_ID)},'text':'/publicarb'}
+        with patch.object(tg,'send_message') as send:
+            bot.process_update(dict(update_id=1,message=msg))
+            keys=send.call_args.kwargs['keyboard']
+            now=next(b['callback_data'] for row in keys for b in row if 'Publicar ahora' in b['text'])
+            bot.process_update(dict(update_id=2,callback_query=dict(id='1',message=msg,data=now)))
+            self.assertTrue((self.data/'pending_review'/key).is_dir())
+            confirm=send.call_args.kwargs['keyboard'][0][0]['callback_data']
+            bot.process_update(dict(update_id=3,callback_query=dict(id='2',message=msg,data=confirm)))
+            post=self.studio.post(key,'instagram')
+            self.assertTrue(post)
+            self.assertLess(abs(post['due']-time.time()),10)
+
     def test_settings_validation_permissions_and_http_guards(self):
         self.fake_tg.updates = [{'update_id': 1, 'message': {'chat': {'id': int(self.CHAT_ID), 'username': 'brian'}}}]
         detected = tg.settings(self.data, {'op': 'detect_chat', 'bot_token': self.TOKEN})

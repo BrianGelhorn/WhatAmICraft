@@ -18,7 +18,7 @@ GROUPS = {
     'Datos': 'minecraft_data block_catalog block_palettes',
     'Pistas': 'composer director difficulty',
     'Guion y tiempos': 'intro_specs epilogue_specs quiz_cues fragments thumbnail_specs timeline',
-    'Imagen': 'intro_motion animation animation_life block_appearance campfire epilogues art challenge mc_textures mix_art music procedural_art reference scene clue_scene quiz_layers solar surfaces thumbnails shots boat common contract craft fall flood grow palette pistons smelt torch wall',
+    'Imagen': 'reaction intro_motion animation animation_life block_appearance campfire epilogues art challenge mc_textures mix_art music procedural_art reference scene clue_scene quiz_layers solar surfaces thumbnails shots boat common contract craft fall flood grow palette pistons smelt torch wall',
     'Sonido y voz': 'intro_audio sfx_library quiz_audio',
     'Formatos': 'formats',
     'Coordinación': 'generate',

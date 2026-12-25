@@ -10,7 +10,7 @@ from math import pi
 from pathlib import Path
 import wave
 import numpy as np
-from whatamicraft.engine.sound.sfx_library import Foley
+from whatamicraft.engine.sound.sfx_library import Foley, MINECRAFT
 from whatamicraft.engine.script.epilogue_specs import DEFAULT_EPILOGUE, clue_sfx, epilogue_sfx
 
 SR = 48000
@@ -33,8 +33,32 @@ def _load_voice_48k(voice_wav: Path, n_tot: int) -> np.ndarray:
         raw = np.interp(np.linspace(0, len(raw) - 1, n_out), np.arange(len(raw)), raw)
     voice = np.zeros(n_tot, dtype=np.float64)
     m = min(len(raw), n_tot)
+    if np.any(np.abs(raw[m:]) > .01):
+        raise ValueError('Alex: la mezcla cortaría el final de la narración.')
     voice[:m] = raw[:m]
     return voice
+
+
+def note_block_events(target, start, end):
+    """The shot runs on a 3 s clock stretched across its entire clue."""
+    from whatamicraft.engine.visual.challenge import NOTES, PITCH
+    for hit, semitones in zip(NOTES, PITCH, strict=True):
+        yield start + hit * (end - start) / 3, 293.665 * 2**(semitones / 12)
+
+
+def _instrument(target, hz, t):
+    phase = 2*pi*hz*t
+    if target == 'strings':
+        # Damped, slightly inharmonic partials with a bright pick transient.
+        x = sum(np.sin(phase*k*(1+.00009*k*k))*np.exp(-(2.55+1.45*k)*t)
+                * np.sin(.77*k)/k for k in range(1, 11))
+        x += .11*np.sin(phase*8.91)*np.exp(-80*t)
+    elif target == 'bit':
+        x = np.sign(np.sin(phase))*np.exp(-9*t)
+    else:
+        ratio = {'vibes':3.99, 'chime':2.76, 'bell':2.41}.get(target,2)
+        x = (np.sin(phase)+.38*np.sin(phase*ratio)*np.exp(-9*t))*np.exp(-5*t)
+    return x * np.minimum(1,500*t)*np.minimum(1,(1-t)*100)
 
 
 def render_quiz_audio(wav_out: Path, cues: dict, *, voice_wav: Path = None, return_pcm: bool = False, sfx_log=None):
@@ -165,25 +189,53 @@ def render_quiz_audio(wav_out: Path, cues: dict, *, voice_wav: Path = None, retu
     for ch in (0, 1):
         music[:, ch] = _lowpass(music[:, ch], 3)
 
-    # 2) SFX BUS: sparse, surgical tactile snap clicks + theme-aware ASMR accents
+    # 2) SFX BUS: action-synced Foley and theme accents
+    game = None
+    if cues.get('reaction'):
+        # Frame 3: open beak; frame 18: camera pulls back. Replace, never layer.
+        game = Foley(library.key, MINECRAFT)
+        chirp = game.pick('chick', .10)
+        if chirp is not None:
+            add(sfx, *chirp, .31)
+        else:
+            for j,hz in enumerate((146.83,220,293.66)):
+                tone = np.tanh(1.45*osc(hz*t1+.07*osc(2*hz*t1))) * atk_crisp * np.exp(-12*t1)
+                add(sfx, j*.1293, tone, .098)
+        camera = .60 * min(1., c1/3)
+        accent('motion', camera, soft_whoosh(.31), .21, offset=-.17)
+        # Question animates in on frames 36–45.
+        accent('click', 1.38 * min(1., c1/3), snap_click(460.), .19)
+        if clue_list and clue_list[0]['action'] == 'fall':
+            impact = cues['clue1_end']-.55
+            accent('fall', impact-.24, soft_whoosh(.36), .16, offset=-.18)
+            landing = game.pick('sand_land', impact) if library.key.partition(':')[0] == 'sand' else None
+            if landing is not None:
+                add(sfx, *landing, .34)
+            else:
+                add(sfx, impact, piston_thunk(118.), .175)
+
     clue_starts = [(c1, 300.0, 0), (c2b, 330.0, 1), (c3b, 360.0, 2)]
     for at, pitch, idx in clue_starts:
         theme = clue_list[idx].get('theme', 'neutral') if idx < len(clue_list) else 'neutral'
         air = soft_whoosh(0.24 if idx == 2 else 0.22)
-        if idx == 0 and theme != 'water':
-            accent('motion', at, air, 0.09, offset=-0.14)
-        else:
-            add(sfx, at - 0.14, air, 0.10 if idx == 2 else 0.09)
-        if idx == 1 and theme == 'neutral':
-            accent('click', at, snap_click(pitch), 0.14)
-        else:
-            add(sfx, at, snap_click(pitch), 0.14)
+        # One foreground transition per clue; reserve water scenes for bubbles.
         if theme == 'water':
-            accent('water', at + 0.13, water_bloop(500.0), 0.075, -0.35)
+            add(sfx, at - .14, air, .085)
+        else:
+            accent('motion', at, air, .16, offset=-.14)
+        if theme == 'water':
+            accent('water', at + 0.13, water_bloop(500.0), 0.14, -0.35)
             add(sfx, at + 0.37, water_bloop(610.0), 0.055, 0.35)
         elif theme == 'fire':
             add(sfx, at + 0.14, ember_pop(1380.0), 0.055, -0.30)
             add(sfx, at + 0.38, ember_pop(1620.0), 0.045, 0.32)
+        elif idx < len(clue_list) and clue_list[idx]['action'] == 'timbre':
+            target = clue_list[idx]['row']['target']
+            end = (c2b, c3b, lk)[idx]
+            for note_at, hz in note_block_events(target, at, end):
+                add(sfx, note_at, _instrument(target, hz, t1), .185)
+            clock = np.arange(n_tot) / SR
+            music *= np.interp(clock, [at-.10, at, end-.98, end-.57], [1,.32,.32,1])[:,None]
         elif theme == 'energy':
             add(sfx, at + 0.06, marimba(880.0 + idx * 110.0, 15.0), 0.065, 0.22)
         if idx < len(clue_list):
@@ -210,12 +262,12 @@ def render_quiz_audio(wav_out: Path, cues: dict, *, voice_wav: Path = None, retu
         sfx[i0:i0 + m_r, 1] += charge_R[:m_r] * 0.155 + air[:m_r] * 0.40
 
     snap_at = lk + r_len * 0.78
-    add(sfx, snap_at, snap_click(390.0), 0.21)
+    accent('click', snap_at, snap_click(390.0), .26)
     add(sfx, snap_at + 0.015, marimba(1174.66, 14.0), 0.095)
 
     # 4) Reveal payoff: velvety sub-bloom + magnetic lock + 4-note Dmaj9 celesta cascade
     add(sfx, rev, osc(64.0 * t1 + 2.3 * (1.0 - np.exp(-26.0 * t1))) * np.exp(-9.0 * t1), 0.23)
-    add(sfx, rev, snap_click(260.0), 0.16)
+    accent('motion', rev, snap_click(260.0), .21)
     for k, f in enumerate([587.33, 739.99, 880.0, 1174.66]):
         add(sfx, rev + 0.06 * k, marimba(f, 4.8), 0.10, (k - 1.5) * 0.20)
 
@@ -248,7 +300,7 @@ def render_quiz_audio(wav_out: Path, cues: dict, *, voice_wav: Path = None, retu
         total_bed = music * (1.0 - 0.44 * duck[:, None]) + sfx * (1.0 - 0.15 * duck[:, None])
         mix = 0.88 * np.tanh((voice[:, None] * 1.04 + total_bed) / 0.88)
     else:
-        mix = 0.86 * np.tanh((music * 1.18 + sfx * 1.08) / 0.86)
+        mix = 0.86 * np.tanh((music * 1.21 + sfx * 1.08) / 0.86)
 
     mix[-2400:] *= np.linspace(1.0, 0.0, 2400)[:, None]
     wav_out = Path(wav_out)
@@ -258,7 +310,7 @@ def render_quiz_audio(wav_out: Path, cues: dict, *, voice_wav: Path = None, retu
         w.writeframes((np.clip(mix, -1.0, 1.0) * 32767.0).astype('<i2').tobytes())
 
     if sfx_log is not None:
-        sfx_log[:] = library.used
+        sfx_log[:] = sorted(library.used + (game.used if game else []), key=lambda event: event['at'])
     mono = np.abs(mix).mean(axis=1)
     bars = [round(float(np.max(b)), 3) for b in np.array_split(mono, 48)]
     stats = {

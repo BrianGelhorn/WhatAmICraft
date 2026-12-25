@@ -51,6 +51,16 @@ def compile_quiz(card, voice='auto', *, checkpoint=None, variation=None, reuse=N
         shots=[cl['fact'] for cl in cues['clues']],
         cues=cues,
     )
+    if intro == 'reaction_v2':
+        from whatamicraft.engine.visual.reaction import reaction_frame
+        cues['reaction'] = True
+        cues['text_cards'][0]['text'] = 'What block makes this possible?'
+        meta.update(intro_id=intro, intro_title='Reacción + primera pista',
+                    intro_concept='reaction', intro_seconds=cues['clue1'], ab_variant='B')
+        meta['lines'][0] = cues['text_cards'][0]['text']
+        return (partial(reaction_frame, card=checked, cues=cues),
+                partial(render_quiz_audio, cues=cues, voice_wav=voice_wav,
+                        sfx_log=meta['library_sfx'])), meta
     if intro:
         from whatamicraft.engine.script.intro_specs import retime, title, concept
         from whatamicraft.engine.visual.intro_motion import episode_frame

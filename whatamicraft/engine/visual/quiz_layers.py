@@ -2,7 +2,7 @@
 
 Each frame is built across 4 explicit, inspectable visual layers:
 1) backdrop  - A6 sky gradient, theme-aware glow, parallax voxel skyline & cavern rim
-2) subject   - mystery cube, macro lens, 1-to-1 animated clue scene, or revealed specimen (ARGB32)
+2) subject   - mystery cube, 1-to-1 animated clue scene, or revealed specimen (ARGB32)
 3) fx        - back rays/aura + front ASMR bubbles/embers, focus ring, charging arc & snap brackets
 4) overlay   - spring-glided headlines, tactile 3-slot HUD (3/2/1 PTS) with glowing bead & reveal CTA
 """
@@ -239,15 +239,6 @@ def stage_subject(c, t, card, cues):
         motion(c, program, u)
         if program.get('renderer') == 'diagram':
             diagram(c, u, clue)
-        elif clue['visual'] == 'macro':
-            x, y = 518, 928
-            lt = (.18 + .94*u) if cues.get('natural') else u * 1.98
-            r = 379 + 10 * sin(3.5 * lt)
-            c.save()
-            c.arc(x, y, r, 0, 2 * pi)
-            c.clip()
-            _cube(c, mat, x + 95 * sin(lt * 2.4), y + 115, 2050 - 780 * _quintic(lt / 2), .34 + .32 * lt)
-            c.restore()
         else:
             row_opt = dict(clue['row'], fade_arrows=True)
             duration = cues[('clue2_bridge', 'clue3_bridge', 'lock')[idx]] - (t - dt)
@@ -318,8 +309,6 @@ def stage_fx_back(c, t, card, cues):
     phase = seg['phase']
     if phase == 'intro':
         glow(c, 520, 920, 540, '9060ff', .82)
-    elif phase == 'clue' and seg['clue']['visual'] == 'macro':
-        glow(c, 518, 928, 555, 'ff985a', .41)
     elif phase == 'lock':
         prog = seg['u']
         glow(c, 520, 920, 480 + 200 * _ease_out_cubic(prog), 'ffbd59', .38 + .48 * (prog ** 1.2))
@@ -340,9 +329,6 @@ def stage_fx_back(c, t, card, cues):
 
 def stage_fx(c, t, card, cues):
     if cues.get('natural'):
-        seg = _segment_info(t, cues)
-        if seg['phase'] == 'clue' and seg['clue']['visual'] == 'macro':
-            _stroke_ring(c, 518, 928, 379+10*sin(3.5*(.18+.94*seg['u'])), 'ffd78b', .58, 5)
         return
     seg = _segment_info(t, cues)
     phase = seg['phase']
@@ -379,24 +365,7 @@ def stage_fx(c, t, card, cues):
             rect(c, 514 + cos(a) * d, 902 + sin(a) * d * .77, 12, 12, GOLD, .65)
     elif phase == 'clue':
         dt = seg['dt']
-        if seg['clue']['visual'] == 'macro':
-            lt = seg['u'] * 1.98
-            x, y = 518, 928
-            r = 379 + 10 * sin(3.5 * lt)
-            # Subtle outer dial ticks so the glowing texture inside remains the visual hero
-            for i in range(48):
-                a = 2 * pi * i / 48 + lt * .24
-                c.set_line_width(4 if i % 4 == 0 else 2)
-                c.set_source_rgba(1, .85, .54, .46)
-                for d in (r + 14, r + 22 + (i % 4 == 0) * 14):
-                    c.line_to(x + d * cos(a), y + d * sin(a))
-                c.stroke()
-            ring_r = 414 - 14 * _quintic(dt / 0.38)
-            _stroke_ring(c, x, y, ring_r, GOLD, 0.36 if seg['thinking'] else 0.24, 4)
-            if seg['thinking']:
-                tu = seg['think_u']
-                _stroke_ring(c, x, y, 400 + 32 * _quintic(tu), 'ffe8a3', 0.30 * (1.0 - tu), 3.5)
-        elif seg['thinking']:
+        if seg['thinking']:
             tu = seg['think_u']
             col_t = '8cf8ff' if theme == 'water' else ('ffb36b' if theme == 'fire' else 'c6a8ff')
             _draw_brackets(c, 540, 945, 295 - 18 * _ease_out_cubic(tu), 345 - 18 * _ease_out_cubic(tu),

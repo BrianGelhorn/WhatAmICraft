@@ -26,8 +26,9 @@ def choreograph(cues, seed, supported, reuse=None):
     for index, clue in enumerate(cues['clues']):
         digest = sha256(f"{seed}:{clue['fact']}:{index}".encode()).digest()
         action = clue['action']
-        renderer = ('macro' if clue['visual'] == 'macro' else
-                    'shot' if action in supported else 'diagram')
+        if clue.get('visual') == 'macro' or action == 'macro':
+            raise ValueError('Receta de textura retirada: regenerá el plan de pistas.')
+        renderer = 'shot' if action in supported else 'diagram'
         slot = f'clue{index+1}'
         if slot in reuse:
             original = reuse[slot]['program']

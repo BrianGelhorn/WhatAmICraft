@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import secrets
 import shutil
 import sys
 import time
@@ -71,7 +72,7 @@ def _serialize_video(fn):
 def stage_video(data_dir: Path, key: str, source_dir: Path, *,
                 source_label: str = 'automation', note: str = '', validate_trio: bool = False,
                 cards: dict | None = None, copy: dict | None = None,
-                expected_revision: str | None = None, expected_baseline=None, attempt_id=None) -> dict:
+                expected_revision: str | None = None, expected_baseline=None, attempt_id=None, feedback_id=None) -> dict:
     """Copy a completed block trio (.json, .png, .mp4) into pending_review/<key>/."""
     key = _safe_id(key)
     src = Path(source_dir)
@@ -80,8 +81,11 @@ def stage_video(data_dir: Path, key: str, source_dir: Path, *,
     if validate_trio:
         inventory.validate(src, key, cards if cards is not None else inventory.catalog())
     dest = pending_videos_dir(data_dir) / key
+    prior = json.loads((dest/'review.json').read_text()) if (dest/'review.json').exists() else {}
+    if feedback_id or prior.get('status') in ('feedback_running', 'feedback_failed'):
+        if not feedback_id or prior.get('status') != 'feedback_running' or prior.get('feedback_id') != feedback_id:
+            raise ValueError('El pedido cambió. No se reemplazó el video.')
     if expected_baseline is not None:
-        prior = json.loads((dest/'review.json').read_text()) if (dest/'review.json').exists() else {}
         if prior and prior.get('attempt_id') == attempt_id:
             return prior
         if prior.get('sha256','') != expected_baseline or (dest.exists() and not prior):
@@ -111,6 +115,7 @@ def stage_video(data_dir: Path, key: str, source_dir: Path, *,
         'seconds': info.get('seconds'),
         'voice': info.get('voice', ''),
         'style': info.get('style', ''),
+        'ab_variant': info.get('ab_variant'),
         'intro_id': info.get('intro_id') or '',
         'intro_title': info.get('intro_title') or '',
         'thumbnail_style': info.get('thumbnail_style') or '',
@@ -123,6 +128,14 @@ def stage_video(data_dir: Path, key: str, source_dir: Path, *,
         'source': source_label,
         'note': note,
     }
+    if feedback_id:
+        if prior.get('ab_variant') and record['ab_variant'] != prior['ab_variant']:
+            raise ValueError('El cambio no conserva la variante A/B.')
+        if record['sha256'] == prior['sha256'] and sha256_file(cover_path) == sha256_file(inventory.paths(dest,key)[1]):
+            raise ValueError('El video y la portada no cambiaron.')
+        record.update(attempt_id=prior.get('attempt_id'), feedback_history=prior['feedback_history'])
+        record['feedback_history'][-1]['result'] = 'updated'
+        saved_copy = saved_copy or copy_gen.load_video_copy(dest)
     if saved_copy.get('title') and saved_copy.get('caption'):
         copy_payload = {
             'key': key,
@@ -270,10 +283,38 @@ def next_publish_slot(existing_dues: list[int], *, slot_time: str = '19:30', now
     return int(candidate.timestamp())
 
 
+def ab_slot(arm, dues, *, slot_time='19:30', now_ts=None):
+    # Fixed ART slots, independent of the approval day.
+    now = datetime.fromtimestamp(time.time() if now_ts is None else now_ts, tz=TZ)
+    for offset in range(365):
+        day = now + timedelta(days=offset)
+        early = arm == 'B'
+        h,m = map(int,('12:30' if early else slot_time).split(':'))
+        at = day.replace(hour=h,minute=m,second=0,microsecond=0)
+        if at <= now+timedelta(minutes=10):
+            continue
+        ts = int(at.timestamp())
+        if sum(datetime.fromtimestamp(d,TZ).date()==day.date() for d in set(dues)) >= 2:
+            continue
+        if all(abs(ts-d)>=6*3600 for d in dues):
+            return ts
+    raise ValueError('No quedan turnos libres para la variante.')
+
+
+def _schedule_lock(fn):
+    @wraps(fn)
+    def locked(data_dir,*args,**kwargs):
+        with (Path(data_dir)/'.ab-schedule.lock').open('a') as lock:
+            fcntl.flock(lock,fcntl.LOCK_EX)
+            return fn(data_dir,*args,**kwargs)
+    return locked
+
+
+@_schedule_lock
 @_serialize_video
 def approve_video(data_dir: Path, key: str, *, studio=None, auto_schedule: bool = True,
                   slot_time: str = '19:30', networks: list[str] | None = None,
-                  now_ts: int | None = None, expected_revision: str | None = None) -> dict:
+                  now_ts: int | None = None, expected_revision: str | None = None, publish_now: bool = False) -> dict:
     """Promote pending_review/<key> -> ready/<key> and optionally auto-schedule on verified networks."""
     key = _safe_id(key)
     src = pending_videos_dir(data_dir) / key
@@ -285,6 +326,8 @@ def approve_video(data_dir: Path, key: str, *, studio=None, auto_schedule: bool 
     except (OSError, ValueError):
         info = {}
 
+    if publish_now and (not expected_revision or info.get('ab_variant') != 'B' or not auto_schedule):
+        raise ValueError('La publicación inmediata requiere confirmar un B pendiente.')
     saved_copy = copy_gen.load_video_copy(src)
     ready_root = Path(data_dir) / 'ready'
     ready_root.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -341,7 +384,19 @@ def approve_video(data_dir: Path, key: str, *, studio=None, auto_schedule: bool 
             if p.get('phase') in ('queued', 'sending', 'uploading', 'finishing', 'processing', 'container')
             and p.get('due')
         ]
-        due = next_publish_slot(queued_dues, slot_time=slot_time, now_ts=now_ts)
+        arm = info.get('ab_variant')
+        if publish_now:
+            due = int(time.time() if now_ts is None else now_ts)
+            while any(abs(due-d)<60 for d in queued_dues):
+                due += 60
+        elif arm in ('A','B'):
+            by_key = {}
+            for post in snap.get('posts', []):
+                if post.get('due') and post.get('phase') not in ('cancelled','canceled','deleted'):
+                    by_key.setdefault(post.get('key') or post['due'],int(post['due']))
+            due = ab_slot(arm,list(by_key.values()),slot_time=slot_time,now_ts=now_ts)
+        else:
+            due = next_publish_slot(queued_dues, slot_time=slot_time, now_ts=now_ts)
         recent_titles = {p.get('title', '') for p in snap.get('posts', [])[:12] if p.get('title')}
         card = studio.q.cards.get(key, {})
         copy_source = ''
@@ -440,6 +495,38 @@ def append_feedback(data_dir: Path, target_kind: str, target_id: str, text: str)
     return False
 
 
+@_serialize_video
+def video_feedback(data_dir, key, action, *, revision, ticket=None, prompt='', reason='', hint=''):
+    """Compare and swap a request without modifying the reviewed media."""
+    path = pending_videos_dir(data_dir) / key / 'review.json'
+    rec = json.loads(path.read_text())
+    if rec.get('sha256') != revision or rec.get('feedback_id') != ticket:
+        raise ValueError('Cambió el pedido. Abrí /pendientes.')
+    status = rec['status']
+    hist = rec.setdefault('feedback_history', [])
+    if action == 'start' and status in ('pending', 'feedback_failed'):
+        prompt = prompt.strip()
+        if not prompt:
+            raise ValueError('El pedido está vacío.')
+        rec.update(status='feedback_running', feedback_id=secrets.token_hex(10), regen_reason=prompt)
+        hist.append(dict(at=int(time.time()), prompt=prompt, result='running'))
+    elif action == 'fail' and (status == 'feedback_running' or
+                               (status == 'regenerate_requested' and hist)):
+        rec.update(status='feedback_failed', feedback_id=secrets.token_hex(10))
+        hist[-1].update(result='failed', reason=reason, hint=hint)
+    elif (action == 'discard' and status == 'feedback_failed') or (action == 'copy' and status == 'feedback_running'):
+        rec['status'] = 'pending'
+        hist[-1]['result'] = 'discarded' if action == 'discard' else 'updated'
+        rec.pop('feedback_id', None)
+        rec.pop('regen_reason', None)
+    else:
+        raise ValueError('El pedido ya no está disponible. Abrí /pendientes.')
+    tmp = path.with_suffix('.tmp')
+    tmp.write_text(json.dumps(rec, ensure_ascii=False, indent=2) + '\n')
+    tmp.replace(path)
+    return rec
+
+
 def record_feedback_prompt(data_dir: Path, target_kind: str, target_id: str, prompt_text: str) -> dict:
     """Persist a user modification prompt on a pending video or scene and return its metadata."""
     note = (prompt_text or '').strip()
@@ -449,16 +536,7 @@ def record_feedback_prompt(data_dir: Path, target_kind: str, target_id: str, pro
     entry = {'at': int(time.time()), 'prompt': note}
     if target_kind == 'video':
         f = pending_videos_dir(data_dir) / target_id / 'review.json'
-        if not f.is_file():
-            raise ValueError(f'No hay video pendiente para {target_id}.')
-        rec = json.loads(f.read_text(encoding='utf-8'))
-        hist = list(rec.get('feedback_history') or [])
-        hist.append(entry)
-        rec['feedback_history'] = hist
-        rec['regen_reason'] = note
-        rec['status'] = 'regenerate_requested'
-        f.write_text(json.dumps(rec, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
-        return rec
+        return video_feedback(data_dir, target_id, 'start', revision=json.loads(f.read_text())['sha256'], prompt=note)
     if target_kind == 'scene':
         f = pending_scenes_dir(data_dir) / target_id / 'scene.json'
         if not f.is_file():

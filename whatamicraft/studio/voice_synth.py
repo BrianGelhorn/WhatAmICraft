@@ -27,7 +27,7 @@ VOICE_NAME = 'Alex (ElevenLabs)'
 MODEL_ID = 'eleven_v4'
 VOICE_SETTINGS = {'stability': 0.0, 'similarity_boost': 0.8, 'style': 0.65, 'speed': 1.12}
 SR = 24000
-SPLICE_VERSION = 2
+SPLICE_VERSION = 3
 
 
 def _norm_tok(word: str) -> str:
@@ -115,8 +115,8 @@ def _split_pause(pauses, start, anchor, onset, name, following):
 
     a, b = min(candidates, key=score)
     middle = (a + b) // 2
-    # Discard only quiet frames, leaving up to 60 ms on each side.
-    return min(middle, a + 12 * _HOP), max(middle, b - 12 * _HOP)
+    # Keep both consonant tails and attacks; never drop samples between words.
+    return middle, middle
 
 
 def _check_segment(clip, name, floor):
@@ -276,13 +276,14 @@ def ensure_alex_voice(card: dict, data_dir: Path | None = None, *, allow_tts: bo
     raw_wav = cache_dir / 'alex-raw.wav'
     raw_meta = cache_dir / 'alex-meta.json'
     cached = None
-    if timed_wav.is_file() and cues_json.is_file():
-        cached = json.loads(cues_json.read_text(encoding='utf-8'))
-        if cached.get('splice_version') == SPLICE_VERSION or 'epilogue' in cached:
-            return timed_wav, cached, {'cached': True, 'cost': 0}
-
     segments = segments or script_segments(card)
     script_text = ' '.join(f'{tag} {txt}'.strip() for _id, tag, txt in segments)
+    if timed_wav.is_file() and cues_json.is_file():
+        cached = json.loads(cues_json.read_text(encoding='utf-8'))
+        if ('epilogue' in cached or (cached.get('splice_version') == SPLICE_VERSION
+                                     and cached.get('script') == script_text)):
+            return timed_wav, cached, {'cached': True, 'cost': 0}
+
     if raw_wav.is_file() and raw_meta.is_file():
         meta = json.loads(raw_meta.read_text(encoding='utf-8'))
         if meta.get('voice_id') == VOICE_ID and meta.get('script') == script_text:
@@ -292,7 +293,7 @@ def ensure_alex_voice(card: dict, data_dir: Path | None = None, *, allow_tts: bo
                 pcm_bytes = w.readframes(w.getnframes())
             return _save_timed(card, segments, meta['words'], pcm_bytes, cache_dir, cached=True, cost=0)
     if cached is not None:
-        return timed_wav, cached, {'cached': True, 'cost': 0}
+        raise ValueError('Alex: toma antigua o guion distinto; revisá el WAV crudo antes de reutilizarla.')
 
     if not allow_tts:
         return None, None, {'cached': False, 'skipped': True, 'cost': 0}
@@ -355,6 +356,7 @@ def _save_timed(card, segments, words, pcm_bytes, cache_dir, *, cached, cost):
     timed_pcm, cues_meta = _build_timed_audio(raw_pcm, matched, card)
     timed_wav = cache_dir / 'standard-timed.wav'
     cues_json = cache_dir / 'standard-cues.json'
+    cues_meta['script'] = ' '.join(f'{tag} {txt}'.strip() for _id, tag, txt in segments)
     int16 = np.clip(np.round(timed_pcm * 32767.0), -32768, 32767).astype('<i2')
     with wave.open(str(timed_wav), 'wb') as w:
         w.setparams((1, 2, SR, 0, 'NONE', ''))

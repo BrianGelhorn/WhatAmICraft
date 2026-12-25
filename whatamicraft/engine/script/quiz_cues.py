@@ -3,7 +3,7 @@ Pure script/timing module (zero Cairo imports, zero cycles).
 
 Produces a 19-second cognitive-paced cue structure matching Magma-A6c-Standard:
 - Intro (0.00 - 2.50 s): mystery block + viewfinder brackets
-- Clue 1 / 3 PTS (2.50 - 5.68 s): action scene or distinctive visual detail + processing beat (~1.0 s)
+- Clue 1 / 3 PTS (2.50 - 5.68 s): action scene + processing beat (~1.0 s)
 - Clue 2 / 2 PTS (5.68 - 9.88 s): animated scene 1 + 1-to-1 standard text + processing beat (~1.1 s)
 - Clue 3 / 1 PT  (9.88 - 13.78 s): animated scene 2 + 1-to-1 standard text + processing beat (~0.88 s)
 - Lock-in (13.78 - 15.66 s): 1.88 s extended incremental charge-up ("GOT IT?")
@@ -57,9 +57,7 @@ def _select_standard_clues(card: dict):
     if len(rows) != 3:
         raise ValueError(f"Expected three clues for {card['id']}")
     actions = [row['action'] for row in rows]
-    # The recorded Magma script describes a visible detail, then water and fire.
-    detail = card['id'] == 'magma_block' and 'bubbles' in actions and 'fire' in actions
-    if detail:
+    if card['id'] == 'magma_block' and 'bubbles' in actions and 'fire' in actions:
         rows.sort(key=lambda r: {'bubbles': 1, 'fire': 2}.get(r['action'], 0))
     elif actions == ['silence', 'timbre', 'swatch']:
         from whatamicraft.engine.data.block_palettes import PIGMENTS
@@ -71,17 +69,16 @@ def _select_standard_clues(card: dict):
 
     clues = []
     for i, row in enumerate(rows):
-        macro = detail and i == 0
-        action = 'macro' if macro else row['action']
-        text = 'Clue one: glowing cracks!' if macro else standard_copy(row)
-        h, k = ('Clue one:', 'glowing cracks!') if macro else split_two_lines(text)
+        action = row['action']
+        text = standard_copy(row)
+        h, k = split_two_lines(text)
         clues.append({
             'points': 3 - i,
             'kicker': ('CLUE 1  •  3 POINTS', 'NOT YET?  •  2 POINTS', 'LAST CLUE!  •  1 POINT')[i],
-            'visual': 'macro' if macro else 'shot',
+            'visual': 'shot',
             'action': action,
             'theme': action_theme(action),
-            'fact': 'glowing_cracks' if macro else row.get('fact', action),
+            'fact': row.get('fact', action),
             'lines': [h or ('Clue one:', 'Clue two:', 'Last clue:')[i], k],
             'text': text,
             'row': row,
@@ -122,7 +119,15 @@ def load_cached_voice(block_id: str, cache_roots=()):
         meta = folder / 'standard-cues.json'
         if wav.is_file() and meta.is_file():
             try:
-                return wav, json.loads(meta.read_text())
+                cached = json.loads(meta.read_text())
+                # A legacy zoom has no valid audio match in the action-only quiz.
+                if any(c.get('visual') == 'macro' or c.get('action') == 'macro'
+                       for c in cached.get('clues', [])):
+                    continue
+                if block_id == 'magma_block' and 'glowing cracks' in ' '.join(
+                        w['word'] for w in cached.get('words', [])).casefold():
+                    continue
+                return wav, cached
             except (OSError, ValueError):
                 continue
     return None, None
@@ -202,6 +207,8 @@ def build_cues(card: dict, *, voice_cues: dict = None, saved_clues=None) -> dict
         ]
 
     # Clean 1-line bottom payoff explaining why (avoids duplicating block name top & bottom)
+    if any(c.get('visual') == 'macro' or c.get('action') == 'macro' for c in standard_clues):
+        raise ValueError('Pista de textura retirada: regenerá el guion y la toma de Alex.')
     decisive = standard_clues[1] if card['id'] == 'magma_block' else standard_clues[2]
     reveal_note = decisive['text']
     if len(reveal_note) > 36:
@@ -257,7 +264,6 @@ def natural_profile(cues, *, pulse=False, card=None, epilogue=None):
             for item in q['words'] + q['text_cards']:
                 item.update(start=move(item['start']), end=move(item['end']))
             q['total'] = 22
-        q['text_cards'][1]['text'] = 'Glowing cracks!'
 
     if 'epilogue' not in q:
         q['text_cards'][-2]['end'] = q['total'] - .26

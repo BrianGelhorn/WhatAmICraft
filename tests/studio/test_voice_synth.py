@@ -137,3 +137,20 @@ class VoiceCuts(unittest.TestCase):
                 self.assertEqual(w.getnframes(), updated['total'] * v.SR)
             with patch.object(v, '_save_timed', side_effect=AssertionError('rebuilt')):
                 self.assertEqual(v.ensure_alex_voice(card, root)[1], updated)
+
+class OpeningVoiceTests(unittest.TestCase):
+    def test_long_intro_preserves_end_without_borrowing_clue(self):
+        from whatamicraft.engine.sound.intro_audio import _opening_voice
+        with tempfile.TemporaryDirectory() as tmp:
+            wav = Path(tmp)/'alex.wav'
+            x = np.zeros(4*48000, dtype='<i2')
+            x[48000:round(2.85*48000)] = 4000
+            x[3*48000:] = -5000
+            with wave.open(str(wav),'wb') as w:
+                w.setparams((1,2,48000,0,'NONE',''))
+                w.writeframes(x.tobytes())
+            out = _opening_voice(wav,4*48000,3.)
+            self.assertTrue(np.array_equal(out[:3*48000],x[:3*48000]/32768))
+            self.assertFalse(out[3*48000:].any())
+            with self.assertRaisesRegex(ValueError, 'recortar'):
+                _opening_voice(wav,2*48000,3.)

@@ -26,7 +26,29 @@ def sample(key):
         return None
 
 
-def compose_intro(recipe, duration, *, narrated=True):
+def _opening_voice(path, n, clue1):
+    # Keep the episode's own recording. Split only in the measured pause.
+    with wave.open(str(path)) as wav:
+        length = round(SR * wav.getnframes() / wav.getframerate())
+    x = _load_voice_48k(path, length)
+    end = min(len(x), round(clue1*SR))
+    window = SR//50
+    if end < window:
+        raise ValueError('Alex: intro sin pausa verificable.')
+    # Choose the last 20ms of silence before the first clue, not a fixed duration.
+    for b in range(end, max(window-1, end-SR//2), -SR//200):
+        if np.max(np.abs(x[b-window:b])) <= .009:
+            break
+    else:
+        raise ValueError('Alex: no hay una pausa segura antes de la pista 1.')
+    if b > n and np.any(np.abs(x[max(0,n-720):b]) > .009):
+        raise ValueError('Alex: la intro no entra sin recortar la voz.')
+    voice = np.zeros(n)
+    voice[:min(n,b)] = x[:min(n,b)]
+    return voice
+
+
+def compose_intro(recipe, duration, *, narrated=True, voice_path=None, clue1=None):
     family, ending, tune = parts(recipe)
     n = round(duration*SR)
     mix = np.zeros((n,2)); events=[]
@@ -118,8 +140,10 @@ def compose_intro(recipe, duration, *, narrated=True):
         add(cue_time(126,duration),note(822,16,.45),.33,'7b42cd35e4ac',1.055 if ending=='heart' else 1.19)
         add(cue_time(136,duration),note(977,21,-.18),.18,'5641f7ea5cf8',.945)
     if narrated:
-        voice=_load_voice_48k(VOICE,n);voice[round(2.61*SR):]=0
-        voice[round(2.51*SR):round(2.61*SR)]*=np.linspace(1.,0.,4800)
+        path = voice_path or VOICE
+        if clue1 is None:
+            clue1 = json.loads(Path(path).with_name('standard-cues.json').read_text())['clue1']
+        voice = _opening_voice(path, n, clue1)
         mix+=(1.0 if family in STORIES else 1.04)*voice[:,None]
     mix[-720:]*=np.linspace(1.,0.,720)[:,None]
     return .88*np.tanh(mix*.986/.88),events
@@ -133,7 +157,8 @@ def write_pcm(path,pcm):
 def episode_audio(path, *, original, delta, recipe, voice_wav, meta):
     _,body=render_quiz_audio(path,original,voice_wav=voice_wav,return_pcm=True,sfx_log=meta['library_sfx'])
     cut=round(original['clue1']*SR)
-    opening, log=compose_intro(recipe,original['clue1']+delta,narrated=voice_wav is not None)
+    opening, log=compose_intro(recipe,original['clue1']+delta,narrated=voice_wav is not None,
+                                 voice_path=voice_wav,clue1=original['clue1'])
     for event in meta['library_sfx']:event['at']+=delta
     meta['library_sfx'][:0]=log
     # Bring the original first cue in before contact to preserve its consonant and attack.

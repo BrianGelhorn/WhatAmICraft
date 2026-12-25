@@ -21,16 +21,21 @@ def full(data):
     return sum(i.get('status')=='pending' for i in ap.rq.list_pending_videos(data)) >= limit
 
 
-def brief(data):
+def brief(data,arm='A'):
     if full(data):
         return {'status':'skipped_max_pending'}
     cards = inventory.catalog()
-    key, reason = ap.pick_next_block(data,cards,requested=ap.take_daily_selection(data))
+    if arm=='B':
+        used=ap.used_blocks(data)
+        key=next(k for k in cards if k not in used)
+        reason='next_unused'
+    else:
+        key, reason = ap.pick_next_block(data,cards,requested=ap.take_daily_selection(data))
     card = cards[key]
     uid = secrets.token_hex(10)
     root = data/'editorial'/uid
     root.mkdir(mode=0o700,parents=True)
-    plan = dict(key=key,reason=reason,card=card,created=time.time())
+    plan = dict(arm=arm,key=key,reason=reason,card=card,created=time.time())
     (root/'brief.json').write_text(json.dumps(plan))
     return dict(id=uid,key=key,answer=card['answer'],fixed_order=key in ('note_block','daylight_detector'),
                 facts=[dict(id=i,action=r['action'],fact=r['fact'],caption=r['caption'],
@@ -90,6 +95,9 @@ def run(data, uid, script, *, preview=False):
             raise ValueError('Ya se produjo ese bloque.')
         (root/'script.json').write_text(json.dumps(script,ensure_ascii=False))
         (root/'started').touch(exist_ok=False)
+        if plan['reason']=='next_unused':
+            from whatamicraft.studio.daily_ab import run as daily
+            return daily(data,plan.get('arm','A'),block=key,direction=clues,director=True)
         return ap.produce_one(data,block=key,direction=clues,allow_ai_copy=False,send_telegram=False)
 
 
@@ -97,8 +105,9 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument('op',choices=('brief','check','produce'))
     p.add_argument('uid',nargs='?')
+    p.add_argument('--arm',choices=['A','B'],default='A')
     args=p.parse_args()
-    result=brief(inventory.DATA) if args.op=='brief' else run(
+    result=brief(inventory.DATA,args.arm) if args.op=='brief' else run(
         inventory.DATA,args.uid or '',json.load(sys.stdin),preview=args.op=='check')
     print(json.dumps(result,ensure_ascii=False))
 

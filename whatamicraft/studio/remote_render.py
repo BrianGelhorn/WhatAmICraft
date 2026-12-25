@@ -169,21 +169,12 @@ def _sync_repo(cfg: dict, src_repo: Path, remote_repo: str) -> None:
         f"{cfg['host']}:{remote_repo}/deploy/",
         delete=False,
     )
-    audio_src = src / 'local' / 'audio' / 'edwin-arenas'
-    if audio_src.is_dir():
-        for sub in ('bank', 'intros'):
-            sub_dir = audio_src / sub
-            if sub_dir.is_dir():
-                _run_ssh(
-                    cfg,
-                    f'mkdir -p "$HOME"/{shlex.quote(remote_repo)}/local/audio/edwin-arenas/{sub}',
-                    timeout=20,
-                )
-                _rsync(
-                    cfg,
-                    str(sub_dir) + '/',
-                    f"{cfg['host']}:{remote_repo}/local/audio/edwin-arenas/{sub}/",
-                )
+    # Only curated, level-matched WAVs; never sync the private source collections.
+    for sub in ('edwin-arenas/bank', 'edwin-arenas/intros', 'minecraft/bank'):
+        sub_dir = src / 'local' / 'audio' / sub
+        if sub_dir.is_dir():
+            _run_ssh(cfg, f'mkdir -p "$HOME"/{shlex.quote(remote_repo)}/local/audio/{sub}', timeout=20)
+            _rsync(cfg, str(sub_dir) + '/', f"{cfg['host']}:{remote_repo}/local/audio/{sub}/")
 
 
 def _sync_narration(cfg: dict, data_dir: Path, block_key: str) -> None:

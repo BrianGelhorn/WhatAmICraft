@@ -46,11 +46,9 @@ class StandardPipelineTests(unittest.TestCase):
             speech = dict((k, text) for k, _, text in script_segments(card))
             for i, clue in enumerate(clues, 1):
                 self.assertEqual(speech[f'clue{i}'], clue['text'])
-                if clue['visual'] == 'macro':
-                    self.assertEqual((key, i), ('magma_block', 1))
-                else:
-                    self.assertEqual(clue['action'], clue['row']['action'])
-                    self.assertEqual(clue['text'], standard_copy(clue['row']))
+                self.assertEqual(clue['visual'], 'shot')
+                self.assertEqual(clue['action'], clue['row']['action'])
+                self.assertEqual(clue['text'], standard_copy(clue['row']))
         self.assertGreaterEqual(len(counts), 15)
         self.assertLess(max(counts.values()), sum(counts.values()) / 5)
 
@@ -126,3 +124,23 @@ class StandardPipelineTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+class ClueSafetyTests(unittest.TestCase):
+    def test_stored_macro_is_rejected(self):
+        from whatamicraft.engine.script.fragments import choreograph
+        card = check(compose(read())['magma_block'])
+        cues = build_cues(card)
+        cues['clues'][0]['visual'] = 'macro'
+        with self.assertRaisesRegex(ValueError,'textura retirada'):
+            build_cues(card,saved_clues=cues['clues'])
+        with self.assertRaisesRegex(ValueError,'textura retirada'):
+            choreograph(cues,'test',set())
+
+    def test_instrument_hits_match_animation_clock(self):
+        from whatamicraft.engine.sound.quiz_audio import note_block_events
+        from whatamicraft.engine.visual.challenge import NOTES
+        hits = list(note_block_events('strings',11.25,15.67))
+        self.assertEqual(len(hits),8)
+        for (at,hz),u in zip(hits,NOTES,strict=True):
+            self.assertAlmostEqual((at-11.25)*3/4.42,u)
+            self.assertGreater(hz,0)

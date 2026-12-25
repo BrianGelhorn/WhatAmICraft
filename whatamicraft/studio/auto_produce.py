@@ -117,7 +117,7 @@ def choose_thumbnail(data_dir, key, recipe):
                 seen.add(block)
                 counts[style][0] += 1
                 other = meta.get('intro_id')
-                if other in RECIPES and concept(other)==concept(recipe):counts[style][1]+=1
+                if recipe in RECIPES and other in RECIPES and concept(other)==concept(recipe):counts[style][1]+=1
             except (ValueError, OSError, AttributeError, TypeError):continue
     best = min(counts.values())
     return secrets.choice([s for s,n in counts.items() if n == best])
@@ -152,7 +152,7 @@ def make_contact_sheet(video_path: Path, out_png: Path) -> Path | None:
 def produce_one(data_dir: Path, *, block: str | None = None, allow_tts: bool = True,
                 allow_ai_copy: bool = True, send_telegram: bool = True, draft: bool = False,
                 force: bool = False, workers: int = 1, force_local: bool = False,
-                on_progress=None, copy_runner=None, resume=None, queued_only=False, direction=None) -> dict:
+                on_progress=None, copy_runner=None, resume=None, queued_only=False, direction=None, ab_variant=None) -> dict:
     def report(msg: str):
         if on_progress:
             try:
@@ -177,7 +177,7 @@ def produce_one(data_dir: Path, *, block: str | None = None, allow_tts: bool = T
         if not block and not allow_ai_copy and not send_telegram:
             block = take_daily_selection(data_dir)
         key, reason = pick_next_block(data_dir,cards,requested=block)
-        resume = attempts.create(data_dir,key,reason=reason,direction=direction,allow_tts=allow_tts,
+        resume = attempts.create(data_dir,key,reason=reason,direction=direction,ab_variant=ab_variant,allow_tts=allow_tts,
                                  allow_ai_copy=allow_ai_copy,send_telegram=send_telegram,
                                  draft=draft,workers=workers,force_local=force_local)['id']
     with attempts.locked(data_dir,resume) as job:
@@ -213,7 +213,8 @@ def _continue(data,cards,j,save,report,copy_runner,cfg):
             import hashlib
             j.update(custom=True,lines=[c['text'] for c in clues],
                      voice_id=hashlib.sha256(json.dumps(clues,sort_keys=True).encode()).hexdigest()[:16])
-        intro = j.get('intro') or intro_lab.reserve(data,'video')[0]
+        intro = ('reaction_v2' if opts.get('ab_variant') == 'B' else
+                 j.get('intro') or intro_lab.reserve(data,'video')[0])
         cover = j.get('cover') or choose_thumbnail(data,key,intro)
         current = rq.pending_videos_dir(data)/key/'review.json'
         baseline = json.loads(current.read_text())['sha256'] if current.exists() else ''
@@ -279,6 +280,12 @@ def _continue(data,cards,j,save,report,copy_runner,cfg):
         if not sheet.exists():
             make_contact_sheet(video,sheet)
         info=json.loads(meta.read_text())
+        if opts.get('ab_variant'):
+            arm = opts['ab_variant']
+            if (info.get('intro_id') == 'reaction_v2') != (arm == 'B'):
+                raise ValueError('La intro no corresponde a la variante A/B.')
+            info.update(ab_variant=arm, ab_test='hook-v2')
+            meta.write_text(json.dumps(info,indent=2)+'\n')
         copy=copy_gen.generate_ai_copy(key,card,info,data,allow_ai=opts.get('allow_ai_copy',True),
                                        runner=copy_runner)
         save(step='stage',copy=copy)

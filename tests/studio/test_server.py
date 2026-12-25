@@ -714,12 +714,12 @@ class LocalTests(unittest.TestCase):
         cfg = dict(ZERNIO_API_KEY='mock', ZERNIO_TIKTOK_ACCOUNT_ID='tt1')
         base_acc = dict(id='tt1', platform='tiktok', status='connected', isEnabled=True,
                         isActive=True, needsReconnection=False, username='test_tt',
-                        tokenExpiresAt='2099-01-01T00:00:00Z')
+                        # Zernio's own token TTL can look stale while it auto-refreshes.
+                        tokenExpiresAt='2020-01-01T00:00:00Z')
         for patch_fields, exc_type, msg in [
             ({'needsReconnection': True}, GrantExpired, 'reconexión'),
             ({'isActive': False}, Problem, 'desactivada'),
             ({'parkedAt': '2026-12-13T00:00:00Z'}, Problem, 'pausada'),
-            ({'tokenExpiresAt': '2020-01-01T00:00:00Z'}, GrantExpired, 'venció'),
         ]:
             c = Client(self.s.cfg, 'tiktok', config=cfg)
             with patch('social_api.call', return_value=dict(base_acc, **patch_fields)):

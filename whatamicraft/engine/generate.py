@@ -96,6 +96,8 @@ def select(keys, blocks, amount, seed):
     return result
 
 def run(cards, chosen, out, draft, workers, *, checkpoint=None, variation=None, voice='auto', take=0, epilogue=None, thumb_style='auto', embed_cover=True, keep_failed=False, intro=None):
+    if intro == 'reaction_v2':
+        embed_cover = False  # export the PNG, preserve the reaction on frame zero
     out.mkdir(parents=True,exist_ok=True)
     suffixes=('.mp4','.png','.json','.source.zip')
     jobs=[]

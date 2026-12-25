@@ -78,24 +78,43 @@ def buoy(c,u,row,mat):
         rect(c,524+237*sin(i*73),999-302*q,11,14,'ffb62d',.97-q*.95)
 
 def swatch(c,u,row,mat):
+    """Keep the historical action id. Paint a banner; never sample the answer."""
     from whatamicraft.engine.data.block_palettes import PIGMENTS
-    stand(c,u,mat,k=216)
-    dye=row['target']
-    for j,(key,col) in enumerate(PIGMENTS.items()):
-        a=2*pi*j/16+.51*u
-        x=540+342*cos(a)
-        y=941+257*sin(a)
-        chosen=key==dye
-        p=ease((u-.8)/.66)
-        if chosen:
-            glow(c,x,y,119,'fff9cc',.91*p)
-            for i in range(4):sparkle(c,x+69*cos(4*u+i*1.571),y+69*sin(4*u+i*1.571),12*p,WHITE)
-        size=31+p*(14 if chosen else -12)
-        rect(c,x-size-6,y-size-6,2*size+12,2*size+12,WHITE if chosen and p>.52 else INK)
-        rect(c,x-size,y-size,2*size,2*size,col)
-        rect(c,x-size,y-size,2*size,6,WHITE,.47)
-    if u>1.43:
-        label(c,dye.replace('_',' ').upper(),540,1270,46,'ffecad')
+    dye = row['target']
+    ink = PIGMENTS[dye]
+    rect(c,305,728,476,32,INK)
+    rect(c,310,732,466,16,'c78648')
+    rect(c,335,745,21,468,'95532d')
+    rect(c,335,745,8,468,'f2b765')
+    rect(c,298,1203,95,21,INK)
+    rect(c,368,752,375,364,INK)
+    rect(c,375,759,361,350,'dfd9c9' if dye == 'white' else 'fffaf0')
+    # Broad brush, three continuous passes, with the paint following its tip.
+    pos = 3*sat((u-.14)/1.86)
+    for j in range(3):
+        n = ease(sat(pos-j))
+        x = 375 if j != 1 else 736-361*n
+        rect(c,x,759+116*j,361*n,118,ink)
+    for x in (381,468,555,642,729):
+        rect(c,x,759,6,350,WHITE,.12)
+    j = min(2,int(pos))
+    f = ease(sat(pos-j))
+    x = 375+361*(1-f if j==1 else f)
+    y = 818+116*sum(ease(sat((pos-k+.12)/.24)) for k in (1,2))
+    c.save()
+    c.translate(x+90*ease(sat((u-2)/.35)),y-70*ease(sat((u-2)/.35)))
+    c.rotate(-.22)
+    rect(c,-8,-64,98,128,INK)
+    rect(c,0,-56,62,112,'ffe5ac')
+    rect(c,0,-56,26,112,ink)
+    rect(c,56,-55,29,110,'a8c9da')
+    rect(c,85,-25,123,50,INK)
+    rect(c,85,-18,116,36,'c77135')
+    rect(c,90,-15,106,7,'ffbc61')
+    c.restore()
+    if u>2:
+        label(c,dye.replace('_',' ').upper(),540,1260,59,'ffecad')
+        sparkle(c,749,752,38*sin(pi*sat((u-2)/.65)),WHITE)
 
 DRAW7={f.__name__:f for f in (timbre,vault,buoy,swatch)}
 def sounds(row):
