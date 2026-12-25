@@ -1,0 +1,6 @@
+[Unit]
+Description=Check local SSH handshake
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/ssh-guard
+TimeoutStartSec=15min

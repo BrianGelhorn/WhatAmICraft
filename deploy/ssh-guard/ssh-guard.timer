@@ -1,0 +1,8 @@
+[Unit]
+Description=Monitor SSH every minute
+[Timer]
+OnStartupSec=120
+OnUnitInactiveSec=60
+AccuracySec=2
+[Install]
+WantedBy=timers.target

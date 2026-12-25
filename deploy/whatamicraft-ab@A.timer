@@ -1,0 +1,8 @@
+[Unit]
+Description=WhatAmICraft daily hook A ART
+[Timer]
+OnCalendar=*-*-* 10:45:00 America/Argentina/Buenos_Aires
+Persistent=true
+AccuracySec=30s
+[Install]
+WantedBy=timers.target

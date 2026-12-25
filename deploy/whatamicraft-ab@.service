@@ -1,0 +1,10 @@
+[Unit]
+Description=WhatAmICraft daily hook %i (review only)
+After=network-online.target whatamicraft-telegram.service
+[Service]
+Type=oneshot
+WorkingDirectory=%h/WhatAmICraft
+Environment=PYTHONPATH=%h/WhatAmICraft
+ExecStart=/usr/bin/env bash %h/WhatAmICraft/deploy/runtime.sh /usr/bin/python3 -m whatamicraft.studio.daily_ab %i
+TimeoutStartSec=60min
+Nice=5
