@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><link rel="canonical" href="https://briangelhorn.github.io/WhatAmICraft/docs/data.html" />
+      <link rel="shortcut icon" href="img/favicon.ico" />
+    <title>Minecraft data - WhatAmICraft</title>
+    <link rel="stylesheet" href="css/theme.css" />
+    <link rel="stylesheet" href="css/theme_extra.css" />
+        <link href="assets/manual.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Minecraft data";
+        var mkdocs_page_input_path = "data.md";
+        var mkdocs_page_url = "/WhatAmICraft/docs/data.html";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="js/html5shiv.min.js"></script>
+    <![endif]--> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="index.html" class="icon icon-home"> WhatAmICraft
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="./search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="index.html">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="architecture.html">Architecture</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Production</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="production.html">From request to video</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="automation.html">AI and automation</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="publishing.html">Review and publishing</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="fragments.html">History and fragments (dev)</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Standard engine</span></p>
+              <ul class="current">
+                  <li class="toctree-l1"><a class="reference internal" href="engine.html">Script, visuals and sound</a>
+                  </li>
+                  <li class="toctree-l1 current"><a class="reference internal current" href="#">Minecraft data</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Reference</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="interfaces.html">Studio, Telegram and API</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="storage.html">Files and databases</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="code-map.html">Code map</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Operations</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="deployment.html">Installation and deployment</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="troubleshooting.html">Troubleshooting</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="recovery.html">Backup and recovery</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="testing.html">Testing and documentation</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">WhatAmICraft</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="index.html" class="icon icon-home" aria-label="Docs"></a></li>
+          <li class="breadcrumb-item">Standard engine</li>
+      <li class="breadcrumb-item active">Minecraft data</li>
+    <li class="wy-breadcrumbs-aside">
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="whatamicraft-engine-data">WhatAmICraft engine data<a class="headerlink" href="#whatamicraft-engine-data" title="Permanent link">&para;</a></h1>
+<p><strong>Standard is the only active format.</strong> The data package provides game data, clue rules, narration text, and palettes. It does not render scenes, mix audio, or publish videos.</p>
+<h2 id="files-and-responsibilities">Files and responsibilities<a class="headerlink" href="#files-and-responsibilities" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>catalog.json</code></td>
+<td>Curated episode cards: the block ID, answer, theme, and three preselected clues with English captions. A person or an AI can author these cards; the generator reads them but does not write them.</td>
+</tr>
+<tr>
+<td><code>block_catalog.py</code></td>
+<td>Loads and validates curated cards, resolves clue names to actions and variants, and assigns narration text and colors. Its coverage diagnostic reports possible animations but does not select episode clues.</td>
+</tr>
+<tr>
+<td><code>block_rules.json</code></td>
+<td>Defines clue rules, narration templates, and supported resources. It is edited in the repo, not regenerated during rendering or Minecraft synchronization.</td>
+</tr>
+<tr>
+<td><code>block_palettes.json</code> / <code>block_palettes.py</code></td>
+<td>Store and load the colors used for themes, wool, and resource artwork. Drawing colors are separate from the lists that determine resource eligibility.</td>
+</tr>
+<tr>
+<td><code>minecraft_data.json</code> / <code>minecraft_data.py</code></td>
+<td>The local Minecraft Java database and tools to extract, query, and update it. It includes blocks, tags, recipes, and ore host rocks. These files were previously named <code>knowledge.json</code> and <code>knowledge.py</code>.</td>
+</tr>
+<tr>
+<td><code>__init__.py</code></td>
+<td>Marks the Python package.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="how-clues-reach-standard">How clues reach Standard<a class="headerlink" href="#how-clues-reach-standard" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Curated cards:</strong> <code>catalog.json</code> chooses the clues. For example, sand uses <code>gravity</code>, <code>cactus</code>, and <code>dunes</code>. The catalog looks up <code>exceptions.facts.gravity</code>, checks that it applies to <code>sand</code>, and resolves it to the <code>fall</code> action. Defining a rule does not automatically add it to a card.</li>
+<li><strong>Generated cards:</strong> <code>whatamicraft/engine/planning/composer.py</code> combines Minecraft data with clue rules and supported animations. It scores combinations of three clues for mixed episodes and uses family templates for ores, resource blocks, and wool. <code>whatamicraft/engine/planning/difficulty.py</code> estimates which answers match each clue and how many remain.</li>
+<li><code>whatamicraft/engine/generate.py</code> collects the cards and passes them to the video pipeline. Normal generation reads the local database; it does not contact Mojang or require an AI to select clues.</li>
+</ul>
+<h2 id="sections-in-block_rulesjson">Sections in <code>block_rules.json</code><a class="headerlink" href="#sections-in-block_rulesjson" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong><code>schema</code></strong>: version of the file structure, not the Minecraft version.</li>
+<li><strong><code>exceptions.facts</code></strong>: clue definitions for curated cards. Each entry specifies eligible blocks, an action, a variant, and Standard narration. <strong><code>exceptions.fixed</code></strong> enforces the clue order for <code>daylight_detector</code> and <code>note_block</code>.</li>
+<li><strong><code>tag_clues</code></strong> (formerly <code>layer1_tags</code>): maps game tags to candidate clues. For example, <code>supports_cactus</code> suggests <code>grow → cactus</code>. <code>other</code> names a block that must exist in the dataset, <code>caption</code> is the base wording, <code>standard</code> is the narration, and <code>extra_evidence</code> adds references.</li>
+<li><strong><code>relations</code></strong>: clues defined for specific blocks, such as boats moving faster on blue ice. <code>roles</code> maps blocks to their wording, <code>needs</code> lists blocks that must exist in the dataset, and <code>source</code> records the reference.</li>
+<li><strong><code>gravity_blocks</code></strong> (formerly <code>layer2_physics</code>): identifies falling blocks for difficulty estimates and diagnostics. A member prefixed with <code>#</code> includes every block in that tag. This section does not create a clue on its own. The old layer names referred to diagnostic categories, not Standard pipeline stages.</li>
+<li><strong><code>rocks</code></strong>: maps internal ore-generation identifiers to the host rock shown in a clue.</li>
+<li><strong><code>metal</code></strong>: defines a special clue for five resource blocks, including emerald and diamond. Each entry contains an action, a variant, wording, and a source.</li>
+<li><strong><code>wool_colors</code></strong> and <strong><code>supported_resources</code></strong>: specify the wool colors and resources eligible for family clues. Wool color order matters because it determines how themes are assigned. The actual color values live in <code>block_palettes.json</code>.</li>
+<li><strong><code>copy_templates</code></strong> and <strong><code>note_source</code></strong>: provide fallback English narration and a reference for some instrument clues, respectively.</li>
+</ul>
+<p>Rules for glow, blast resistance, and flammability were removed because they only fed the diagnostic. The unused curated <code>glass</code> rule for sand was also removed. <strong>The generated glass-smelting clue for Red Sand still works.</strong></p>
+<h2 id="querying-and-updating-minecraft-data">Querying and updating Minecraft data<a class="headerlink" href="#querying-and-updating-minecraft-data" title="Permanent link">&para;</a></h2>
+<p>Run these commands from the repo root:</p>
+<pre><code class="language-bash"># Query the local database without modifying it
+python3 -m whatamicraft.engine.data.minecraft_data --block sand
+python3 -m whatamicraft.engine.data.minecraft_data --recipe glass
+
+# Import a local client JAR into a new database without running the game
+python3 -m whatamicraft.engine.data.minecraft_data --import-jar /path/to/client.jar --db local/minecraft_data-prueba.json
+
+# Check Mojang for a newer release; this may update the repo database
+python3 -m whatamicraft.engine.data.minecraft_data --sync
+</code></pre>
+<p><code>--sync</code> compares the local version against the latest stable release in Mojang's official manifest. If a newer release exists, it downloads or reuses a cached client JAR, verifies it against the published SHA-1, extracts the data without running Minecraft, and replaces the database after making a backup. It does not update <code>block_rules.json</code> or <code>catalog.json</code>.</p>
+<p>After syncing the database or editing clue rules, run:</p>
+<pre><code class="language-bash">python3 -m pytest -q tests/engine/test_block_catalog.py tests/engine/test_minecraft_data.py tests/engine/test_difficulty.py
+</code></pre>
+<h2 id="removed-fields">Removed fields<a class="headerlink" href="#removed-fields" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong><code>material</code></strong>: clue validation now uses the block ID. The renderer derives the visual representation without requiring a second field in the card.</li>
+</ul>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="engine.html" class="btn btn-neutral float-left" title="Script, visuals and sound"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="interfaces.html" class="btn btn-neutral float-right" title="Studio, Telegram and API">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+    
+      <span><a href="engine.html" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="interfaces.html" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = ".";</script>
+    <script src="js/theme_extra.js"></script>
+    <script src="js/theme.js"></script>
+      <script src="search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(false);
+        });
+    </script>
+
+</body>
+</html>

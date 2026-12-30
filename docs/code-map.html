@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><link rel="canonical" href="https://briangelhorn.github.io/WhatAmICraft/docs/code-map.html" />
+      <link rel="shortcut icon" href="img/favicon.ico" />
+    <title>Code map - WhatAmICraft</title>
+    <link rel="stylesheet" href="css/theme.css" />
+    <link rel="stylesheet" href="css/theme_extra.css" />
+        <link href="assets/manual.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Code map";
+        var mkdocs_page_input_path = "code-map.md";
+        var mkdocs_page_url = "/WhatAmICraft/docs/code-map.html";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="js/html5shiv.min.js"></script>
+    <![endif]--> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="index.html" class="icon icon-home"> WhatAmICraft
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="./search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="index.html">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="architecture.html">Architecture</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Production</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="production.html">From request to video</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="automation.html">AI and automation</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="publishing.html">Review and publishing</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="fragments.html">History and fragments (dev)</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Standard engine</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="engine.html">Script, visuals and sound</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="data.html">Minecraft data</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Reference</span></p>
+              <ul class="current">
+                  <li class="toctree-l1"><a class="reference internal" href="interfaces.html">Studio, Telegram and API</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="storage.html">Files and databases</a>
+                  </li>
+                  <li class="toctree-l1 current"><a class="reference internal current" href="#">Code map</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Operations</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="deployment.html">Installation and deployment</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="troubleshooting.html">Troubleshooting</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="recovery.html">Backup and recovery</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="testing.html">Testing and documentation</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">WhatAmICraft</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="index.html" class="icon icon-home" aria-label="Docs"></a></li>
+          <li class="breadcrumb-item">Reference</li>
+      <li class="breadcrumb-item active">Code map</li>
+    <li class="wy-breadcrumbs-aside">
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="code-map">Code map<a class="headerlink" href="#code-map" title="Permanent link">&para;</a></h1>
+<p>This map describes the tree of <strong>development</strong> production has a more flat engine layout (<code>whatamicraft/engine/*.py</code>) and not all new dev modules; the routes of this manual serve to understand responsibilities, not as a guarantee of parity.</p>
+<h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
+<pre><code class="language-text">WhatAmICraft/
+├── whatamicraft/
+│   ├── engine/            # Deterministic offline engine
+│   ├── studio/            # Local Studio, inventory, Telegram, publishing and tools
+│   └── paths.py           # Default local paths
+├── deploy/                # Private runtime, systemd units, prompts and cron registration
+├── tests/                 # Engine and Studio unit tests
+├── docs/                  # This MkDocs manual
+├── mkdocs.yml
+├── requirements-docs.txt
+└── local/                 # Git-ignored videos, voices, prototypes and research
+</code></pre>
+<h2 id="engine-whatamicraftengine">Engine (<code>whatamicraft/engine/</code>)<a class="headerlink" href="#engine-whatamicraftengine" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Package / file</th>
+<th>Liability</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>generate.py</code></td>
+<td>CLI input and coordination of selection, rendering, portage and verification</td>
+</tr>
+<tr>
+<td><code>data/</code></td>
+<td><code>catalog.json</code>, <code>block_rules.json</code>, <code>block_palettes.*</code>, <code>minecraft_data.*</code>, <code>block_catalog.py</code></td>
+</tr>
+<tr>
+<td><code>planning/composer.py</code></td>
+<td>Combine data and rules to propose episode cards and families</td>
+</tr>
+<tr>
+<td><code>planning/difficulty.py</code></td>
+<td>Valid clues and calculate difficulty funnel / spoilers</td>
+</tr>
+<tr>
+<td><code>script/quiz_cues.py</code></td>
+<td>Cues Standard, texts, themes and cached voice load</td>
+</tr>
+<tr>
+<td><code>script/fragments.py</code></td>
+<td>Choreography and reusable manifests by fact</td>
+</tr>
+<tr>
+<td><code>script/intro_specs.py</code>, <code>epilogue_specs.py</code>, <code>thumbnail_specs.py</code></td>
+<td>Intro, pits and covers</td>
+</tr>
+<tr>
+<td><code>script/timeline.py</code></td>
+<td>Video Constants (30 fps) and Time Utility</td>
+</tr>
+<tr>
+<td><code>formats/formats.py</code></td>
+<td><code>compile_quiz</code>: single via Standard / Edition 10</td>
+</tr>
+<tr>
+<td><code>visual/</code></td>
+<td>Table and parts: <code>quiz_layers</code>, <code>intro_motion</code>, <code>epilogues</code>, <code>clue_scene</code>, <code>shots/</code>, textures, art and covers</td>
+</tr>
+<tr>
+<td><code>sound/</code></td>
+<td><code>quiz_audio</code>, <code>intro_audio</code>, <code>sfx_library</code></td>
+</tr>
+<tr>
+<td><code>production/</code></td>
+<td><code>render.py</code> and <code>pipeline.py</code>: assembly FFmpeg and frames by shared memory</td>
+</tr>
+<tr>
+<td><code>quality/</code></td>
+<td><code>pacing_check.py</code> (rhythm and reading) and <code>verify.py</code> (MP4 verification)</td>
+</tr>
+</tbody>
+</table>
+<p>The clue and script modules should not import Cairo or sound; the engine should not import ElevenLabs or the web panel. The static audit <code>architecture.py</code> verifies the borders and compares against <code>architecture_baseline.json</code>.</p>
+<h2 id="studio-whatamicraftstudio">Studio (<code>whatamicraft/studio/</code>)<a class="headerlink" href="#studio-whatamicraftstudio" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Liability</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>server.py</code></td>
+<td>Local HTTP Studio, worker publishing/metrics, section and view API architecture/activity</td>
+</tr>
+<tr>
+<td><code>studio.html</code></td>
+<td>Local web interface; also includes accounts/Telegram/activity/architecture panels</td>
+</tr>
+<tr>
+<td><code>inventory.py</code></td>
+<td>Tryos inventory, card/media validation, classic reins tail and inventory CLI</td>
+</tr>
+<tr>
+<td><code>review_queue.py</code></td>
+<td>Colas <code>pending_review</code> / <code>pending_scenes</code>, staging, approval/rejection, scheduling and feedback</td>
+</tr>
+<tr>
+<td><code>social_api.py</code></td>
+<td>Network client: accounts, publication, statements, metrics and TikTok via Zernio</td>
+</tr>
+<tr>
+<td><code>copy_gen.py</code></td>
+<td>Title and description in English with AI, validation and fallback</td>
+</tr>
+<tr>
+<td><code>voice_synth.py</code></td>
+<td>ElevenLabs of Alex, cut by breaks and synchronized cues</td>
+</tr>
+<tr>
+<td><code>elevenlabs.py</code></td>
+<td>Local voice and credentials configuration for the narrative panel</td>
+</tr>
+<tr>
+<td><code>intro_lab.py</code></td>
+<td>Laboratory and catalogue of intros; history of choices/rejections</td>
+</tr>
+<tr>
+<td><code>remote_render.py</code></td>
+<td>Delegation of rein for SSH/rsync to Lenovo</td>
+</tr>
+<tr>
+<td><code>auto_produce.py</code></td>
+<td>Production Orchestra (voice, render, copy, staging, Telegram) with persistent attempts at dev</td>
+</tr>
+<tr>
+<td><code>editorial.py</code></td>
+<td>Daily order <code>brief/check/produce</code> with verified facts and top of pending items (without follow-up in production)</td>
+</tr>
+<tr>
+<td><code>attempts.py</code></td>
+<td>Persistent history, blocking and resumption of attempts (dev)</td>
+</tr>
+<tr>
+<td><code>fragment_review.py</code></td>
+<td>Notes/queue parts review and hash code file (dev)</td>
+</tr>
+<tr>
+<td><code>telegram_bot.py</code>, <code>telegram_api.py</code></td>
+<td>Bot of approvals, commands, callbacks, service health and Telegram HTTPS client</td>
+</tr>
+<tr>
+<td><code>activity.py</code></td>
+<td>Collector of only reading services, resources, OpenClaw runs, queues and written logs</td>
+</tr>
+<tr>
+<td><code>architecture.py</code>, <code>architecture_probe.py</code></td>
+<td>Static border audit and simulation/render isolated for view Architecture</td>
+</tr>
+<tr>
+<td><code>roadmap.py</code>, <code>roadmap.json</code></td>
+<td>Long-term plan and engine metrics calculation</td>
+</tr>
+<tr>
+<td><code>paths.py</code> (package root)</td>
+<td>Local routes <code>~/.local/share/whatamicraft</code> and cache</td>
+</tr>
+</tbody>
+</table>
+<h2 id="deployment-and-operations-deploy">Deployment and operations (<code>deploy/</code>)<a class="headerlink" href="#deployment-and-operations-deploy" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>runtime.sh</code></td>
+<td>Load the private uncompressed runtime and <code>render.env</code> with <code>WAC_RENDER_*</code> variables, then run the command</td>
+</tr>
+<tr>
+<td><code>deps.sh</code></td>
+<td>Download and decompress APT packages in <code>~/.local/opt/whatamicraft/runtime</code> without maintenance scripts</td>
+</tr>
+<tr>
+<td><code>install-minipc.sh</code></td>
+<td>Installs/updates user units and units; restart Studio and Telegram</td>
+</tr>
+<tr>
+<td><code>whatamicraft-studio.service</code>, <code>whatamicraft-telegram.service</code></td>
+<td>User systems units</td>
+</tr>
+<tr>
+<td><code>register-crons.sh</code></td>
+<td>Creates/recreates the two automations of OpenClaw</td>
+</tr>
+<tr>
+<td><code>daily-prompt.txt</code></td>
+<td>Propt of the daily lane, also loaded in the recorded task</td>
+</tr>
+<tr>
+<td><code>harden-minipc.sh</code></td>
+<td>Adjustments of boot/power and reboot permit (required root; not executed)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="testing-and-documentation">Testing and documentation<a class="headerlink" href="#testing-and-documentation" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>tests/engine/</code>: data, catalogue, composition, difficulty, rhythm, quiz, portades, animation, textures, epilogos, plan and engine contract.</li>
+<li><code>tests/studio/</code>: inventory, server, Telegram, queues, attempts, fragments, intros, voice, copy, remote render, activity, roadmap and architecture audit.</li>
+<li><code>tests/studio/test_architecture_contract.py</code>: fails if the audit detects new findings; the historical cycles of the baseline do not block.</li>
+<li><code>docs/</code> and <code>mkdocs.yml</code>: internal manual with strict validation of links.</li>
+</ul>
+<h2 id="recommended-reading-by-task">Recommended reading by task<a class="headerlink" href="#recommended-reading-by-task" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Change a clue or data: <a href="data.html">Data from Minecraft</a> and <a href="engine.html">Script, image and sound</a>.</li>
+<li>Play publication or Telegram: <a href="publishing.html">Review and publication</a> e <a href="interfaces.html">Interfaces</a>.</li>
+<li>Change the production flow: <a href="production.html">From button to video</a>, <a href="architecture.html#production-vs-development">Production against development</a> and <a href="architecture.html#risks-and-priorities">Risks</a>.</li>
+<li>Before deploying: <a href="deployment.html">Installation and deployment</a> and <a href="testing.html">Evidence</a>.</li>
+</ul>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="storage.html" class="btn btn-neutral float-left" title="Files and databases"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="deployment.html" class="btn btn-neutral float-right" title="Installation and deployment">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+    
+      <span><a href="storage.html" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="deployment.html" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = ".";</script>
+    <script src="js/theme_extra.js"></script>
+    <script src="js/theme.js"></script>
+      <script src="search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(false);
+        });
+    </script>
+
+</body>
+</html>

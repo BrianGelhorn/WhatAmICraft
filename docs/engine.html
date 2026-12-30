@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><link rel="canonical" href="https://briangelhorn.github.io/WhatAmICraft/docs/engine.html" />
+      <link rel="shortcut icon" href="img/favicon.ico" />
+    <title>Script, visuals and sound - WhatAmICraft</title>
+    <link rel="stylesheet" href="css/theme.css" />
+    <link rel="stylesheet" href="css/theme_extra.css" />
+        <link href="assets/manual.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Script, visuals and sound";
+        var mkdocs_page_input_path = "engine.md";
+        var mkdocs_page_url = "/WhatAmICraft/docs/engine.html";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="js/html5shiv.min.js"></script>
+    <![endif]--> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="index.html" class="icon icon-home"> WhatAmICraft
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="./search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="index.html">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="architecture.html">Architecture</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Production</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="production.html">From request to video</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="automation.html">AI and automation</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="publishing.html">Review and publishing</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="fragments.html">History and fragments (dev)</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Standard engine</span></p>
+              <ul class="current">
+                  <li class="toctree-l1 current"><a class="reference internal current" href="#">Script, visuals and sound</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="data.html">Minecraft data</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Reference</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="interfaces.html">Studio, Telegram and API</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="storage.html">Files and databases</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="code-map.html">Code map</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Operations</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="deployment.html">Installation and deployment</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="troubleshooting.html">Troubleshooting</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="recovery.html">Backup and recovery</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="testing.html">Testing and documentation</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">WhatAmICraft</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="index.html" class="icon icon-home" aria-label="Docs"></a></li>
+          <li class="breadcrumb-item">Standard engine</li>
+      <li class="breadcrumb-item active">Script, visuals and sound</li>
+    <li class="wy-breadcrumbs-aside">
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="script-visuals-and-sound">Script, visuals and sound<a class="headerlink" href="#script-visuals-and-sound" title="Permanent link">&para;</a></h1>
+<p><strong>Standard (Edition 10) is the only active format.</strong> The engine runs offline. It reads local data, builds and validates a plan, draws four layers with Cairo, synthesizes music and effects with NumPy and encodes the video with FFmpeg. It never queries Minecraft or an AI model during rendering.</p>
+<h2 id="standard-pipeline">Standard pipeline<a class="headerlink" href="#standard-pipeline" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Representative module (dev)</th>
+<th>What does it produce?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Data</td>
+<td><code>engine/data/</code></td>
+<td>Catalogue of episode cards, clue rules, palettes and Minecraft base</td>
+</tr>
+<tr>
+<td>Selection and difficulty</td>
+<td><code>engine/planning/</code></td>
+<td>Checks for spoilers and estimates the 3 → 2 → 1 difficulty curve</td>
+</tr>
+<tr>
+<td>Script and timing</td>
+<td><code>engine/script/quiz_cues.py</code></td>
+<td>Three clues, bridge, lock-in, reveal and call to action</td>
+</tr>
+<tr>
+<td>Fragments</td>
+<td><code>engine/script/fragments.py</code></td>
+<td>Movement and staging reusable for fact</td>
+</tr>
+<tr>
+<td>Format</td>
+<td><code>engine/formats/formats.py</code></td>
+<td><code>compile_quiz</code>: compiles the episode, chooses intro/payoff template and applies variation</td>
+</tr>
+<tr>
+<td>Rhythm Validation</td>
+<td><code>engine/quality/pacing_check.py</code></td>
+<td>Metric and rhythm, reading and sound continuity failures</td>
+</tr>
+<tr>
+<td>Image</td>
+<td><code>engine/visual/</code></td>
+<td>Fund, block/scene, ASMR and text/HUD effects</td>
+</tr>
+<tr>
+<td>Sound</td>
+<td><code>engine/sound/</code></td>
+<td>Music 116 BPM, SFX library or synthesis, mix with voice</td>
+</tr>
+<tr>
+<td>Test</td>
+<td><code>engine/production/</code></td>
+<td>Renderize frames by shared memory and write MP4 with FFmpeg</td>
+</tr>
+<tr>
+<td>Control</td>
+<td><code>engine/quality/verify.py</code></td>
+<td>Check the final file delivered</td>
+</tr>
+</tbody>
+</table>
+<p>In production the tree is flat (<code>whatamicraft/engine/*.py</code>), not the dev packages. The functional contract is similar, but the routes and the compatibility of options must be verified before assuming equivalence. <a href="architecture.html#production-vs-development">Production against development</a>.</p>
+<h2 id="pacing-and-structure">Pacing and structure<a class="headerlink" href="#pacing-and-structure" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Duration:</strong> between 15 and 30 seconds, 30 fps, 1080 × 1920 (there is draft variant at 540 × 1920 for review), video H.264 <code>yuv420p</code> and stereo AAC audio.</li>
+<li><strong>Structure:</strong> intro with mysterious block, three clues with score 3, 2 and 1, window of memory (got it?), block revelation and call to comment on score.</li>
+<li><strong>Track:</strong> Three facts verified per episode. The catalogue can set order for special blocks as <code>note_block</code> and <code>daylight_detector</code>; in the rest it is ordered from greater to less difficulty.</li>
+<li><strong>Cognitive rhythm:</strong> <code>pacing_check</code> valid speech speed (135-205 WPM), processing breaks, clue separation, memory window, minimum on-screen stay, text reading speed and audio continuity. The render does not advance if the plan fails.</li>
+<li><strong>Voice:</strong> Alex is synthesized outside the engine (<code>voice_synth</code>) and the engine reads the WAV and the cached times. Without available take, it can render instrumental with <code>voice=off</code>; in production the flow asks the voice before.</li>
+<li><strong>Visual focus:</strong> Each clue has a single visible action and physical support; the times, curves and positions are deterministic from the tab, the variant and stable seeds.</li>
+</ul>
+<h2 id="the-four-visual-layers">The four visual layers<a class="headerlink" href="#the-four-visual-layers" title="Permanent link">&para;</a></h2>
+<p><code>quiz_layers.compose_frame</code> each table is composed of four inspected steps:</p>
+<ol>
+<li><strong>Fund:</strong> sky, thematic glow, voxel horizon and cavern edge with parallax.</li>
+<li><strong>Subject:</strong> mysterious cube, macro lens, animated scene of the clue or revealed specimen.</li>
+<li><strong>Effects:</strong> rays, aura, bubbles/embers, focus ring, lock load and disclosure square brackets.</li>
+<li><strong>Overlay:</strong> headline, three-clue HUD, score marker and CTA.</li>
+</ol>
+<p>The audio has separate buses: music, SFX and voice. The music uses kalimba/marimba, sub- bass and shaker to 116 BPM; accents use the private library if it exists or local synthesis. With voice, music and SFX go down by sidechain to avoid covering the clues.</p>
+<h2 id="generation-inputs-and-outputs">Generation inputs and outputs<a class="headerlink" href="#generation-inputs-and-outputs" title="Permanent link">&para;</a></h2>
+<p>The generator CLI allows a block to be produced to a local directory without taking inventory or publishing. For example:</p>
+<pre><code class="language-bash">python3 -m whatamicraft.engine.generate --block magma_block --out local/prototipos/test-magma
+</code></pre>
+<p>It produces a threesome:</p>
+<ul>
+<li><code>WhatAmICraft-&lt;block&gt;.json</code>: file, edition, <code>style</code>, <code>seconds</code>, <code>bpm</code>, lines, facts, intro, remate, <code>fragments</code>, variant and <code>source_hash</code>.</li>
+<li><code>WhatAmICraft-&lt;block&gt;.png</code>: cover 1080 × 1920.</li>
+<li><code>WhatAmICraft-&lt;block&gt;.mp4</code>: video validated.</li>
+<li>In dev and in the review flow, <code>WhatAmICraft-&lt;block&gt;.source.zip</code> is also generated with the engine sources that produced the render; it does not contain voices, textures, audio or secrets. It is archived by hash in <code>fragment-library/sources/</code> when it is reviewed, but it is not decompressed or automatically executed.</li>
+<li><code>contact-sheet.png</code>: view 3 × 2 of visual control, generated by the production flow.</li>
+</ul>
+<h2 id="variants-covers-and-intros">Variants, covers and intros<a class="headerlink" href="#variants-covers-and-intros" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Thumbnails:</strong> Six styles (<code>split_peek</code>, <code>macro_zoom</code>, <code>versus_bait</code>, <code>danger_clue</code>, <code>close_up</code>, <code>case_file</code>) plus the original. The title and hook are derived from the tab; <code>copy_gen</code> / Studio validate that there are no spoilers and allow the cover to be changed before publishing. The MP4 can reembed the table 0 of the chosen cover before uploading it.</li>
+<li><strong>Intra:</strong> recipes with concept, text and times; the script is readjusted (<code>retime</code>) when entering the intro and revalidated. <code>intro_lab</code> allows to reserve, preview and set inters; the demos are reviewed by Telegram.</li>
+<li><strong>Remates:</strong> reusable parts by family or trait; <code>epilogue_specs</code> and <code>visual/epilogues.py</code> choose a compatible one. The creative workshop can propose new outings.</li>
+<li><strong>Variation:</strong> <code>--variation</code> controls the setting and seed; it does not guarantee an identical file bit to bit. To keep a revised piece, variant, intro, override and take are passed.</li>
+</ul>
+<h2 id="output-validation">Output validation<a class="headerlink" href="#output-validation" title="Permanent link">&para;</a></h2>
+<p><code>verify.py</code> inspects the final MP4 with <code>ffprobe</code> / <code>ffmpeg</code>: codecs, resolution, 9:16 ratio, duration, picture rate, audio, and video and audio decoding to reject black, frozen or silent sections. <code>inventory.validate</code> also requires cover 1080 × 1920, file equal to the current catalog, <code>draft</code> disabled and Edition 10 Standard before accepting a file for review or publication.</p>
+<p>These checks do not replace human review of content, text, spoilers or frame: therefore, all render ends in revision.</p>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="fragments.html" class="btn btn-neutral float-left" title="History and fragments (dev)"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="data.html" class="btn btn-neutral float-right" title="Minecraft data">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+    
+      <span><a href="fragments.html" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="data.html" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = ".";</script>
+    <script src="js/theme_extra.js"></script>
+    <script src="js/theme.js"></script>
+      <script src="search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(false);
+        });
+    </script>
+
+</body>
+</html>

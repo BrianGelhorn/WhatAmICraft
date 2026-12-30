@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><link rel="canonical" href="https://briangelhorn.github.io/WhatAmICraft/docs/recovery.html" />
+      <link rel="shortcut icon" href="img/favicon.ico" />
+    <title>Backup and recovery - WhatAmICraft</title>
+    <link rel="stylesheet" href="css/theme.css" />
+    <link rel="stylesheet" href="css/theme_extra.css" />
+        <link href="assets/manual.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Backup and recovery";
+        var mkdocs_page_input_path = "recovery.md";
+        var mkdocs_page_url = "/WhatAmICraft/docs/recovery.html";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="js/html5shiv.min.js"></script>
+    <![endif]--> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="index.html" class="icon icon-home"> WhatAmICraft
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="./search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="index.html">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="architecture.html">Architecture</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Production</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="production.html">From request to video</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="automation.html">AI and automation</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="publishing.html">Review and publishing</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="fragments.html">History and fragments (dev)</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Standard engine</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="engine.html">Script, visuals and sound</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="data.html">Minecraft data</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Reference</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="interfaces.html">Studio, Telegram and API</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="storage.html">Files and databases</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="code-map.html">Code map</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Operations</span></p>
+              <ul class="current">
+                  <li class="toctree-l1"><a class="reference internal" href="deployment.html">Installation and deployment</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="troubleshooting.html">Troubleshooting</a>
+                  </li>
+                  <li class="toctree-l1 current"><a class="reference internal current" href="#">Backup and recovery</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="testing.html">Testing and documentation</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">WhatAmICraft</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="index.html" class="icon icon-home" aria-label="Docs"></a></li>
+          <li class="breadcrumb-item">Operations</li>
+      <li class="breadcrumb-item active">Backup and recovery</li>
+    <li class="wy-breadcrumbs-aside">
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="backup-and-recovery">Backup and recovery<a class="headerlink" href="#backup-and-recovery" title="Permanent link">&para;</a></h1>
+<p>Recovery requires the code, media inventory, publishing state, account configuration, OpenClaw tasks and recorded voice takes. <strong>The audit did not include a restore test.</strong> These procedures require authorization and validation in an isolated environment.</p>
+<h2 id="what-to-back-up-first">What to back up first<a class="headerlink" href="#what-to-back-up-first" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Priority</th>
+<th>Date</th>
+<th>Location / observation</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Critical</td>
+<td>Account and boto configuration</td>
+<td><code>accounts.json</code>, <code>telegram.json</code>, <code>narration/elevenlabs.json</code>, <code>render.env</code></td>
+<td>Without credentials it is not published, not verified or synthesized. It must be kept encrypted and separated from common data</td>
+</tr>
+<tr>
+<td>Critical</td>
+<td>State of publication</td>
+<td><code>social.sqlite3</code> (with WAL/SHM consistent)</td>
+<td>Contains reservations, remote IDs, phases and metrics. Restoring an old blind copy can double publications</td>
+</tr>
+<tr>
+<td>Critical</td>
+<td>Inventory and queues</td>
+<td><code>pending_review/</code>, <code>pending_scenes/</code>, <code>ready/</code>, <code>published/</code>, <code>rejected/</code></td>
+<td>Approved videos, pending items and final file</td>
+</tr>
+<tr>
+<td>Critical</td>
+<td>Living configuration of OpenClaw</td>
+<td>Database/state of the gateway and list of automations</td>
+<td>The prompt and the registered tasks do not live only in Git</td>
+</tr>
+<tr>
+<td>High</td>
+<td>Voice-taking</td>
+<td><code>narration/alex/</code> and cache directed</td>
+<td>Replacing them consumes credits and time</td>
+</tr>
+<tr>
+<td>High</td>
+<td>Code and Prompts</td>
+<td>Git of both machines more difff local changes, <code>deploy/daily-prompt.txt</code>, <code>editorial.py</code></td>
+<td>The two copies have unconfirmed changes</td>
+</tr>
+<tr>
+<td>High</td>
+<td>Workshop data and history (dev)</td>
+<td><code>attempts/</code>, <code>fragment-review.sqlite3</code>, <code>fragment-library/</code>, <code>intro-history.sqlite3</code>, worktrees</td>
+<td>Resumption and review by parties</td>
+</tr>
+<tr>
+<td>Average</td>
+<td>Existing Logs and Copies</td>
+<td><code>backup-daily-*</code>, journals</td>
+<td>Diagnosis and possible partial recovery; check integrity before trusting</td>
+</tr>
+</tbody>
+</table>
+<p>Backups should not be on the same disk or exposed in a repository or public service. A backup with tokens should be encrypted and restricted.</p>
+<h2 id="consistent-sqlite-backups">Consistent SQLite backups<a class="headerlink" href="#consistent-sqlite-backups" title="Permanent link">&para;</a></h2>
+<p>Do not copy an active <code>social.sqlite3</code> database without its WAL files. The following example reads from a read-only connection using the SQLite backup API. Choose a new, private destination before running it:</p>
+<pre><code class="language-bash">python3 - &lt;&lt;'PY'
+import sqlite3
+from pathlib import Path
+src = Path.home() / '.local/share/whatamicraft' / 'social.sqlite3'
+dst = Path('/tmp/opencode/whatamicraft-social-backup.sqlite3')  # example destination; verify before use
+dst.parent.mkdir(parents=True, exist_ok=True)
+con = sqlite3.connect(f'file:{src}?mode=ro', uri=True)
+try:
+    out = sqlite3.connect(dst)
+    with out:
+        con.backup(out)
+    out.close()
+finally:
+    con.close()
+print(dst, dst.stat().st_size)
+PY
+</code></pre>
+<p>This <strong>Write the destination file</strong> but does not change the production database. Run it only in an authorized window and verify that the resulting file can be opened with <code>PRAGMA integrity_check</code>. Do the same with <code>intro-history.sqlite3</code>, <code>fragment-review.sqlite3</code> (dev) and the OpenClaw gateway base if applicable.
+This <strong>writes the destination file</strong> without modifying the production database. Run it only during an authorized maintenance window. Open the result and run <code>PRAGMA integrity_check</code>. Repeat for <code>intro-history.sqlite3</code>, <code>fragment-review.sqlite3</code> (dev) and the OpenClaw gateway database where applicable.
+For the rest of the directory, use a copy tool that preserves temporary permissions and excludes:
+<code>rsync -a</code> or <code>tar</code> to a protected destination, with an explicit list. Check the free space before and do not copy <code>lab-renders/</code> if not needed.</p>
+<h2 id="proposed-restore-procedure">Proposed restore procedure<a class="headerlink" href="#proposed-restore-procedure" title="Permanent link">&para;</a></h2>
+<p>Never restore over production without authorization and without first preserving the current state. Steps:</p>
+<ol>
+<li><strong>Freeze activity and record the current state.</strong> Confirm no render, upload, agent run or approval is in progress. Record service status, branch, commit and local changes. Back up even a damaged installation: it may contain newer remote IDs.</li>
+<li><strong>Stop only the necessary services.</strong> Stop the Studio and Telegram user services to prevent writes during recovery. Leave the OpenClaw gateway running unless restoring its state.</li>
+<li><strong>Restore to a test directory first.</strong> Run <code>PRAGMA integrity_check</code>, compare post counts by phase and verify referenced videos. Only then restore the data directory with the correct permissions (<code>0700</code> for directories and <code>0600</code> for secrets).</li>
+<li><strong>Reconcile <code>social.sqlite3</code>.</strong> Check each platform for posts published since the backup. Never resubmit a reservation that may have gone live. If only local state was lost, linking confirmed posts manually can be safer than restoring an outdated queue.</li>
+<li><strong>Restore complete videos.</strong> Restore the matching trio (<code>.json</code>, <code>.png</code>, <code>.mp4</code>) and <code>review.json</code>. An incomplete set fails <code>inventory.validate</code>. Never pair a backed-up MP4 with a different catalog card.</li>
+<li><strong>Restore configuration.</strong> Restrict access to <code>telegram.json</code> and <code>accounts.json</code>. Verify credentials through Studio or account checks. Never print them. Rotate any credentials suspected of exposure.</li>
+<li><strong>Start one service at a time.</strong> Start Studio first and verify the publishing pause state before proceeding. Start Telegram next. Check logs, <code>/hello</code>, queues and accounts before enabling publishing.</li>
+<li><strong>Verify OpenClaw.</strong> If the gateway was lost, check registered jobs. Only recreate them with permission: <code>register-crons.sh</code> removes and recreates jobs by name. Verify schedules and models and check for unintended runs.</li>
+</ol>
+<h2 id="recover-code-and-local-changes">Recover code and local changes<a class="headerlink" href="#recover-code-and-local-changes" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Before any update or rollback, save <code>git diff</code>, <code>git diff --cached</code>, the list of untracked files and a copy of the checkout, including <code>editorial.py</code> and <code>deploy/daily-prompt.txt</code>.</li>
+<li>To go back, use a revised branch or commit and apply a controlled change; do not make <code>reset --hard</code> or <code>clean</code> on the production checkout.</li>
+<li>The Lenovo copy is regenerated from the mini PC in each work and may contain any remaining or a different version. Do not use it as code or private data back-up.</li>
+<li>If the development check was lost, private data and published videos are still on the mini PC; they are not on Git.</li>
+</ul>
+<h2 id="recover-an-interrupted-run">Recover an interrupted run<a class="headerlink" href="#recover-an-interrupted-run" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Production:</strong> If the video did not reach <code>pending_review</code>, review order <code>editorial/&lt;id&gt;/</code> and the logs. An order is over 60 minutes and cannot be reused twice; do not edit <code>started</code> to force the same ID. A new attempt can reuse the cached voice, but consumes another execution and possibly render.</li>
+<li><strong>Dev:</strong> <code>attempts/&lt;id&gt;/state.json</code> retains the stage. An interrupted attempt is paused; it can be inspected and continued with <code>python3 -m whatamicraft.studio.auto_produce --resume ID</code> (Operation that can synthesize voice or render; it requires authorization). If the render failed, it is repeated from a saved script and audio; if the copy or delivery failed, the render is kept.</li>
+<li><strong>Part-by-part review (dev):</strong> the notes are tied to the MP4 hash. If another version is generated, the previous notes are not moved alone and remain as a history; see <a href="fragments.html">History and fragments (dev)</a>.</li>
+<li><strong>Scenes from the workshop:</strong> If a demo was rejected, the branch and worktree can continue in <code>lab-worktrees/</code>. Read <code>scene.json</code> and feedback before deciding whether to retake or to discard.</li>
+</ul>
+<h2 id="post-recovery-checks">Post-recovery checks<a class="headerlink" href="#post-recovery-checks" title="Permanent link">&para;</a></h2>
+<ul>
+<li>The listed tails and <code>social.sqlite3</code> counts match what is expected.</li>
+<li><code>/hello</code> responds and all three services are active.</li>
+<li>The accounts are verified without token errors.</li>
+<li>There are no unexpected <code>review</code> posts or ongoing uploads.</li>
+<li>Automations exist, are enabled and there is no run fired by restoration.</li>
+<li>A restoration test copy was performed in an isolated environment, not just in production.</li>
+</ul>
+<h2 id="mini-pc-ssh-watchdog">Mini PC SSH watchdog<a class="headerlink" href="#mini-pc-ssh-watchdog" title="Permanent link">&para;</a></h2>
+<p>On Debian, run the following commands from the repository root:</p>
+<pre><code class="language-bash">sudo install -m 755 deploy/ssh-guard/ssh-guard /usr/local/sbin/
+sudo install -m 644 deploy/ssh-guard/ssh-guard.{service,timer} /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now ssh-guard.timer
+sudo systemctl start ssh-guard.service
+sudo journalctl -u ssh-guard.service -n 10
+systemctl list-timers ssh-guard.timer
+</code></pre>
+<p>Verify that the journal reports <code>SSH OK</code>. If a user timer already exists, disable it with <code>systemctl --user disable --now ssh-guard.timer</code>. Stop the system timer before planned maintenance and restart it afterwards.</p>
+<p>The watchdog checks the SSH service and key exchange at <code>127.0.0.1:22</code> every minute. This check covers neither LAN connectivity nor authentication.</p>
+<p>After two consecutive failures, the watchdog attempts to enable, start or restart SSH. From the third failure it can reinstall <code>openssh-server</code>. From the fifth it can reboot the host if SSH remains enabled and unresponsive. Reinstallation and reboot have independent 24-hour limits recorded in <code>/var/lib/ssh-guard</code>. The watchdog preserves local configuration, so invalid settings may require console access.</p>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="troubleshooting.html" class="btn btn-neutral float-left" title="Troubleshooting"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="testing.html" class="btn btn-neutral float-right" title="Testing and documentation">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+    
+      <span><a href="troubleshooting.html" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="testing.html" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = ".";</script>
+    <script src="js/theme_extra.js"></script>
+    <script src="js/theme.js"></script>
+      <script src="search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(false);
+        });
+    </script>
+
+</body>
+</html>

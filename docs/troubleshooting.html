@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><link rel="canonical" href="https://briangelhorn.github.io/WhatAmICraft/docs/troubleshooting.html" />
+      <link rel="shortcut icon" href="img/favicon.ico" />
+    <title>Troubleshooting - WhatAmICraft</title>
+    <link rel="stylesheet" href="css/theme.css" />
+    <link rel="stylesheet" href="css/theme_extra.css" />
+        <link href="assets/manual.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Troubleshooting";
+        var mkdocs_page_input_path = "troubleshooting.md";
+        var mkdocs_page_url = "/WhatAmICraft/docs/troubleshooting.html";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="js/html5shiv.min.js"></script>
+    <![endif]--> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="index.html" class="icon icon-home"> WhatAmICraft
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="./search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="index.html">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="architecture.html">Architecture</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Production</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="production.html">From request to video</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="automation.html">AI and automation</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="publishing.html">Review and publishing</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="fragments.html">History and fragments (dev)</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Standard engine</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="engine.html">Script, visuals and sound</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="data.html">Minecraft data</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Reference</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="interfaces.html">Studio, Telegram and API</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="storage.html">Files and databases</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="code-map.html">Code map</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Operations</span></p>
+              <ul class="current">
+                  <li class="toctree-l1"><a class="reference internal" href="deployment.html">Installation and deployment</a>
+                  </li>
+                  <li class="toctree-l1 current"><a class="reference internal current" href="#">Troubleshooting</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="recovery.html">Backup and recovery</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="testing.html">Testing and documentation</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">WhatAmICraft</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="index.html" class="icon icon-home" aria-label="Docs"></a></li>
+          <li class="breadcrumb-item">Operations</li>
+      <li class="breadcrumb-item active">Troubleshooting</li>
+    <li class="wy-breadcrumbs-aside">
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h1>
+<p>These checks are read-only. Service restarts, renders, <code>send-pending</code>, publication retries and file deletion require evidence and authorization. Exclude tokens, <code>accounts.json</code>, <code>telegram.json</code>, <code>render.env</code> and private messages from diagnostic reports.</p>
+<h2 id="quick-reference">Quick reference<a class="headerlink" href="#quick-reference" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Symptoms</th>
+<th>Start with</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Studio does not open or give connection error</td>
+<td><a href="#services-and-studio">Services and Studio</a></td>
+</tr>
+<tr>
+<td>A video does not come out or the remote render fails</td>
+<td><a href="#lenovo-not-responding">Lenovo not responding</a></td>
+</tr>
+<tr>
+<td>The bot doesn't answer or the pending item doesn't come</td>
+<td><a href="#telegram-bot">Bot Telegram</a></td>
+</tr>
+<tr>
+<td>The daily task was not carried out</td>
+<td><a href="#openclaw-and-automation">OpenClaw and automation</a></td>
+</tr>
+<tr>
+<td>A post was jammed, duplicated or in review</td>
+<td><a href="#stalled-posts">Publications</a></td>
+</tr>
+<tr>
+<td>The mini PC is slow, frozen or left without a disk</td>
+<td><a href="#mini-pc-resources">Mini PC resources</a></td>
+</tr>
+<tr>
+<td>Voice was spent or Alex shots missing</td>
+<td><a href="#narration-and-cache">Voice and cache</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="services-and-studio">Services and Studio<a class="headerlink" href="#services-and-studio" title="Permanent link">&para;</a></h2>
+<p>In the mini PC:</p>
+<pre><code class="language-bash">systemctl --user status whatamicraft-studio.service whatamicraft-telegram.service openclaw-gateway.service --no-pager
+systemctl --user show whatamicraft-studio.service whatamicraft-telegram.service -p MainPID -p NRestarts -p ActiveState -p WorkingDirectory
+loginctl show-user &quot;$USER&quot; -p Linger
+journalctl --user -u whatamicraft-studio.service -n 80 --no-pager
+journalctl --user -u whatamicraft-telegram.service -n 80 --no-pager
+</code></pre>
+<p>Check that Studio responds locally without looking at the token:</p>
+<pre><code class="language-bash">ss -ltnp 2&gt;/dev/null | grep 8767 || true
+curl -sS --max-time 5 http://127.0.0.1:8767/hello
+</code></pre>
+<p>If <code>/hello</code> responds locally but Studio is unreachable from the development machine, check the <a href="interfaces.html#open-studio">SSH tunnel</a>. If the service is <code>failed</code>, <code>NRestarts</code> increases or the port is unavailable, inspect recent journal entries, the runtime path and dependencies. Record any active upload and defer restarts until it finishes.</p>
+<h2 id="lenovo-not-responding">Lenovo not responding<a class="headerlink" href="#lenovo-not-responding" title="Permanent link">&para;</a></h2>
+<p>The Lenovo is the render node (<code>whatamicraft@192.168.0.202</code>). A failure is seen as SSH error, timeout or failed remote render; the directed production <strong>No.</strong> does local fallback (<code>WAC_RENDER_FALLBACK=0</code>).</p>
+<p>From the mini PC, without showing the key:</p>
+<pre><code class="language-bash">ssh -o ConnectTimeout=5 whatamicraft@192.168.0.202 hostname
+</code></pre>
+<p>If the bot does not respond:</p>
+<ol>
+<li>Confirm that the Lenovo is on, in network and that the IP did not change.</li>
+<li>In the mini PC, check that <code>render.env</code> exists and has the expected variables without printing the key; check that the referenced SSH key exists and has private permits.</li>
+<li>Review basic connectivity and, if possible, the state of SSH in Lenovo.</li>
+<li>Search Studio / OpenClaw on logs the exact <code>remote_render</code> error and if a half-job was left on <code>~/render-jobs/</code> remote. Do not assume that that directory is backup.</li>
+<li>If the Lenovo returns, give up only when the operator authorizes it. A video that did not reach <code>pending_review</code> still does not exist for review; nothing is published for a failed render.</li>
+</ol>
+<p>The Lenovo must not load the heavy render on the mini PC as an improvised replacement: the mini PC has little memory and the local render can affect services. If <code>--local</code> is authorized or the fallback is changed, do so with memory tracking.</p>
+<h2 id="telegram-bot">Telegram bot<a class="headerlink" href="#telegram-bot" title="Permanent link">&para;</a></h2>
+<p>Symbol: the bot does not answer, they do not arrive pending or respond late.</p>
+<ul>
+<li>Check <code>whatamicraft-telegram.service</code> and its journal as described above.</li>
+<li>Confirm that <code>telegram.json</code> exists with private permits and that the bot is not on pause or blocked by another process. <strong>Do not print the token</strong>: inspect only field or boolean names with a secure script.</li>
+<li>Check that there are no two instances of the boot or offset or network errors.</li>
+<li>Since Telegram, <code>/estado</code> shows services, automations, tail and race. <code>/pendientes</code> only resends items in state <code>pending</code>; if a video was approved or rejected, it does not reappear.</li>
+<li>If a callback fails, the message usually says the error; do not repeat the click on an approval or reprogramming without knowing if the operation was applied. First consult the queues and <code>social.sqlite3</code> in read-only mode.</li>
+</ul>
+<h2 id="openclaw-and-automation">OpenClaw and automation<a class="headerlink" href="#openclaw-and-automation" title="Permanent link">&para;</a></h2>
+<p>Symbol: no new video at the scheduled time or workshop does not run.</p>
+<ul>
+<li>Check <code>openclaw-gateway.service</code> and his logs.</li>
+<li>See that the tasks <code>whatamicraft-daily-video</code> (10:00 ART) and <code>whatamicraft-creative-lab</code> (Tuesday and Friday 04:00 ART) exist, are enabled and keep their models/schedules. The Study Activity view reads the basis of OpenClaw in read mode only and is the safest way to look at rushes and results.</li>
+<li>Distinguish between <strong>not implemented</strong> (gateway, cron, time zone, automation status) and <strong>task performed with error</strong> (model, timeout, production command, remote render, <code>skipped_max_pending</code>).</li>
+<li>Check the queue: if there are <code>max_pending</code> videos waiting for approval, <code>editorial brief</code> returns <code>skipped_max_pending</code> per design.</li>
+<li>Remember that the live prompt may differ from <code>deploy/daily-prompt.txt</code>. Do not run <code>register-crons.sh</code> as a diagnosis: it erases and recends tasks.</li>
+</ul>
+<h2 id="stalled-posts">Stalled posts<a class="headerlink" href="#stalled-posts" title="Permanent link">&para;</a></h2>
+<p>Symbol: a post does not appear published, appears in <code>review</code>, it was left in <code>processing</code> or there is suspicion of duplication.</p>
+<ol>
+<li>See in reading only <code>social.sqlite3</code> and see phases, <code>remote</code>, <code>error</code>, <code>updated</code> and <code>due</code> per block and network (see <a href="storage.html">Persistence</a>).</li>
+<li>Look at the real social account before any action. A transport error in <code>uploading</code> / <code>finishing</code> / <code>processing</code> may have left the video posted even if the database has no confirmation.</li>
+<li>Check the journal of Studio and the state of pause (<code>flags.paused</code>). If Studio is paused, the reservations are not issued.</li>
+<li>If the account expired (<code>GrantExpired</code>), <code>uid</code> / <code>name</code> was deleted and reconnect/verify the account was required in Studio before retrying.</li>
+<li>If the post is <code>review</code> with token/permission error, do not insist with reattempts; correct the account or permissions.</li>
+<li>If it is already published with remote ID, use <strong>Vinular</strong> in Studio to move to <code>live</code> with actual date and URL; do not retry. If the video was posted out and there is no row, it can also be linked.</li>
+<li><strong>TikTok:</strong> review the <a href="publishing.html#tiktok-warning">warning of TikTok</a>. The interface can speak of draft even if the delivery is configured as public (<code>publishNow: True</code>, <code>draft: False</code>). Do not approve or retry to TikTok without checking the profile and the delivery in Zernio.</li>
+</ol>
+<p>Do not edit rows of <code>posts</code> by hand or delete <code>social.sqlite3</code> to unravel. If an exceptional correction is needed, back up the database and do it with permission.</p>
+<h2 id="mini-pc-resources">Mini PC resources<a class="headerlink" href="#mini-pc-resources" title="Permanent link">&para;</a></h2>
+<pre><code class="language-bash">free -h
+df -h ~
+uptime
+systemctl --user --failed --no-pager
+journalctl --user -p warning -n 80 --no-pager
+</code></pre>
+<ul>
+<li><strong>Full disc:</strong> usually come from renders, <code>lab-renders</code>, worktrees, temporary videos or backups. Do not delete <code>published/</code>, <code>pending_review/</code>, <code>pending_scenes/</code>, <code>narration/alex/</code>, <code>attempts/</code> or unbacked bases.</li>
+<li><strong>Memory:</strong> The mini PC is dimensioned to coordinate, not to heavy reels. Check if a local process of FFmpeg or Python of the hung reels was left; do not kill the worker of Studio during a publication.</li>
+<li><strong>Unexpected freezing or rebeginning:</strong> <code>deploy/harden-minipc.sh</code> documents the <code>intel_idle.max_cstate=1</code> and zram setting for this hardware, but it was not executed in this audit. Any start or restart changes require authorization.</li>
+<li><strong>Reboot from Telegram:</strong> <code>/reiniciar</code> requests confirmation and uses a cut-off permit if installed. Do not use it as a first diagnostic measure.</li>
+</ul>
+<h2 id="narration-and-cache">Narration and cache<a class="headerlink" href="#narration-and-cache" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Before authorizing synthesis, check <code>narration/alex/&lt;block&gt;/</code> and the directed take directory. File names and metadata may differ between development and production.</li>
+<li>Check the logs for expired ElevenLabs credentials, quota limits or network failures. Avoid repeated renders. A failed request may stop the attempt or leave it without narration.</li>
+<li>Do not print <code>narration/elevenlabs.json</code>. Do not delete clad shots to clean; they are paid input and difficult to rebuild.</li>
+</ul>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="deployment.html" class="btn btn-neutral float-left" title="Installation and deployment"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="recovery.html" class="btn btn-neutral float-right" title="Backup and recovery">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+    
+      <span><a href="deployment.html" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="recovery.html" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = ".";</script>
+    <script src="js/theme_extra.js"></script>
+    <script src="js/theme.js"></script>
+      <script src="search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(false);
+        });
+    </script>
+
+</body>
+</html>

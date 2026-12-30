@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><link rel="canonical" href="https://briangelhorn.github.io/WhatAmICraft/docs/architecture.html" />
+      <link rel="shortcut icon" href="img/favicon.ico" />
+    <title>Architecture - WhatAmICraft</title>
+    <link rel="stylesheet" href="css/theme.css" />
+    <link rel="stylesheet" href="css/theme_extra.css" />
+        <link href="assets/manual.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Architecture";
+        var mkdocs_page_input_path = "architecture.md";
+        var mkdocs_page_url = "/WhatAmICraft/docs/architecture.html";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="js/html5shiv.min.js"></script>
+    <![endif]--> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="index.html" class="icon icon-home"> WhatAmICraft
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="./search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="index.html">Home</a>
+                </li>
+              </ul>
+              <ul class="current">
+                <li class="toctree-l1 current"><a class="reference internal current" href="#">Architecture</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Production</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="production.html">From request to video</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="automation.html">AI and automation</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="publishing.html">Review and publishing</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="fragments.html">History and fragments (dev)</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Standard engine</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="engine.html">Script, visuals and sound</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="data.html">Minecraft data</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Reference</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="interfaces.html">Studio, Telegram and API</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="storage.html">Files and databases</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="code-map.html">Code map</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Operations</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="deployment.html">Installation and deployment</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="troubleshooting.html">Troubleshooting</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="recovery.html">Backup and recovery</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="testing.html">Testing and documentation</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">WhatAmICraft</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="index.html" class="icon icon-home" aria-label="Docs"></a></li>
+      <li class="breadcrumb-item active">Architecture</li>
+    <li class="wy-breadcrumbs-aside">
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="architecture">Architecture<a class="headerlink" href="#architecture" title="Permanent link">&para;</a></h1>
+<p>WhatAmICraft produces English-language Minecraft quizzes and coordinates publication. Only the Admin can approve a specific version for scheduling through Telegram.</p>
+<p><strong>Target architecture.</strong> The interactive diagram covers system context (C1), containers (C2), and components (C3) for the backend and render workers. The <a href="#infrastructure">infrastructure section</a> describes the observed deployment.</p>
+<div class="c4-embed">
+  <iframe allowfullscreen title="WhatAmICraft · Interactive architecture" src="assets/c4/index.html"></iframe>
+</div>
+
+<p><a href="#system-context">System context</a> · <a href="#containers">Containers</a> · <a href="#infrastructure">Infrastructure</a> · <a href="#production-vs-development">Production vs. development</a> · <a href="#risks-and-priorities">Risks and priorities</a></p>
+<h2 id="system-context">System context<a class="headerlink" href="#system-context" title="Permanent link">&para;</a></h2>
+<h3 id="video-lifecycle">Video lifecycle<a class="headerlink" href="#video-lifecycle" title="Permanent link">&para;</a></h3>
+<ol>
+<li><strong>Production.</strong> OpenClaw starts the editorial workflow. When a new take is needed, WhatAmICraft requests Alex’s narration from ElevenLabs.</li>
+<li><strong>Review.</strong> The Admin receives a preview in Telegram and can request edits or approve that version. Studio and the bot belong to WhatAmICraft; Telegram itself is external.</li>
+<li><strong>Distribution.</strong> For enabled accounts, WhatAmICraft talks directly to YouTube and Meta. It uses Zernio for TikTok. A submitted video is not necessarily a confirmed publication.</li>
+</ol>
+<p>See <a href="automation.html">automation</a> and <a href="publishing.html">publishing rules</a>.</p>
+<h3 id="diagram-source">Diagram source<a class="headerlink" href="#diagram-source" title="Permanent link">&para;</a></h3>
+<p>MkDocs regenerates the diagrams from <code>architecture/whatamicraft.c4</code> and the manual layouts in <code>architecture/.likec4/</code>.</p>
+<h2 id="containers">Containers<a class="headerlink" href="#containers" title="Permanent link">&para;</a></h2>
+<p><strong>C2 — Target architecture.</strong> Studio and Telegram Bot are interfaces to one C# backend running on .NET. Production queues work in RabbitMQ instead of calling a specific machine over SSH. The backend uses Database for durable state and Media Storage for videos, covers and takes. The worker box represents one or more instances.</p>
+<p><strong>Distributed rendering (target).</strong> The backend and .NET Worker Services use RabbitMQ.Client with separate job and result queues. Each available worker takes one job at a time, reads inputs from Media Storage, renders with C# and FFmpeg, and writes outputs back to storage. Messages carry job IDs and asset references, not video bytes. Workers confirm result publication before acknowledging jobs. Production deduplicates results by job ID before registering a draft for review. Ansible provisions worker hosts; it does not dispatch jobs.</p>
+<p><strong>Rendering boundary.</strong> The existing engine uses Python. C# on .NET is the default for the next render engine. Consider Rust only for a measured bottleneck where the performance gain justifies maintaining a second language. The backend should exchange render requests and results through a language-neutral contract, without importing engine code.</p>
+<h3 id="backend-modules-c3">Backend modules (C3)<a class="headerlink" href="#backend-modules-c3" title="Permanent link">&para;</a></h3>
+<p>Select <strong>WhatAmICraft Backend</strong> to see how the backend modules interact with each other, the surrounding containers and external services. Each module has a distinct responsibility, not a separate deployment.</p>
+<ol>
+<li><strong>Production</strong> coordinates narration and distributed video rendering via RabbitMQ, tracks render jobs and deduplicates results by job ID in <strong>Database</strong>, stores voice takes and registers completed renders via <strong>Media Management</strong>, and hands off to <strong>Packaging</strong>.</li>
+<li><strong>Packaging</strong> owns titles, descriptions and thumbnails separately from video rendering: it requests titles and descriptions through <strong>Agent Jobs</strong> (which tracks AI jobs, queues and quotas in <strong>Database</strong> while running tasks on OpenClaw), saves titles and descriptions in <strong>Database</strong>, stores thumbnails via <strong>Media Management</strong> and submits the complete draft to <strong>Review</strong>. Title, description or thumbnail updates run through Packaging without re-rendering the video.</li>
+<li><strong>Media Management</strong> is the single backend gateway to <strong>Media Storage</strong> and links asset metadata to video records in <strong>Database</strong>. Production, Packaging, Quality Checks, Publishing and Telegram Bot all access media files through Media Management.</li>
+<li><strong>Quality Checks</strong> inspects draft media through Media Management (pacing, MP4 integrity, spoilers and asset validation) and records pass/fail results in <strong>Database</strong>. <strong>Review</strong> orchestrates both Quality Checks and human review via <strong>Telegram Bot</strong> (which fetches preview media through Media Management), persisting all feedback, rejections and approvals in <strong>Database</strong>. Packaging updates go to Packaging; video or script edits go through <strong>Agent Jobs</strong>, which triggers a revision render in <strong>Production</strong> so the new revision flows back through Media Management and Packaging for a new review.</li>
+<li><strong>Scheduler</strong> reads and reserves configured publish slots in <strong>Database</strong> (such as multiple daily schedules per platform), accepting only explicitly approved versions and preventing duplicate bookings. Immediate publication also requires explicit Telegram confirmation. <strong>Studio</strong> connects to Review (drafts and history), Scheduler (slots) and Publishing (delivery status and manual retries), without bypassing approval.</li>
+<li><strong>Publishing</strong> receives due posts, reads the approved video record, frozen titles/descriptions and linked asset reference from <strong>Database</strong>, reads the media files through <strong>Media Management</strong>, delivers them to the platforms, handles retries and logs delivery status in <strong>Database</strong>.</li>
+</ol>
+<h3 id="render-workers-modules-c3">Render Workers modules (C3)<a class="headerlink" href="#render-workers-modules-c3" title="Permanent link">&para;</a></h3>
+<p>Select <strong>Render Workers (1..N)</strong> in C2 to see how each worker instance turns a RabbitMQ job into a validated MP4 offline (without calling AI models or social platforms):</p>
+<ol>
+<li><strong>Job Runner</strong> consumes one render job at a time from <strong>RabbitMQ</strong> (<code>jobId</code>, episode parameters and voice/asset references), coordinates the local run, publishes the completion message to the results queue and <strong>only then ACKs</strong> the job so a crash never loses work.</li>
+<li><strong>Asset Sync</strong> is the worker's single interface to <strong>Media Storage</strong>: before rendering it downloads voice takes, textures and SFX into a local workspace; after encoding it uploads the final MP4 and metadata and returns the output references and SHA-256 hash to Job Runner.</li>
+<li><strong>Episode Compiler</strong> deterministically compiles clues, intro, epilogue, variant seed and voice timings into a 30 fps timeline and validates basic pacing before spending CPU on frame rendering.</li>
+<li><strong>Frame Renderer</strong> draws the four visual layers (background, subject/block scene, effects, HUD/overlay) at 1080 × 1920 and streams raw frames to Video Encoder.</li>
+<li><strong>Audio Mixer</strong> combines Alex's voice takes, 116 BPM music and SFX (with sidechain ducking and peak alignment) into the final stereo mix.</li>
+<li><strong>Video Encoder</strong> muxes frames and audio with <strong>FFmpeg</strong> into H.264/AAC MP4, runs a quick local <code>ffprobe</code> sanity check and hands the files to <strong>Asset Sync</strong> for upload.</li>
+</ol>
+<h3 id="change-requests">Change requests<a class="headerlink" href="#change-requests" title="Permanent link">&para;</a></h3>
+<p>In the current implementation, the bot handles <strong>two different decisions</strong>. A request for edits starts a review cycle. Only approval can schedule a post.</p>
+<ol>
+<li><strong>Capture the request.</strong> The bot saves the feedback against the exact video revision shown in Telegram. For example: “Keep the voice, but slow down the second clue.”</li>
+<li><strong>Queue a correction.</strong> The bot enqueues an edit task in <strong>Agent jobs</strong>, which manages concurrency, subscription quota fallbacks, and job state before running OpenClaw. The agent can update the copy alone or stage a revised video for review. The original stays intact while the agent works.</li>
+<li><strong>Review again.</strong> The bot returns the result to Telegram. A revised video needs its own approval. If the edit fails, the request can be retried or discarded. Neither action reserves a publishing slot.</li>
+</ol>
+<p><strong>Architecture implication:</strong> moving the bot means preserving access to review files and the correction workflow, not just the publishing database. An edit request needs a revision ID, a way to track progress and a way to return the result to the Admin.</p>
+<h3 id="approval-workflow-in-production">Approval workflow in production<a class="headerlink" href="#approval-workflow-in-production" title="Permanent link">&para;</a></h3>
+<ol>
+<li><strong>Telegram delivers the decision.</strong> The bot checks the reviewed version and moves the approved files from <code>pending_review/</code> to <code>ready/</code>. With scheduling enabled, it reserves eligible platform slots in <code>social.sqlite3</code>.</li>
+<li><strong>Studio picks up the reservation.</strong> Its publishing worker reads the approved media and submits it when due. The worker runs inside Studio, not as a separate service.</li>
+<li><strong>Each platform reports its own result.</strong> Studio records the outcome in SQLite. YouTube and Meta receive direct uploads. Zernio handles TikTok delivery. Submission alone does not prove a post is live.</li>
+</ol>
+<h3 id="preview-generation">Preview generation<a class="headerlink" href="#preview-generation" title="Permanent link">&para;</a></h3>
+<p>OpenClaw starts the editorial workflow. The production job reuses cached Alex takes or requests new ones from ElevenLabs. In the current deployment, it sends work to the render worker over SSH and retrieves the video, cover and metadata. The production job stages the result for human review. The render worker cannot approve it.</p>
+<p>This view focuses on the production, revision and approval paths. It omits optional triggers, retries and diagnostics. The production job is a command that runs to completion, not a permanent server. The remote worker also runs on demand. The bot can reuse production code in its own process.</p>
+<h3 id="agent-job-management">Agent job management<a class="headerlink" href="#agent-job-management" title="Permanent link">&para;</a></h3>
+<p>Today, <strong>Agent jobs</strong> is the intermediary between WhatAmICraft services (<code>Production job</code>, <code>Telegram bot</code>, and <code>Studio</code>) and OpenClaw, behind a closed catalog of tasks (copy generation, edit feedback, daily runs):</p>
+<ul>
+<li><strong>Subscription quota control:</strong> queues work, limits concurrency, applies the configured model fallback chain, and exposes <code>quota_exhausted</code> as an explicit job state.</li>
+<li><strong>Owned job state &amp; idempotency:</strong> tracks <code>queued | running | done | failed | quota_exhausted</code> in a dedicated SQLite table instead of depending on OpenClaw’s internal schema, preventing duplicate runs.</li>
+<li><strong>Hybrid deployments:</strong> a local worker can pull jobs from a hosted queue while OpenClaw runs locally, without opening inbound ports.</li>
+</ul>
+<h3 id="shared-storage-requirements">Shared storage requirements<a class="headerlink" href="#shared-storage-requirements" title="Permanent link">&para;</a></h3>
+<p>Studio and the Telegram bot run as separate processes and share the media files and publishing database. The bot reserves slots directly in the database. Moving either process requires preserving access to both stores.</p>
+<p>Migration tests should verify that Studio can locate a previously approved test version and its reservation in an isolated environment with platform access disabled.</p>
+<p>See <a href="#infrastructure">infrastructure</a>, <a href="storage.html">files and databases</a> and <a href="publishing.html">publishing rules</a>.</p>
+<h2 id="infrastructure">Infrastructure<a class="headerlink" href="#infrastructure" title="Permanent link">&para;</a></h2>
+<p>The mini PC maintains the queue independently of the render worker. Bot availability alone does not indicate worker health. Connection examples use <code>MINIPC_USER</code> for the SSH account on the mini PC.</p>
+<table>
+<thead>
+<tr>
+<th>Node</th>
+<th>Responsibility</th>
+<th>Observed state</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Development machine</td>
+<td>Edition, testing and manual in <code>~/Documents/WhatAmICraft</code></td>
+<td>Branch <code>dev</code>, Python 3.14.4, MkDocs 1.6.1</td>
+</tr>
+<tr>
+<td><code>${MINIPC_USER}@192.168.0.106</code></td>
+<td>Control 24/7. Checkout <code>~/WhatAmICraft</code>, private data in the user's home</td>
+<td>Debian 13, Python 3.13.5. Three active and enabled services. Studio listens in <code>127.0.0.1:8767</code></td>
+</tr>
+<tr>
+<td><code>whatamicraft@192.168.0.202</code></td>
+<td>Lenovo IdeaPad Slim 3. Composites and encodes videos, intros and resource-intensive demos.</td>
+<td>The SSH probe from the mini PC succeeded. The audit did not include a full render.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="user-services-on-the-mini-pc">User services on the mini PC<a class="headerlink" href="#user-services-on-the-mini-pc" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Unit</th>
+<th>Execute</th>
+<th>What is lost if it stops</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>openclaw-gateway.service</code></td>
+<td>Existing Gateway, tasks and agents</td>
+<td>Assisted execution and automations. Do not create a second gateway.</td>
+</tr>
+<tr>
+<td><code>whatamicraft-telegram.service</code></td>
+<td><code>python3 -m whatamicraft.studio.telegram_bot run</code></td>
+<td>Menu, review messages, commands, regular update consultation.</td>
+</tr>
+<tr>
+<td><code>whatamicraft-studio.service</code></td>
+<td><code>python3 -m whatamicraft.studio.server serve</code></td>
+<td>Local HTTP, publishing worker and metric update.</td>
+</tr>
+</tbody>
+</table>
+<p>Studio and the bot run as separate processes sharing files and SQLite, not as isolated API clients. The bot can also instantiate <code>Studio</code> to schedule posts. Both units use <code>deploy/runtime.sh</code> and <code>Restart=on-failure</code> with a five-second delay. Enabling a unit does not guarantee startup without a login. On the mini PC, run <code>loginctl show-user "$USER" -p Linger</code>.</p>
+<h3 id="connections-and-boundaries">Connections and boundaries<a class="headerlink" href="#connections-and-boundaries" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Operator → Studio:</strong> Studio accepts HTTP requests over loopback. Remote access uses an <a href="interfaces.html#open-studio">SSH tunnel</a>. MkDocs runs separately on port 8017.</li>
+<li><strong>Bot → Telegram:</strong> Outgoing API and update survey. The set-up chat identifies the accepted origin. No need to post Studio on the LAN.</li>
+<li><strong>Agent → Generator:</strong> local commands with JSON. ElevenLabs receives the script to synthesize the voice. Social providers receive the approved files; they do not intervene in the drawing.</li>
+<li><strong>Control → Lenovo:</strong> SSH and rsync with control user credentials. The entire private library is not sent and a web service is not installed on Lenovo. Check which folders are synchronized before adding a secret to the tree.</li>
+<li><strong>OpenClaw → observability:</strong> Read-only queries to the gateway base and execution records, which are not <code>social.sqlite3</code>.</li>
+</ul>
+<h3 id="remote-rendering-contract">Remote rendering contract<a class="headerlink" href="#remote-rendering-contract" title="Permanent link">&para;</a></h3>
+<p><code>remote_render.py</code> interprets the configuration loaded by <code>deploy/runtime.sh</code>. In the time of the audit: configured host, relative repository <code>WhatAmICraft</code>, six workers, limit of 600 s and local replacement deactivated.</p>
+<ol>
+<li>Verify SSH and synchronize <code>whatamicraft/</code> and <code>deploy/</code>. The node code is a <strong>copy of implementation</strong>. The synchronization of the package uses the deletion of leftovers.</li>
+<li>Synchronizes the Edwin Arenas <code>bank/</code> and <code>intros/</code> directories when available, along with the required voice files. Production transfers directed takes with the job. Development also supports transferring a saved plan.</li>
+<li>Run the generator with the remote reshipment off. Work uses <code>~/render-jobs/job-…/out</code>; the main repository is shared, experiments can use a work checkout within the job directory.</li>
+<li>Bring the artifacts and then try to clean the remote directory. Do not use that directory as a backup. Two works that synchronize different versions against the same main copy can be interfered.</li>
+</ol>
+<p><strong>If SSH fails</strong> the directed workflow should not load the heavy render on the mini PC. The diagnosis begins in <a href="troubleshooting.html#lenovo-not-responding">Lenovo not responding</a>.</p>
+<h2 id="production-vs-development">Production vs. development<a class="headerlink" href="#production-vs-development" title="Permanent link">&para;</a></h2>
+<p><strong>Evidence of 17/12/2026.</strong> Git, user units, processes, port of Studio, the two tasks enabled, the catalogue and the SSH probe were consulted. No publication or a billing call to Alex was tested. A disk file does not guarantee that a long-life Python process has recharged it.</p>
+<table>
+<thead>
+<tr>
+<th>What's that?</th>
+<th>Mini PC · production</th>
+<th>Development machine</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Branch and base</td>
+<td><code>feature/reels07-control</code> · <code>2a9af60</code>, a commitment ahead of its local remote reference</td>
+<td><code>dev</code> · <code>ec245eb</code></td>
+</tr>
+<tr>
+<td>State</td>
+<td>Local motor changes, Studio, bot and tasks. <code>editorial.py</code> and <code>daily-prompt.txt</code> without follow-up</td>
+<td>Wide Refactor, Code Loses, New Files and Unconfirmed Documentation</td>
+</tr>
+<tr>
+<td>Engine</td>
+<td>Flat modules in <code>whatamicraft/engine/</code>. Daily flow uses the quiz; the checkout retains previous adapters</td>
+<td><code>data</code>, <code>planning</code>, <code>script</code>, <code>formats</code>, <code>visual</code>, <code>sound</code>, <code>production</code> and <code>quality</code>. Standard are the only way to the generator.</td>
+</tr>
+<tr>
+<td>Evidence</td>
+<td>There are also tests next to the package</td>
+<td>Separations in <code>tests/engine</code> and <code>tests/studio</code></td>
+</tr>
+<tr>
+<td>Daily creation</td>
+<td>Agent → <code>editorial</code> → fact-script → directed voice → remote render</td>
+<td>Same intention; goes through persistent attempts and render plan</td>
+</tr>
+<tr>
+<td>Voice cache</td>
+<td>Heired file names, metadata with <code>directed</code> and script directory on the directed route</td>
+<td><code>standard-timed.wav</code>, <code>standard-cues.json</code> and, upon resumption, <code>plan.json</code> plus <code>alex.wav</code></td>
+</tr>
+<tr>
+<td>Intermediate work</td>
+<td><code>TemporaryDirectory</code> for output of production. The editorial order is kept, not all steps</td>
+<td><code>attempts/&lt;id&gt;</code> and control points. It is not a migration of previous times</td>
+</tr>
+<tr>
+<td>Review</td>
+<td>Full video, scenes, approval in Telegram</td>
+<td>Add review by section, history, library and review checks</td>
+</tr>
+<tr>
+<td>Catalogue</td>
+<td>66 files loaded</td>
+<td>66 files loaded. Equal amount does not prove equal text, rules or scheme</td>
+</tr>
+</tbody>
+</table>
+<h3 id="compatibility-issues">Compatibility issues<a class="headerlink" href="#compatibility-issues" title="Permanent link">&para;</a></h3>
+<ul>
+<li>The Studio that is valid for inventory compares the rendered tab with the catalogue. Renaming a field or changing rules can invalidate a healthy MP4. Do not regenerate or migrate those published in block.</li>
+<li>The render client must send options that understand the copied engine to Lenovo. A new script file with old code can end up in voice and incompatible clues.</li>
+<li>The active task lives in OpenClaw. Changing <code>deploy/daily-prompt.txt</code> or <code>register-crons.sh</code> in Git does not by itself update the registered work. The reciprocal also is worth.</li>
+<li>The <code>pyproject.toml</code> version of the package does not include the status of the work directory, audio bank or prompts.</li>
+</ul>
+<h3 id="repeat-the-audit">Repeat the audit<a class="headerlink" href="#repeat-the-audit" title="Permanent link">&para;</a></h3>
+<p>Run separately on each checkout. The result of <code>status</code> includes new files; an empty diff does not reach.</p>
+<pre><code class="language-bash">git branch --show-current
+git rev-parse HEAD
+git status --short --untracked-files=all
+git diff --stat
+git diff --cached --stat
+</code></pre>
+<p>To distinguish the edited file from the loaded service, compare <code>WorkingDirectory</code>, <code>ExecMainStartTimestamp</code> and the date of the modified modules. See <a href="troubleshooting.html">checks</a> and <a href="#risks-and-priorities">risks and priorities</a>.</p>
+<h2 id="risks-and-priorities">Risks and priorities<a class="headerlink" href="#risks-and-priorities" title="Permanent link">&para;</a></h2>
+<p>This order does not come from an automatic metric or an observed fall: <strong>structural risks</strong> visible in the code and in the configuration of the 17/12/2026. A high risk means that a common change can produce a wrong video, a duplicate publication or a loss difficult to rebuild.</p>
+<div class="admonition note">
+<p class="admonition-title">Scope</p>
+<p>No reruns, publications, calls to suppliers, reinitiations or tests were carried out during the survey. <strong>Proposal</strong> are suggested decisions, not yet implemented.</p>
+</div>
+<h3 id="risks-by-priority">Risks by priority<a class="headerlink" href="#risks-by-priority" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Priority</th>
+<th>Risk</th>
+<th>Evidence observed</th>
+<th>Current mitigation / limit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>High</td>
+<td><strong>Two different and hand-edited trees</strong></td>
+<td>Dev is in <code>dev</code> (<code>ec245eb</code>) with a large unconfirmed refactor. Production is in <code>feature/reels07-control</code> (<code>2a9af60</code>) with local changes and untracked files (<code>editorial.py</code>, <code>daily-prompt.txt</code>).</td>
+<td>Git is not the effective source of what runs. A <code>pull</code> or a blind merger can break the contract to render or invalidate already published episode cards.</td>
+</tr>
+<tr>
+<td>High</td>
+<td><strong>The living configuration of OpenClaw is not in Git</strong></td>
+<td>The tasks <code>whatamicraft-daily-video</code> and <code>whatamicraft-creative-lab</code> are recorded within OpenClaw. The daily prompt also exists as a file in <code>deploy/daily-prompt.txt</code>.</td>
+<td>Edit the file does not update the recorded task; rerun <code>deploy/register-crons.sh</code> erases and recends both tasks. Models, schedules and promptts may differ from the repository.</td>
+</tr>
+<tr>
+<td>High</td>
+<td><strong>A single render node and a shared copy with erased</strong></td>
+<td>The mini PC delegates to the Lenovo (<code>whatamicraft@192.168.0.202</code>, 6 workers, timeout 600 s, local fallback off). <code>remote_render.py</code> synchronizes <code>whatamicraft/</code> and <code>deploy/</code> with deletion of remaining files on a shared main repository.</td>
+<td>If SSH fails, the directed production does not render. Two works with different versions can be stepped on the Lenovo. Remote copy is not backup or source of truth.</td>
+</tr>
+<tr>
+<td>High</td>
+<td><strong>TikTok: the interface text and actual delivery do not match</strong></td>
+<td>The flow of Studio / Telegram speaks of draft and requests tray confirmation (<code>inbox</code>). Instead, <code>send_tiktok_draft</code> observed in dev and production sends <code>draft: False</code>, <code>privacyLevel: PUBLIC_TO_EVERYONE</code> and <code>publishNow: True</code>.</td>
+<td>It was not tested against TikTok / Zernio. Until it was reviewed and corrected, <strong>not to assume that TikTok remains as private draft</strong>. It is the most urgent point before approving uploads to that network.</td>
+</tr>
+<tr>
+<td>High</td>
+<td><strong>Unconfirmed publications are not always reprehensible</strong></td>
+<td>A transport error during <code>uploading</code>, <code>finishing</code> or <code>processing</code> leaves the post in <code>review</code> with unconfirmed delivery warning. The network may have received the file.</td>
+<td>The reattempt requires checking account and destination, but the operator must check the actual profile before retrying. The base cannot know alone if the video was published.</td>
+</tr>
+<tr>
+<td>Average</td>
+<td><strong>The catalogue is a validation contract, not just data</strong></td>
+<td><code>inventory.validate</code> compares the file given with the current catalogue and requires <code>edition == 10</code> and Standard format.</td>
+<td>Edit a tab, field or rule can invalidate a healthy MP4 in <code>ready/</code>. No automatic migration of pending items or published.</td>
+</tr>
+<tr>
+<td>Average</td>
+<td><strong>Two processes write the same state</strong></td>
+<td>Studio and the Telegram bot are separate services. They share <code>social.sqlite3</code>, <code>telegram.json</code>, disk queues, <code>state.json</code> and file blocks.</td>
+<td>There are WAL and <code>flock</code> blocks, but there is no single API or transactions covering files and base. Avoid manual editions and simultaneous actions on the same block.</td>
+</tr>
+<tr>
+<td>Average</td>
+<td><strong>Voice has cost and cache with inherited formats</strong></td>
+<td><code>voice_synth</code> consult the cache before synthesizing; it can call ElevenLabs if <code>allow_tts</code> is active. Dev and production use different cache names and metadata for directed takes.</td>
+<td>Do not delete <code>narration/alex/</code> without backup. A change of voice code can reask for credits or leave orphan shots.</td>
+</tr>
+<tr>
+<td>Average</td>
+<td><strong>The backups exist, but there is no verified restoration</strong></td>
+<td><code>backup-daily-*</code> directories were observed in data and configuration copies of Telegram. No one was tried to restore or their full coverage was verified.</td>
+<td>Unproven backup does not show recovery. <a href="recovery.html">Support and recovery</a>.</td>
+</tr>
+<tr>
+<td>Average</td>
+<td><strong>Private units and low-memory equipment</strong></td>
+<td>The mini PC uses a runtime in <code>~/.local/opt/whatamicraft</code> and the profile of <code>runtime.sh</code>. The Lenovo concentrates the heavy render.</td>
+<td>Reinstall system packages or force local render can break the environment or exhaust RAM.</td>
+</tr>
+<tr>
+<td>Low</td>
+<td><strong>Configuration privacy and login</strong></td>
+<td>Documentation, routes, private IP and credentials files live in the same operating environment.</td>
+<td>Do not publish this manual or paste tokens, <code>accounts.json</code>, <code>telegram.json</code> or <code>render.env</code> in messages or tickets.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="decisions-before-changing-production">Decisions before changing production<a class="headerlink" href="#decisions-before-changing-production" title="Permanent link">&para;</a></h3>
+<p><strong>Proposal not implemented:</strong></p>
+<ol>
+<li><strong>Define a source of truth.</strong> Choose if the next cut comes out of a clean <code>dev</code> commission or an integration branch created since production, with explicit review of the local changes of both machines. Do not make direct merge between the two trees.</li>
+<li><strong>Freezing a picture of the current state.</strong> Register code hashes, catalog, prompts, OpenClaw configuration and databases before any change. <a href="#repeat-the-audit">Checks</a> and <a href="recovery.html">Support</a>.</li>
+<li><strong>Isolate the OpenClaw configuration.</strong> Versify the prompts and treat the discharge as a deployment with revision. Do not run <code>register-crons.sh</code> without authorization: it eliminates and recreates the jobs.</li>
+<li><strong>Close the TikTok contract.</strong> Review the publication code and documentation of Zernio / TikTok; decide whether the correct behavior is draft or direct publication and align text, statements and evidence.</li>
+<li><strong>Write contract evidence for the dangerous edge.</strong> card/catalog validation, remote synchronization, publication states and TikTok discrepancy. Unit tests do not cover the actual credentials or the network.</li>
+<li><strong>Try a complete restoration in an isolated environment.</strong> To define what is lost acceptably (e.g., recent metrics) and what is irreplaceable (published videos, voice-taking, account configuration).</li>
+</ol>
+<h3 id="what-to-avoid">What to avoid<a class="headerlink" href="#what-to-avoid" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Do not interpret active service as healthy flow: Studio and the bot may be active although OpenClaw, SSH or a network fail.</li>
+<li>Do not regenerate or move in block <code>published/</code> or <code>ready/</code> to normalize the catalogue.</li>
+<li>Do not retry a post in <code>review</code> without first reviewing the social network.</li>
+<li>Do not delete <code>attempts/</code>, <code>pending_review/</code>, <code>pending_scenes/</code>, <code>narration/alex/</code> or <code>fragment-library/</code> to release space without authorization and backup.</li>
+<li>Do not update code or production settings during a daily run or an ongoing upload.</li>
+</ul>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="index.html" class="btn btn-neutral float-left" title="Home"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="production.html" class="btn btn-neutral float-right" title="From request to video">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+    
+      <span><a href="index.html" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="production.html" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = ".";</script>
+    <script src="js/theme_extra.js"></script>
+    <script src="js/theme.js"></script>
+      <script src="search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(false);
+        });
+    </script>
+
+</body>
+</html>

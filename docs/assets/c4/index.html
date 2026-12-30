@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self'">
+<title>WhatAmICraft · Architecture</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px system-ui;color:#244359;background:#f8fbfd}
+header{display:flex;align-items:center;gap:12px;padding:9px 14px;background:white;border-bottom:1px solid #d6e3ea}
+button{cursor:pointer;color:#006759;background:white;border:1px solid #98ccc5;border-radius:7px;padding:6px 10px;font:inherit}
+button:hover{background:#e1f5ee}
+.actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+main{position:relative;overflow:hidden;touch-action:pan-y;--diagram-touch-action:pan-y}
+main.zoomed{cursor:grab;user-select:none;touch-action:none;--diagram-touch-action:none}
+main.dragging{cursor:grabbing;user-select:none}
+likec4-view{display:block;transform-origin:0 0}
+:fullscreen main{height:calc(100vh - 60px);display:grid;place-items:center;touch-action:none;--diagram-touch-action:none}
+:fullscreen likec4-view{width:min(100%,calc((100vh - 64px)*var(--ratio,0.7)));--likec4-view-max-height:calc(100vh - 60px)}
+</style>
+<header><button hidden id="back">← Back</button><strong>C1 · System context</strong><div class="actions"><button hidden id="reset" title="Reset zoom (double-click)">Reset zoom</button><button id="expand">Full screen</button></div></header>
+<main><likec4-view view-id="C1" browser="false" color-scheme="light"></likec4-view></main>
+<script src="./views.js"></script>
+<script src="./navigation.js"></script>
+</html>

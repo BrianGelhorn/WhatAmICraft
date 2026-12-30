@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><link rel="canonical" href="https://briangelhorn.github.io/WhatAmICraft/docs/storage.html" />
+      <link rel="shortcut icon" href="img/favicon.ico" />
+    <title>Files and databases - WhatAmICraft</title>
+    <link rel="stylesheet" href="css/theme.css" />
+    <link rel="stylesheet" href="css/theme_extra.css" />
+        <link href="assets/manual.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Files and databases";
+        var mkdocs_page_input_path = "storage.md";
+        var mkdocs_page_url = "/WhatAmICraft/docs/storage.html";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="js/html5shiv.min.js"></script>
+    <![endif]--> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="index.html" class="icon icon-home"> WhatAmICraft
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="./search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="index.html">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="architecture.html">Architecture</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Production</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="production.html">From request to video</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="automation.html">AI and automation</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="publishing.html">Review and publishing</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="fragments.html">History and fragments (dev)</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Standard engine</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="engine.html">Script, visuals and sound</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="data.html">Minecraft data</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Reference</span></p>
+              <ul class="current">
+                  <li class="toctree-l1"><a class="reference internal" href="interfaces.html">Studio, Telegram and API</a>
+                  </li>
+                  <li class="toctree-l1 current"><a class="reference internal current" href="#">Files and databases</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="code-map.html">Code map</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Operations</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="deployment.html">Installation and deployment</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="troubleshooting.html">Troubleshooting</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="recovery.html">Backup and recovery</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="testing.html">Testing and documentation</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">WhatAmICraft</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="index.html" class="icon icon-home" aria-label="Docs"></a></li>
+          <li class="breadcrumb-item">Reference</li>
+      <li class="breadcrumb-item active">Files and databases</li>
+    <li class="wy-breadcrumbs-aside">
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="files-and-databases">Files and databases<a class="headerlink" href="#files-and-databases" title="Permanent link">&para;</a></h1>
+<p>The operating state lives outside the repository in <code>~/.local/share/whatamicraft</code> of the mini PC (configurable with <code>WAC_DATA</code>). Configuration and credentials files are in the same data tree and are not versed. The code in Git does not by itself reconstruct the queue, the metrics, the voice-taking and the social accounts.</p>
+<h2 id="observed-directories-and-files">Observed directories and files<a class="headerlink" href="#observed-directories-and-files" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Route under the data directory</th>
+<th>What it contains</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pending_review/&lt;block&gt;/</code></td>
+<td>Rented trio, <code>review.json</code>, <code>copy.json</code>, <code>contact-sheet.png</code>, <code>thumbnails/</code></td>
+<td>Candidates awaiting human approval</td>
+</tr>
+<tr>
+<td><code>pending_scenes/&lt;slug&gt;/</code></td>
+<td><code>demo.mp4</code>, <code>scene.json</code></td>
+<td>Workshop scenes, clues and intros awaiting review, with <code>tests_ok</code>, branch, worktree and feedback</td>
+</tr>
+<tr>
+<td><code>ready/&lt;block&gt;/</code></td>
+<td>Approved video, cover and metadata</td>
+<td>Ready for publishing; retained if any platform fails</td>
+</tr>
+<tr>
+<td><code>published/&lt;block&gt;/</code></td>
+<td>Trio archived</td>
+<td>It moves when all the <code>live</code> networks are left</td>
+</tr>
+<tr>
+<td><code>rejected/&lt;block&gt;[-timestamp]/</code></td>
+<td>Threesome rejected and <code>rejection.json</code></td>
+<td>Operational paper; not delete without backup</td>
+</tr>
+<tr>
+<td><code>incoming/</code></td>
+<td>Temporary inventory transfers</td>
+<td>Work directory with inventory lock</td>
+</tr>
+<tr>
+<td><code>editorial/&lt;id&gt;/</code></td>
+<td><code>brief.json</code>, <code>script.json</code>, <code>started</code>, <code>lock</code></td>
+<td>Daily lane orders; order is over 60 min</td>
+</tr>
+<tr>
+<td><code>attempts/&lt;id&gt;/</code></td>
+<td><code>state.json</code>, script, voice, reins and control points</td>
+<td><strong>Dev</strong>; persistent history by attempt</td>
+</tr>
+<tr>
+<td><code>attempts/</code></td>
+<td>Status of attempts</td>
+<td>If there are no recoverable files from old, non-reusable versions</td>
+</tr>
+<tr>
+<td><code>narration/alex/</code></td>
+<td>WAV tomas and voice metadata for block/path directed</td>
+<td>Cost-effective cache to replace; not delete without backup</td>
+</tr>
+<tr>
+<td><code>narration/elevenlabs.json</code></td>
+<td>ElevenLabs voice configuration</td>
+<td>Secret; private permits</td>
+</tr>
+<tr>
+<td><code>intro-history.sqlite3</code></td>
+<td>Intro Recipes Decisions (<code>picks</code>, <code>forced</code>)</td>
+<td>He uses it <code>intro_lab</code>.</td>
+</tr>
+<tr>
+<td><code>fragment-review.sqlite3</code></td>
+<td>Notes by block, review/hash, section, origin, status</td>
+<td><strong>Dev</strong>; feed tail by parts</td>
+</tr>
+<tr>
+<td><code>fragment-library/</code></td>
+<td><code>versions/&lt;block&gt;/&lt;sha&gt;.json</code> and <code>sources/&lt;hash&gt;.zip</code></td>
+<td><strong>Dev</strong>; manifests and sources archived by hash</td>
+</tr>
+<tr>
+<td><code>social.sqlite3</code> (+ <code>-wal</code>, <code>-shm</code>)</td>
+<td>Accounts, posts, metric samples and flags</td>
+<td>Status of publication and metrics</td>
+</tr>
+<tr>
+<td><code>telegram.json</code></td>
+<td>Bot token, chat, <code>slot_time</code>, <code>auto_schedule</code>, <code>max_pending</code>, <code>networks</code></td>
+<td>Secret; the scriptures keep back <code>telegram-previous-*</code></td>
+</tr>
+<tr>
+<td><code>accounts.json</code></td>
+<td>Credentials and social networking configuration</td>
+<td>Secret</td>
+</tr>
+<tr>
+<td><code>state.json</code> and <code>lock</code></td>
+<td>Status of the classic inventory and reserve lock</td>
+<td>Not hand-edit</td>
+</tr>
+<tr>
+<td><code>backup-daily-*</code></td>
+<td>Daily copies observed</td>
+<td>No verification of its content or restoration</td>
+</tr>
+<tr>
+<td><code>lab-worktrees/</code>, <code>lab-renders/</code>, <code>lab-output/</code></td>
+<td>Workshops, renders and exits from the workshop</td>
+<td>Peristents; can occupy space</td>
+</tr>
+<tr>
+<td><code>alex/</code>, <code>whatamicraft/</code></td>
+<td>Data directories observed in the root</td>
+<td>Review before assuming its content; do not delete it in blind</td>
+</tr>
+</tbody>
+</table>
+<p>The bot keeps its own state in <code>telegram-state.json</code> (offset of updates, messages sent, pending feedback and health services), protected by <code>.telegram-state.lock</code> and <code>.telegram-send.lock</code>. There are also Desktop/voice-only modes configurations; confirm in the code before moving them.</p>
+<h2 id="socialsqlite3"><code>social.sqlite3</code><a class="headerlink" href="#socialsqlite3" title="Permanent link">&para;</a></h2>
+<p>The base is opened in WAL mode and is shared between Studio and the bot; the worker of Studio is the one that sends publications and metrics.</p>
+<ul>
+<li><code>accounts(net PRIMARY KEY, uid, name, checked, error)</code>: network-verified account.</li>
+<li><code>posts(key, net, phase, remote, due, published, updated, title, caption, uid, error, own, link, last_fetch)</code>: one row per block and network, primary key <code>(key, net)</code>. Single index at <code>(net, remote)</code> when <code>remote != ''</code>.</li>
+<li><code>samples(key, net, stamp, source, metrics)</code>: JSON samples of metrics, source <code>api</code> or <code>manual</code>.</li>
+<li><code>flags(name PRIMARY KEY, value)</code>: pause, heart beat, error, synchronization status, chosen edition/cover/creative, experiments and synchronization tokens.</li>
+</ul>
+<h2 id="concurrent-access-and-writes">Concurrent access and writes<a class="headerlink" href="#concurrent-access-and-writes" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong><code>social.sqlite3</code>:</strong> WAL and transactions for reserves; the worker and endpoints use a lock in memory within Studio. Between different processes, the bot can read/write lags and reserves through its own instance of <code>Studio</code>; there is no global coordination beyond the base.</li>
+<li><strong>Review poles:</strong> <code>review_queue</code> takes a <code>flock</code> per block (<code>pending_review/.&lt;block&gt;.lock</code>) and uses atomic replacement of <code>review.json</code>. <code>stage_video</code> writes in a temporary and moves it at the end. <code>fragment_review</code> uses <code>BEGIN IMMEDIATE</code> transactions.</li>
+<li><strong>Inventory:</strong> <code>inventory.py</code> uses <code>lock</code> with <code>flock</code> and atomic replacement of <code>state.json</code>; the transfers first write in <code>incoming/</code> and rename when accepting.</li>
+<li><strong>Attempts (dev):</strong> <code>attempts.py</code> uses <code>state.tmp</code> and atomic replacement plus attempt block.</li>
+<li><strong>Practical rule:</strong> do not edit JSON or SQLite hp hot hp from another terminal. To consult, open in reading only; to change status, use Studio, Telegram or the functions of the code.</li>
+</ul>
+<h2 id="read-only-queries">Read-only queries<a class="headerlink" href="#read-only-queries" title="Permanent link">&para;</a></h2>
+<p>In the mini PC, without <code>sqlite3</code> installed necessarily, Python can be used in read-only mode. This example does not modify or block the base:</p>
+<pre><code class="language-bash">python3 - &lt;&lt;'PY'
+import sqlite3
+from pathlib import Path
+p = Path.home() / '.local/share/whatamicraft' / 'social.sqlite3'
+con = sqlite3.connect(f'file:{p}?mode=ro', uri=True)
+print('posts by phase:', con.execute(
+    'SELECT phase, COUNT(*) FROM posts GROUP BY phase ORDER BY phase').fetchall())
+print('paused:', con.execute(
+    &quot;SELECT value FROM flags WHERE name='paused'&quot;).fetchone())
+print('accounts:', con.execute(
+    'SELECT net, uid, name, error FROM accounts ORDER BY net').fetchall())
+con.close()
+PY
+</code></pre>
+<p>To check the disk queues:</p>
+<pre><code class="language-bash">python3 - &lt;&lt;'PY'
+from pathlib import Path
+d = Path.home() / '.local/share/whatamicraft'
+for name in ('pending_review', 'pending_scenes', 'ready', 'published', 'rejected'):
+    p = d / name
+    print(name, sorted(x.name for x in p.iterdir() if x.is_dir() and not x.name.startswith('.')) if p.is_dir() else [])
+PY
+</code></pre>
+<p>Do not print <code>accounts.json</code>, <code>telegram.json</code>, <code>narration/elevenlabs.json</code> or <code>flags</code> values containing creativities or tokens. Incident reports should use only counts, block IDs and states.</p>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="interfaces.html" class="btn btn-neutral float-left" title="Studio, Telegram and API"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="code-map.html" class="btn btn-neutral float-right" title="Code map">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+    
+      <span><a href="interfaces.html" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="code-map.html" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = ".";</script>
+    <script src="js/theme_extra.js"></script>
+    <script src="js/theme.js"></script>
+      <script src="search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(false);
+        });
+    </script>
+
+</body>
+</html>

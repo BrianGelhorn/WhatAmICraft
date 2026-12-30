@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><link rel="canonical" href="https://briangelhorn.github.io/WhatAmICraft/docs/publishing.html" />
+      <link rel="shortcut icon" href="img/favicon.ico" />
+    <title>Review and publishing - WhatAmICraft</title>
+    <link rel="stylesheet" href="css/theme.css" />
+    <link rel="stylesheet" href="css/theme_extra.css" />
+        <link href="assets/manual.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Review and publishing";
+        var mkdocs_page_input_path = "publishing.md";
+        var mkdocs_page_url = "/WhatAmICraft/docs/publishing.html";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="js/html5shiv.min.js"></script>
+    <![endif]--> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="index.html" class="icon icon-home"> WhatAmICraft
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="./search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="index.html">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="architecture.html">Architecture</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Production</span></p>
+              <ul class="current">
+                  <li class="toctree-l1"><a class="reference internal" href="production.html">From request to video</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="automation.html">AI and automation</a>
+                  </li>
+                  <li class="toctree-l1 current"><a class="reference internal current" href="#">Review and publishing</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="fragments.html">History and fragments (dev)</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Standard engine</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="engine.html">Script, visuals and sound</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="data.html">Minecraft data</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Reference</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="interfaces.html">Studio, Telegram and API</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="storage.html">Files and databases</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="code-map.html">Code map</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Operations</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="deployment.html">Installation and deployment</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="troubleshooting.html">Troubleshooting</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="recovery.html">Backup and recovery</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="testing.html">Testing and documentation</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">WhatAmICraft</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="index.html" class="icon icon-home" aria-label="Docs"></a></li>
+          <li class="breadcrumb-item">Production</li>
+      <li class="breadcrumb-item active">Review and publishing</li>
+    <li class="wy-breadcrumbs-aside">
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="review-and-publishing">Review and publishing<a class="headerlink" href="#review-and-publishing" title="Permanent link">&para;</a></h1>
+<p><strong>Approval is a human decision.</strong> Neither the daily job nor the creative lab publishes videos. Both submit candidates for review. Telegram approval or explicit Studio scheduling creates per-platform reservations in <code>social.sqlite3</code>. The Studio worker processes them one at a time.</p>
+<h2 id="production-settings">Production settings<a class="headerlink" href="#production-settings" title="Permanent link">&para;</a></h2>
+<p><code>telegram.json</code> on the mini PC had, at the time of the audit:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>slot_time</code></td>
+<td><code>19:30</code></td>
+</tr>
+<tr>
+<td><code>auto_schedule</code></td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td><code>max_pending</code></td>
+<td><code>3</code></td>
+</tr>
+<tr>
+<td><code>networks</code></td>
+<td><code>instagram</code>, <code>facebook</code>, <code>youtube</code>, <code>tiktok</code></td>
+</tr>
+</tbody>
+</table>
+<p>At the time of the audit, <code>paused</code> was <code>0</code> in <code>social.sqlite3</code>, so automatic publishing was enabled. <code>max_pending</code> limits the number of videos awaiting approval. With <code>auto_schedule</code> enabled, Telegram approval reserves slots on eligible platforms. Otherwise, approval only moves the video to <code>ready/</code>.</p>
+<h2 id="approve-save-reject-or-regenerate">Approve, save, reject or regenerate<a class="headerlink" href="#approve-save-reject-or-regenerate" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Approve and schedule (Telegram):</strong> move <code>pending_review/&lt;block&gt;/</code> to <code>ready/&lt;block&gt;/</code>. With <code>auto_schedule</code> enabled, reserve the next free <code>slot_time</code> in <code>America/Argentina/Buenos_Aires</code> for each fully configured platform with a verified account (<code>uid</code>) and no previous post for the block. The form requires TikTok inbox confirmation.</li>
+<li><strong>Save in inventory:</strong> move the block to <code>ready/</code> without scheduling. The note indicates that it is left for manual scheduling.</li>
+<li><strong>Reject:</strong> move the candidate to <code>rejected/&lt;block&gt;[-timestamp]/</code> with <code>rejection.json</code>. The bot accepts a short reason after rejection.</li>
+<li><strong>Request changes or regenerate:</strong> mark the item as <code>regenerate_requested</code> without publishing. The bot can start an agent run with the reviewer’s feedback.</li>
+<li><strong>Part-by-part review (dev):</strong> add notes per section and hash review; see <a href="fragments.html">History and fragments (dev)</a>.</li>
+</ul>
+<p>The approval uses the SHA-256 hash of the version shown: if the file changed between sending the message and clicking, the operation is rejected to not approve another version.</p>
+<h2 id="time-slots-and-reservations">Time slots and reservations<a class="headerlink" href="#time-slots-and-reservations" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>next_publish_slot</code> takes the next <code>HH:MM</code> daily in Argentine time that does not crash with another existing reservation. The Studio form also rejects two blocks in the same minute.</li>
+<li>Each row of <code>posts</code> identifies <code>(key, net)</code> as primary key. There is a unique index for <code>(net, remote)</code> when there is remote ID, to avoid recording twice the same remote video.</li>
+<li>Scheduling freezes the title and description for each platform. The selected intro and cover are fixed before delivery. A changed edition requires a new preview and approval before scheduling.</li>
+<li>The worker marks <code>heartbeat</code> and processes first expired reserves and then confirmations pending. If Studio starts a new base or without pause, it is born <strong>paused</strong> by design; it has to be explicitly resumed from Studio or <code>/reanudar</code>.</li>
+</ul>
+<h2 id="post-states">Post states<a class="headerlink" href="#post-states" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queued</code></td>
+<td>Scheduled reserve waiting for the worker's time or shift</td>
+</tr>
+<tr>
+<td><code>sending</code></td>
+<td>The worker took the reservation and is validating account, permits and a half</td>
+</tr>
+<tr>
+<td><code>uploading</code></td>
+<td>Start up; save the remote ID or container when it exists</td>
+</tr>
+<tr>
+<td><code>finishing</code></td>
+<td>Closing of the issue or preparation of publication</td>
+</tr>
+<tr>
+<td><code>processing</code></td>
+<td>The network is processing the video; the status is consulted</td>
+</tr>
+<tr>
+<td><code>container</code></td>
+<td>Instagram created a container and is waiting <code>FINISHED</code> to publish</td>
+</tr>
+<tr>
+<td><code>inbox</code></td>
+<td>Status returned by flow TikTok / Zernio when the remote ID is tray and not publication</td>
+</tr>
+<tr>
+<td><code>live</code></td>
+<td>The network confirmed the publication; <code>published</code> is saved and the remote ID is saved</td>
+</tr>
+<tr>
+<td><code>review</code></td>
+<td>Error, expired permit, unknown result or required manual action; requires review before touching</td>
+</tr>
+</tbody>
+</table>
+<p>Archiving moves a video to <code>published/</code> once all platform records are <code>live</code>. If any platform requires <code>review</code>, the video remains in <code>ready/</code> with its delivery history intact.</p>
+<h2 id="platform-behavior">Platform behavior<a class="headerlink" href="#platform-behavior" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Network</th>
+<th>How it publishes</th>
+<th>Verification notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>YouTube</strong></td>
+<td>Resumable upload to the YouTube API with <code>privacyStatus: public</code>; then query <code>videos.status</code></td>
+<td>Once <code>live</code>, try to set the thumbnail. Before upload, <code>check_publishing</code> checks read and analytics permissions</td>
+</tr>
+<tr>
+<td><strong>Facebook</strong></td>
+<td>Start <code>video_reels</code>, upload MP4 and close with <code>video_state=PUBLISHED</code>; then check state</td>
+<td>If Facebook rejects the video or expires, it will pass to <code>review</code>. Tone set at the end</td>
+</tr>
+<tr>
+<td><strong>Instagram</strong></td>
+<td>Create Reels container, upload or indicate HTTPS public URL according to account mode, wait <code>FINISHED</code> and call <code>media_publish</code></td>
+<td>It requires professional account and publication, reading and metric permissions. The ID can be container before it is post</td>
+</tr>
+<tr>
+<td><strong>TikTok</strong></td>
+<td>Use Zernio to raise the average and create the post; check the delivery status</td>
+<td><strong>Open discrepance:</strong> see below</td>
+</tr>
+</tbody>
+</table>
+<h3 id="tiktok-warning">TikTok warning<a class="headerlink" href="#tiktok-warning" title="Permanent link">&para;</a></h3>
+<p>The code and the texts observed do not match:</p>
+<ul>
+<li>Studio asks for confirmation to send a TikTok draft. Zernio may return an inbox ID (<code>v_inbox…</code>). This leaves the post in <code>inbox</code>; <code>reset_inbox</code> clears drafts with no publication or metrics.</li>
+<li>However, in both development and production, <code>send_tiktok_draft</code> sets <code>draft: False</code>, <code>privacyLevel: PUBLIC_TO_EVERYONE</code> and <code>publishNow: True</code>, and confirms playback and explicit consent before creating the post.</li>
+</ul>
+<p><strong>The audit did not test live TikTok or Zernio delivery.</strong> Until the discrepancy is resolved, assume any TikTok approval could publish immediately and publicly.</p>
+<h2 id="retries-linking-and-removal">Retries, linking and removal<a class="headerlink" href="#retries-linking-and-removal" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Cancel:</strong> Just delete a row <code>queued</code>. It does not cancel an already started rise.</li>
+<li><strong>Automatically retry:</strong> In the case of transport errors (DNS, disconnection, timeout or service temporarily dropped) in the pre-up check, Studio is waiting 1, 3, 5, 10 and 15 minutes between attempts. It keeps the original schedule and account. It does not program reattempts outside the first hour or for another Argentine date. The general pause remains a priority.</li>
+<li><strong>With remote ID:</strong> If the status consultation fails, only revisit the same ID. Never automatically reboot the upload. If a post order could have been sent without a reply, it changed the account, expired a permit or exhausted attempts, it goes to review.</li>
+<li><strong>Telegram:</strong> The bot reports the first failure and if there is a need for intervention. If there is no connection, there is a persistent warning per block and network with the last incidence. It is withdrawn when confirming the notice sent. Table <code>publication_retry</code> retains the reattempts and <code>publication_alert</code> the pending notices in <code>social.sqlite3</code>.</li>
+<li><strong>Manual retry:</strong> A post in <code>review</code> requires confirmation (<code>checked</code>) and the original account (<code>uid</code>). A retry returns it to <code>queued</code> with the current time. For delays over an hour, check the destination first.</li>
+<li><strong>Tie manually:</strong> allows to pass to <code>live</code> a post that was already published outside or whose ID was not confirmed. If it was already <code>live</code> with another remote ID, it requires to keep it. It supports <code>published</code>, <code>remote</code>, URL and manual metrics.</li>
+<li><strong>Remove block:</strong> only if all the networks are <code>live</code>; move the block from <code>ready/</code> to <code>published/</code>. Do not delete videos or publications.</li>
+<li><strong>Resetar inbox (TikTok):</strong> only for a post <code>inbox</code> without publication or metrics and with the exact remote ID; it is not a reattempt to publish.</li>
+</ul>
+<h2 id="metrics-and-reconciliation">Metrics and reconciliation<a class="headerlink" href="#metrics-and-reconciliation" title="Permanent link">&para;</a></h2>
+<p>The worker updates <code>live</code> metric posts each hour for the first ~ 76 hours and then every 24 hours, processing up to four per cycle; manual synchronization from Studio runs all posts. It keeps samples in <code>samples</code> with <code>api</code> or <code>manual</code> source. Experiment tags (<code>hook</code>, <code>difficulty</code>, <code>ending</code>, <code>format</code>) are stored in <code>flags</code> per block.</p>
+<p>When starting, a row that has been left in an intermediate phase is marked to review: the process may have been interrupted after talking to the network and before saving the confirmation. <strong>first look at the real account</strong>; then link, retry or leave the result.</p>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="automation.html" class="btn btn-neutral float-left" title="AI and automation"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="fragments.html" class="btn btn-neutral float-right" title="History and fragments (dev)">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+    
+      <span><a href="automation.html" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="fragments.html" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = ".";</script>
+    <script src="js/theme_extra.js"></script>
+    <script src="js/theme.js"></script>
+      <script src="search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(false);
+        });
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><link rel="canonical" href="https://briangelhorn.github.io/WhatAmICraft/docs/interfaces.html" />
+      <link rel="shortcut icon" href="img/favicon.ico" />
+    <title>Studio, Telegram and API - WhatAmICraft</title>
+    <link rel="stylesheet" href="css/theme.css" />
+    <link rel="stylesheet" href="css/theme_extra.css" />
+        <link href="assets/manual.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Studio, Telegram and API";
+        var mkdocs_page_input_path = "interfaces.md";
+        var mkdocs_page_url = "/WhatAmICraft/docs/interfaces.html";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="js/html5shiv.min.js"></script>
+    <![endif]--> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="index.html" class="icon icon-home"> WhatAmICraft
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="./search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="index.html">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="architecture.html">Architecture</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Production</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="production.html">From request to video</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="automation.html">AI and automation</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="publishing.html">Review and publishing</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="fragments.html">History and fragments (dev)</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Standard engine</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="engine.html">Script, visuals and sound</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="data.html">Minecraft data</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Reference</span></p>
+              <ul class="current">
+                  <li class="toctree-l1 current"><a class="reference internal current" href="#">Studio, Telegram and API</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="storage.html">Files and databases</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="code-map.html">Code map</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Operations</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="deployment.html">Installation and deployment</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="troubleshooting.html">Troubleshooting</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="recovery.html">Backup and recovery</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="testing.html">Testing and documentation</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">WhatAmICraft</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="index.html" class="icon icon-home" aria-label="Docs"></a></li>
+          <li class="breadcrumb-item">Reference</li>
+      <li class="breadcrumb-item active">Studio, Telegram and API</li>
+    <li class="wy-breadcrumbs-aside">
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="studio-telegram-and-api">Studio, Telegram and API<a class="headerlink" href="#studio-telegram-and-api" title="Permanent link">&para;</a></h1>
+<p>The local Studio website, Telegram bot and Activity/Architecture views share a private data directory. None is a public service.</p>
+<h2 id="open-studio">Open Studio<a class="headerlink" href="#open-studio" title="Permanent link">&para;</a></h2>
+<p>Studio listens on <code>127.0.0.1:8767</code>. The <strong>Manual</strong> link opens the documentation built by <code>mkdocs build</code> at <code>http://127.0.0.1:8767/docs/</code>. An SSH tunnel provides remote access without exposing Studio on the LAN:</p>
+<pre><code class="language-bash">ssh -L 8767:127.0.0.1:8767 &quot;${MINIPC_USER:?Set MINIPC_USER to the mini PC login}@192.168.0.106&quot;
+</code></pre>
+<p>Open <code>http://127.0.0.1:8767</code> in a local browser. To retrieve the local Studio token on the mini PC:</p>
+<pre><code class="language-bash">PYTHONPATH=$HOME/WhatAmICraft bash $HOME/WhatAmICraft/deploy/runtime.sh \
+  /usr/bin/python3 -m whatamicraft.studio.server token
+</code></pre>
+<p>Do not stick that token into messages, catches or issues. Studio inject the token into the served page and require the <code>X-Studio</code> header in its API endpoints; it also applies the origin <code>http://127.0.0.1:8767</code>, <code>Content-Type: application/json</code> and that the request comes from loopback. The dots <code>/hello</code> returns the hash to check that the service responds without revealing it.</p>
+<h2 id="studio-sections">Studio sections<a class="headerlink" href="#studio-sections" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Section</th>
+<th>Main function</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/</code></td>
+<td>Home</td>
+<td>General status, inventory and access</td>
+</tr>
+<tr>
+<td><code>/metricas</code></td>
+<td>Metric</td>
+<td>Latest data, experiments and manual synchronization of metrics</td>
+</tr>
+<tr>
+<td><code>/publicaciones</code></td>
+<td>Publications</td>
+<td>Video review, scheduling, calendar, network accounts, cover, editing, links, reattempts and withdrawal</td>
+</tr>
+<tr>
+<td><code>/cuentas</code></td>
+<td>Accounts</td>
+<td>Verification and connection of social accounts and configuration of narration/Telegram according to local view</td>
+</tr>
+<tr>
+<td><code>/actividad</code></td>
+<td>Activity</td>
+<td>Services, memory/disk, queues, OpenClaw runs and writing logs</td>
+</tr>
+<tr>
+<td><code>/arquitectura</code></td>
+<td>Architecture</td>
+<td>Modules map, static audit, simulation/test videos per layer</td>
+</tr>
+<tr>
+<td><code>/plan</code></td>
+<td>Plan</td>
+<td>Roadmap of real reusable and metric parts of the engine</td>
+</tr>
+</tbody>
+</table>
+<p>API actions are grouped into:</p>
+<ul>
+<li><strong>Metric:</strong> <code>sync</code>, <code>latest</code>, <code>experiment</code>.</li>
+<li><strong>Publications:</strong> <code>schedule</code>, <code>pause</code>, <code>cancel</code>, <code>retry</code>, <code>link</code>, <code>retire</code>, <code>reset_inbox</code>, <code>edition</code>, <code>thumbnail</code>.</li>
+<li><strong>Accounts:</strong> <code>probe</code>, <code>connect</code>, <code>recent</code>.</li>
+</ul>
+<p>In dev there are also <code>/api/attempts</code> and <code>/api/fragments</code> for the history of attempts and review by parts. No such screens were observed in the active production service; no assumption that they are deployed.</p>
+<h3 id="diagnostic-views">Diagnostic views<a class="headerlink" href="#diagnostic-views" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Activity:</strong> check user services, memory and disk use, review queues, OpenClaw executions and recent log. Tokens and keys are written before showing them; even so, treat the view as private information. It is read only except for normal Studio actions.</li>
+<li><strong>Architecture:</strong> It runs <code>architecture.py</code> regardless of the engine or read user settings. It shows modules, dependencies, known baseline cycles and new findings. Actions - try, simulate, and videos - can launch an isolated simulation or test render; not use them in production without authorization.</li>
+<li><strong>Plan:</strong> Read <code>roadmap.json</code> and calculate live metrics (episode cards, actions, cover of outings, crosses to Cairo, new findings).</li>
+</ul>
+<h2 id="telegram-bot">Telegram bot<a class="headerlink" href="#telegram-bot" title="Permanent link">&para;</a></h2>
+<p>The bot runs like <code>python3 -m whatamicraft.studio.telegram_bot run</code>. It only attends the chat set up in <code>telegram.json</code>; it ignores messages and callbacks of other chats. It keeps <code>offset</code>, messages sent and feedback pending in <code>telegram-state.json</code>, and uses file blocks to avoid simultaneous actions.</p>
+<h3 id="available-commands">Available commands<a class="headerlink" href="#available-commands" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/start</code>, <code>/ayuda</code>, <code>/help</code>, <code>/menu</code></td>
+<td>Show menu and buttons</td>
+</tr>
+<tr>
+<td><code>/generar [block]</code></td>
+<td>Shoot a video production (with optional block) and respect limits</td>
+</tr>
+<tr>
+<td><code>/intro</code>, <code>/intros</code></td>
+<td>It generates a prior view of the intro or selects/rotates a saved one</td>
+</tr>
+<tr>
+<td><code>/lab</code></td>
+<td>Shoot the creative workshop of scenes/clues</td>
+</tr>
+<tr>
+<td><code>/estado</code></td>
+<td>Status of services, queues, automations and runs</td>
+</tr>
+<tr>
+<td><code>/pendientes</code></td>
+<td>Resends videos and scenes pending approval</td>
+</tr>
+<tr>
+<td><code>/cola</code></td>
+<td>Show the publication queue</td>
+</tr>
+<tr>
+<td><code>/pausar</code>, <code>/reanudar</code></td>
+<td>Pause or activate Studio automatic uploads</td>
+</tr>
+<tr>
+<td><code>/reiniciar</code></td>
+<td>Request confirmation and request reboot of the mini PC if the permit is configured</td>
+</tr>
+<tr>
+<td><code>/historial</code>, <code>/ideas</code></td>
+<td>History of attempts and ideas (<strong>dev</strong>; not observed as active in production)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="button-actions">Button actions<a class="headerlink" href="#button-actions" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Video pending:</strong> Approval and schedule, Save in inventory (<code>ready</code>) without scheduling, Reject, Ask for changes with prompt, Regenerate.</li>
+<li><strong>Scene/demo:</strong> To approve or discard; send feedback prompt in case of failure.</li>
+<li><strong>Intro:</strong> choose a saved or automatic rotation; save or discard a preview.</li>
+<li><strong>Menu:</strong> status, tail, pending items, shoot video/workshop and start restart with confirmation.</li>
+<li><strong>Part-by-part review (dev):</strong> choose section and respond to the bot message with the proposed change.</li>
+</ul>
+<p>The approval messages include a summary of the time, networks, title and description; the scheduling actions are only executed if the video account and hash remain valid.</p>
+<h2 id="safeguards-and-limits">Safeguards and limits<a class="headerlink" href="#safeguards-and-limits" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>No direct Telegram publication:</strong> The buttons create reserves or move inventory; the worker of Studio is the one who talks to the networks.</li>
+<li><strong>Sensitive configuration:</strong> <code>telegram.json</code> and <code>accounts.json</code> contain credentials and live outside Git with private permits. Do not show them or include them in shared backups.</li>
+<li><strong>Local access:</strong> The SSH tunnel is the route planned for Studio from another machine. Do not expose port 8767 in <code>0.0.0.0</code> or add public proxy without authentication and explicit decision.</li>
+<li><strong>Reboot:</strong> <code>/reiniciar</code> depends on a masked sudo permit installed by <code>deploy/harden-minipc.sh</code>. If it is not, the bot informs the installation command; do not run it automatically.</li>
+<li><strong>Two writers:</strong> Studio and the bot share data. Do not use both interfaces to approve, pause or program the same block at the same time.</li>
+</ul>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="data.html" class="btn btn-neutral float-left" title="Minecraft data"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="storage.html" class="btn btn-neutral float-right" title="Files and databases">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+    
+      <span><a href="data.html" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="storage.html" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = ".";</script>
+    <script src="js/theme_extra.js"></script>
+    <script src="js/theme.js"></script>
+      <script src="search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(false);
+        });
+    </script>
+
+</body>
+</html>

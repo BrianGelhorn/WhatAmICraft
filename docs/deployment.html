@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><link rel="canonical" href="https://briangelhorn.github.io/WhatAmICraft/docs/deployment.html" />
+      <link rel="shortcut icon" href="img/favicon.ico" />
+    <title>Installation and deployment - WhatAmICraft</title>
+    <link rel="stylesheet" href="css/theme.css" />
+    <link rel="stylesheet" href="css/theme_extra.css" />
+        <link href="assets/manual.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Installation and deployment";
+        var mkdocs_page_input_path = "deployment.md";
+        var mkdocs_page_url = "/WhatAmICraft/docs/deployment.html";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="js/html5shiv.min.js"></script>
+    <![endif]--> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="index.html" class="icon icon-home"> WhatAmICraft
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="./search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="index.html">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="architecture.html">Architecture</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Production</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="production.html">From request to video</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="automation.html">AI and automation</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="publishing.html">Review and publishing</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="fragments.html">History and fragments (dev)</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Standard engine</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="engine.html">Script, visuals and sound</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="data.html">Minecraft data</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Reference</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="interfaces.html">Studio, Telegram and API</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="storage.html">Files and databases</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="code-map.html">Code map</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Operations</span></p>
+              <ul class="current">
+                  <li class="toctree-l1 current"><a class="reference internal current" href="#">Installation and deployment</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="troubleshooting.html">Troubleshooting</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="recovery.html">Backup and recovery</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="testing.html">Testing and documentation</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">WhatAmICraft</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="index.html" class="icon icon-home" aria-label="Docs"></a></li>
+          <li class="breadcrumb-item">Operations</li>
+      <li class="breadcrumb-item active">Installation and deployment</li>
+    <li class="wy-breadcrumbs-aside">
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="installation-and-deployment">Installation and deployment<a class="headerlink" href="#installation-and-deployment" title="Permanent link">&para;</a></h1>
+<div class="admonition warning">
+<p class="admonition-title">Sensitive procedure</p>
+<p>None of this section was performed during the survey. Depleting, reboot or re- recording tasks changes the system in production and requires explicit authorization. The two checkouts have local changes; do not make <code>pull</code>, <code>merge</code> or <code>reset</code> blind.</p>
+</div>
+<h2 id="observed-state">Observed state<a class="headerlink" href="#observed-state" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Mini PC (<code>${MINIPC_USER}@192.168.0.106</code>):</strong> Checkout <code>~/WhatAmICraft</code>. The local changes that were unconfirmed were supported in <code>~/whatamicraft-local-backup-20261217.tar.gz</code>, were integrated into <code>pre-main</code> (including ice performance) and the checkout was clean for automatic deploy. <code>~/.local/share/whatamicraft</code>; private runtime in <code>~/.local/opt/whatamicraft/runtime</code>; render configuration in <code>~/.config/whatamicraft/render.env</code>.</li>
+<li><strong>User services:</strong> <code>openclaw-gateway.service</code>, <code>whatamicraft-studio.service</code> and <code>whatamicraft-telegram.service</code> active. Studio listens only in <code>127.0.0.1:8767</code>.</li>
+<li><strong>Remote render:</strong> <code>WAC_RENDER_HOST=whatamicraft@192.168.0.202</code>, <code>WAC_RENDER_REPO=WhatAmICraft</code>, <code>WAC_RENDER_WORKERS=6</code>, <code>WAC_RENDER_TIMEOUT=600</code>, <code>WAC_RENDER_FALLBACK=0</code>, with SSH key set.</li>
+<li><strong>OpenClaw:</strong> two enabled automations (<code>whatamicraft-daily-video</code> and <code>whatamicraft-creative-lab</code>) created outside Git.</li>
+<li><strong>Development:</strong> <code>~/Documents/WhatAmICraft</code>, branch <code>dev</code> with the refactor, the editorial review and the documentation.</li>
+</ul>
+<h2 id="automatic-deployment-from-main">Automatic deployment from <code>main</code><a class="headerlink" href="#automatic-deployment-from-main" title="Permanent link">&para;</a></h2>
+<p><strong>Assets at 17/12/2026.</strong> The workflow <code>.github/workflows/deploy-production.yml</code> is fired with <code>push</code> to <code>main</code> (or <code>workflow_dispatch</code> over <code>main</code>) and runs <code>deploy/deploy-production.sh</code> on the self-hosted run of the mini PC (<code>[self-hosted, linux, x64]</code>).</p>
+<p>The script:</p>
+<ol>
+<li>Rejects the deploy if the production checkout has unsolved local changes; it does not use <code>reset --hard</code> or <code>clean</code>.</li>
+<li>It makes <code>fetch</code> of <code>origin main</code> and is positioned in the verified commitment of <code>main</code> (<code>DEPLOY_SHA</code>).</li>
+<li>Check that the private runtime can import Cairo and NumPy.</li>
+<li>Upgrade the Studio and Telegram user units, and restart Studio first; wait for <code>/hello</code> to respond in <code>127.0.0.1:8767</code>.</li>
+<li>It restarts after Telegram and checks to keep it active.</li>
+<li>If something fails, return to the previous commitment and restart services with that code. If everything goes well, save the SHA deployed in <code>~/.local/share/whatamicraft/deploy-state/release-version</code>.</li>
+</ol>
+<p>The deploy <strong>No.</strong> Play <code>~/.local/share/whatamicraft</code>, <code>~/.config/whatamicraft</code>, secrets, tasks of OpenClaw No. LenovoLa. Lenovo receives the code when the mini PC starts the next remote render, because <code>remote_render.py</code> synchronized <code>whatamicraft/</code> and <code>deploy/</code> by <code>rsync</code>.</p>
+<p>The workflow requires that the self-hosted <code>MiniPc</code> runner be registered and active at GitHub. At 17/12/2026 it was reregistered as <code>MiniPc</code> with <code>self-hosted, linux, x64, mini-pc</code> tags and was online as a transitory user unit <code>whatamicraft-actions-runner</code>. The existing system unit is still enabled for startup, but it was inactive and could not be started without <code>sudo</code>; to leave it as a permanent service, it has to be executed <code>sudo systemctl restart "${RUNNER_UNIT:?Set RUNNER_UNIT to the installed runner unit}"</code>.</p>
+<p>The Python stack replaced the previous Node/Remotion stack in <code>main</code>; from that promotion, each push to <code>main</code> shoots the deploy. The script rejects the deploy if the <code>~/WhatAmICraft</code> checkout retains local changes without reconciling; therefore the local changes were backed up and cleaned before promoting.</p>
+<h2 id="installation-components">Installation components<a class="headerlink" href="#installation-components" title="Permanent link">&para;</a></h2>
+<h3 id="1-private-runtime">1. Private runtime<a class="headerlink" href="#1-private-runtime" title="Permanent link">&para;</a></h3>
+<p><code>deploy/deps.sh</code> verifies and installs in <code>~/.local/opt/whatamicraft/runtime</code> the packages needed for NumPy, Cairo, FFmpeg / ffprobe, Lato and fontconfig without running system maintenance scripts. <code>deploy/runtime.sh</code> weapon <code>LD_LIBRARY_PATH</code>, <code>PYTHONPATH</code>, <code>PATH</code> and <code>FONTCONFIG_FILE</code>, sets <code>OPENBLAS_NUM_THREADS=1</code> and <code>OMP_NUM_THREADS=1</code>, and loads <code>WAC_RENDER_*</code> of <code>render.env</code> variables only if they are not yet defined.</p>
+<p>Do not replace this runtime with global facilities without reviewing how the units and CLI use it. A runtime change can break both the local render and inventory verification.</p>
+<h3 id="2-user-units">2. User units<a class="headerlink" href="#2-user-units" title="Permanent link">&para;</a></h3>
+<p><code>deploy/whatamicraft-studio.service</code> and <code>whatamicraft-telegram.service</code> are user units (<code>~/.config/systemd/user</code>), with <code>WorkingDirectory</code>, <code>PYTHONPATH</code>, <code>Restart=on-failure</code>, <code>RestartSec=5</code> and <code>Nice=5</code>. They use <code>deploy/runtime.sh</code> to run Python.</p>
+<p><code>deploy/install-minipc.sh</code> install or update these units, enable and <strong>restart</strong> both services. It was not run in this survey. For user services to survive without a session started, check the ingering:</p>
+<pre><code class="language-bash">loginctl show-user &quot;$USER&quot; -p Linger
+</code></pre>
+<p>The existing OpenClaw gateway runs independently. Do not create a second gateway or replace its service units.</p>
+<h3 id="3-remote-rendering-settings">3. Remote rendering settings<a class="headerlink" href="#3-remote-rendering-settings" title="Permanent link">&para;</a></h3>
+<p><code>~/.config/whatamicraft/render.env</code> contains private configuration; do not version it or show it complete. Fields interpreted by <code>remote_render.py</code> and <code>runtime.sh</code>:</p>
+<ul>
+<li><code>WAC_RENDER_HOST</code>: SSH destination, e.g. <code>whatamicraft@192.168.0.202</code>.</li>
+<li><code>WAC_RENDER_SSH_KEY</code>: private key route.</li>
+<li><code>WAC_RENDER_REPO</code>: relative route or repository name in the remote node.</li>
+<li><code>WAC_RENDER_WORKERS</code>: number of render processes.</li>
+<li><code>WAC_RENDER_TIMEOUT</code>: limit in seconds.</li>
+<li><code>WAC_RENDER_FALLBACK</code>: if it allows to render local when the remote fails; in observed production <code>0</code>.</li>
+</ul>
+<p>The remote node needs the same Python / FFmpeg / Cairo/NumPy, SSH access and work checkout. <code>remote_render.py</code> synchronizes <code>whatamicraft/</code> and <code>deploy/</code> with overdraft, and the voice, bank and intro inputs. Do not treat the remote checkout as a source of truth or as a backup.</p>
+<h3 id="4-openclaw">4. OpenClaw<a class="headerlink" href="#4-openclaw" title="Permanent link">&para;</a></h3>
+<p>The tasks are recorded with <code>deploy/register-crons.sh</code>. The script:</p>
+<ul>
+<li>use the OpenClaw binary of the existing gateway;</li>
+<li>the name of the previous tasks <code>whatamicraft-daily-video</code> and <code>whatamicraft-creative-lab</code>;</li>
+<li>recreate them with the prompts, schedules, models and timeouts defined in the same file and in <code>deploy/daily-prompt.txt</code>.</li>
+</ul>
+<p><strong>Authorization required:</strong> Registration replaces active tasks and can overwrite settings made directly in OpenClaw. The script defines the initial configuration. Check OpenClaw for the current settings.</p>
+<h2 id="proposed-change-procedure">Proposed change procedure<a class="headerlink" href="#proposed-change-procedure" title="Permanent link">&para;</a></h2>
+<p>Not implemented; it serves as a control list for an authorised intervention.</p>
+<ol>
+<li><strong>Capture status and backup.</strong> Note branch, commit, local changes and untracked files on both machines; back up data and configuration according to <a href="recovery.html">Support and recovery</a>. Confirm that there is no render, upload or running of agent in progress.</li>
+<li><strong>Prepare the change outside production.</strong> Use a reviewed branch or worktree with passing tests and a clean architecture audit. Check compatibility of episode cards, the catalog, render options and the database schema.</li>
+<li><strong>Update code in a controlled way.</strong> Take the change to the production checkout without excluding existing local changes: confirm them, move them to a branch or apply a revised patch. Do not use <code>git reset --hard</code> or <code>git clean</code> in production.</li>
+<li><strong>Update dependencies as needed.</strong> Runtime changes require authorization to run <code>deps.sh</code>. Check the units before restarting services.</li>
+<li><strong>Reset a service at a time.</strong> First Studio, then Telegram, or according to the change; verify <code>is-active</code>, the local port and the logs. The OpenClaw gateway is only reinitiated if the change requires it.</li>
+<li><strong>Update OpenClaw for contract changes.</strong> Update the prompt and registration script, then register the tasks again. Verify schedules, models and enabled status.</li>
+<li><strong>Check without shooting publications.</strong> Open Studio, check <code>/hello</code>, check accounts/providers queues and status in reading mode. Do not generate a real video or send to networks as a test unless authorized.</li>
+<li><strong>Monitor the next run.</strong> Check logs and results before accepting the deployment. Verify delivery status before retrying any failed post. See <a href="publishing.html">Review and publishing</a>.</li>
+</ol>
+<h2 id="deployment-risks">Deployment risks<a class="headerlink" href="#deployment-risks" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Up new code to the mini PC without updating the contract can make the remote render synchronize an engine incompatible with the Lenovo.</li>
+<li>Update only the Lenovo and not the mini PC leaves two different versions between client and executor.</li>
+<li>Changing the catalog can make <code>inventory.validate</code> fail on videos already pending in <code>ready/</code>.</li>
+<li>Running <code>install-minipc.sh</code> restarts services; doing so during an upturn can leave posts in <code>review</code>.</li>
+<li><code>register-crons.sh</code> is not idempowerful in a strict sense: it erases and recends works.</li>
+<li>The units use <code>Restart=on-failure</code>: a process that dies by configuration will be reinitiated without necessarily solving the problem.</li>
+</ul>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="code-map.html" class="btn btn-neutral float-left" title="Code map"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+        <a href="troubleshooting.html" class="btn btn-neutral float-right" title="Troubleshooting">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+    
+      <span><a href="code-map.html" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+      <span><a href="troubleshooting.html" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = ".";</script>
+    <script src="js/theme_extra.js"></script>
+    <script src="js/theme.js"></script>
+      <script src="search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(false);
+        });
+    </script>
+
+</body>
+</html>

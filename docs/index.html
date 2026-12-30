@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="description" content="Internal architecture, production and operations manual" /><link rel="canonical" href="https://briangelhorn.github.io/WhatAmICraft/docs/index.html" />
+      <link rel="shortcut icon" href="img/favicon.ico" />
+    <title>WhatAmICraft</title>
+    <link rel="stylesheet" href="css/theme.css" />
+    <link rel="stylesheet" href="css/theme_extra.css" />
+        <link href="assets/manual.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Home";
+        var mkdocs_page_input_path = "index.md";
+        var mkdocs_page_url = "/WhatAmICraft/docs/index.html";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="js/html5shiv.min.js"></script>
+    <![endif]--> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="index.html" class="icon icon-home"> WhatAmICraft
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="./search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+                <li class="toctree-l1 current"><a class="reference internal current" href="#">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="architecture.html">Architecture</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Production</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="production.html">From request to video</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="automation.html">AI and automation</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="publishing.html">Review and publishing</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="fragments.html">History and fragments (dev)</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Standard engine</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="engine.html">Script, visuals and sound</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="data.html">Minecraft data</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Reference</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="interfaces.html">Studio, Telegram and API</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="storage.html">Files and databases</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="code-map.html">Code map</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Operations</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="deployment.html">Installation and deployment</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="troubleshooting.html">Troubleshooting</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="recovery.html">Backup and recovery</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="testing.html">Testing and documentation</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">WhatAmICraft</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="index.html" class="icon icon-home" aria-label="Docs"></a></li>
+      <li class="breadcrumb-item active">Home</li>
+    <li class="wy-breadcrumbs-aside">
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="whatamicraft-technical-manual">WhatAmICraft · Technical manual<a class="headerlink" href="#whatamicraft-technical-manual" title="Permanent link">&para;</a></h1>
+<p><a href="architecture.html">Explore the interactive architecture</a></p>
+<p><strong>December 17, 2026 snapshot · Internal use only.</strong> This guide describes the observed installation and the development tree. It is not a live monitor. It includes private addresses and paths. Do not publish it online.</p>
+<p>WhatAmICraft creates vertical quizzes in English. An agent writes clues based on Minecraft facts, Alex narrates them, and the Standard engine renders and mixes the episode. <strong>A successful run produces a candidate, not a published video.</strong></p>
+<div class="wac-map">
+<div class="primary"><strong>01 · The mini PC coordinates production</strong>Telegram and the scheduler trigger the same daily OpenClaw job to prepare the episode card, script and narration.</div>
+<div><strong>02 · The Lenovo renders</strong>It receives code and inputs over SSH and returns the video, cover and metadata. It never decides what to publish.</div>
+<div><strong>03 · Studio tracks progress</strong>The mini PC stores files, review decisions, per-platform reservations and metrics.</div>
+<div class="gate"><strong>04 · The Admin decides</strong>In Telegram, approve and schedule, save to inventory, request changes or reject. Each platform confirms its own result.</div>
+</div>
+
+<h2 id="documentation-by-topic">Documentation by topic<a class="headerlink" href="#documentation-by-topic" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>References</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Deployment status</td>
+<td><a href="architecture.html#production-vs-development">Version comparison</a> and <a href="architecture.html#risks-and-priorities">priority risks</a></td>
+</tr>
+<tr>
+<td>Host availability</td>
+<td><a href="architecture.html#infrastructure">Infrastructure</a> and <a href="troubleshooting.html">troubleshooting by symptom</a></td>
+</tr>
+<tr>
+<td>Repeated clues</td>
+<td><a href="engine.html">Script and staging</a>, <a href="data.html">data</a> and <a href="automation.html">creative direction</a></td>
+</tr>
+<tr>
+<td>Resuming a production attempt</td>
+<td><a href="production.html">Production workflow</a> and <a href="fragments.html">attempt history in development</a></td>
+</tr>
+<tr>
+<td>Delivery status and duplicate posts</td>
+<td><a href="publishing.html">Platform states</a> and <a href="storage.html">read-only queries</a></td>
+</tr>
+<tr>
+<td>System updates and recovery</td>
+<td><a href="deployment.html">Deployment</a>, <a href="recovery.html">recovery</a> and <a href="testing.html">testing</a></td>
+</tr>
+</tbody>
+</table>
+<div class="admonition warning">
+<p class="admonition-title">The repository is not the deployed installation</p>
+<p>The mini PC and the development machine use different working trees. Both had local changes at the time of the snapshot. Attempt history and per-part review were under development and were not observed in the running service.</p>
+</div>
+<h2 id="reading-this-manual">Reading this manual<a class="headerlink" href="#reading-this-manual" title="Permanent link">&para;</a></h2>
+<p><strong>Production</strong> describes the mini PC or its configuration at the time of the snapshot. <strong>Development</strong> refers to the local tree, including uncommitted files. <strong>Proposal</strong> marks a pending decision, not an available feature. Diagnostic commands do not start renders or schedule posts. Instructions that change the system are listed separately.</p>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="architecture.html" class="btn btn-neutral float-right" title="Architecture">Next <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+    
+    
+      <span><a href="architecture.html" style="color: #fcfcfc">Next &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = ".";</script>
+    <script src="js/theme_extra.js"></script>
+    <script src="js/theme.js"></script>
+      <script src="search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(false);
+        });
+    </script>
+
+</body>
+</html>
+
+<!--
+MkDocs version : 1.6.1
+Build Date UTC : 2026-12-30 14:29:01.052154+00:00
+-->

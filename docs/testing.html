@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><link rel="canonical" href="https://briangelhorn.github.io/WhatAmICraft/docs/testing.html" />
+      <link rel="shortcut icon" href="img/favicon.ico" />
+    <title>Testing and documentation - WhatAmICraft</title>
+    <link rel="stylesheet" href="css/theme.css" />
+    <link rel="stylesheet" href="css/theme_extra.css" />
+        <link href="assets/manual.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Testing and documentation";
+        var mkdocs_page_input_path = "testing.md";
+        var mkdocs_page_url = "/WhatAmICraft/docs/testing.html";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="js/html5shiv.min.js"></script>
+    <![endif]--> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="index.html" class="icon icon-home"> WhatAmICraft
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="./search.html" method="get">
+      <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" title="Type search term here" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="index.html">Home</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="architecture.html">Architecture</a>
+                </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Production</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="production.html">From request to video</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="automation.html">AI and automation</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="publishing.html">Review and publishing</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="fragments.html">History and fragments (dev)</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Standard engine</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="engine.html">Script, visuals and sound</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="data.html">Minecraft data</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Reference</span></p>
+              <ul>
+                  <li class="toctree-l1"><a class="reference internal" href="interfaces.html">Studio, Telegram and API</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="storage.html">Files and databases</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="code-map.html">Code map</a>
+                  </li>
+              </ul>
+              <p class="caption"><span class="caption-text">Operations</span></p>
+              <ul class="current">
+                  <li class="toctree-l1"><a class="reference internal" href="deployment.html">Installation and deployment</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="troubleshooting.html">Troubleshooting</a>
+                  </li>
+                  <li class="toctree-l1"><a class="reference internal" href="recovery.html">Backup and recovery</a>
+                  </li>
+                  <li class="toctree-l1 current"><a class="reference internal current" href="#">Testing and documentation</a>
+                  </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Mobile navigation menu">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">WhatAmICraft</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="index.html" class="icon icon-home" aria-label="Docs"></a></li>
+          <li class="breadcrumb-item">Operations</li>
+      <li class="breadcrumb-item active">Testing and documentation</li>
+    <li class="wy-breadcrumbs-aside">
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="testing-and-documentation">Testing and documentation<a class="headerlink" href="#testing-and-documentation" title="Permanent link">&para;</a></h1>
+<p>Unitary testing and static audit are the safety net for changing the engine and Studio, but <strong>do not replace</strong> a controlled test against the Lenovo, social suppliers, OpenClaw or a restoration. During this survey, the suite was not executed or network calls made.</p>
+<h2 id="current-test-suite-dev">Current test suite (dev)<a class="headerlink" href="#current-test-suite-dev" title="Permanent link">&para;</a></h2>
+<p>The repository separates the tests from the code:</p>
+<ul>
+<li><code>tests/engine/</code>: catalogue and data of Minecraft, composition, difficulty, quiz, rhythm, covers, animation, textures, remats, plan contract, SFX library and engine.</li>
+<li><code>tests/studio/</code>: activity, architecture, inventory, server, Telegram, queues, attempts, fragments, intros, voice, copy, render remote, roadmap and architectural contract.</li>
+</ul>
+<p>At the time of the audit, a static count finds 27 test files and 210 methods <code>def test_</code>. <strong>That number is not an implementation result</strong>; the actual number of cases may vary with subtests or local changes. Do not use old-run figures as a certification of the current state.</p>
+<p>Managers documented in the repository:</p>
+<pre><code class="language-bash"># Full suite
+python3 -m unittest discover -s tests -t .
+
+# Engine or Studio only
+python3 -m unittest discover -s tests/engine
+python3 -m unittest discover -s tests/studio
+
+# Static boundary audit
+python3 whatamicraft/studio/architecture.py
+</code></pre>
+<p>The data guide also uses <code>pytest</code> for a subset:</p>
+<pre><code class="language-bash">python3 -m pytest -q tests/engine/test_block_catalog.py \
+  tests/engine/test_minecraft_data.py tests/engine/test_difficulty.py
+</code></pre>
+<p>Run these tests write caches (<code>__pycache__</code>, <code>.pytest_cache</code>) and can touch temporary files; it should not modify production or publish. However, run them on the development checkout, not on the production without authorization.</p>
+<h2 id="architecture-audit">Architecture audit<a class="headerlink" href="#architecture-audit" title="Permanent link">&para;</a></h2>
+<p><code>whatamicraft/studio/architecture.py</code> analyzes the AST of <code>engine/</code> regardless of the engine or read credentials. It classifies modules by role and mark undue crosses: clues importing visuals/sound/Cairo, image importing ElevenLabs, assembly importing composer, engine importing Studio / network. Compare against <code>architecture_baseline.json</code>; the historical cycles of the baseline are known and do not block, but any new finding must be investigated. <code>tests/studio/test_architecture_contract.py</code> turns that rule into test.</p>
+<p>The Studio Architecture view provides the same analysis and isolated simulations. Production renders and tests require authorization.</p>
+<h2 id="what-the-tests-cover-and-what-they-miss">What the tests cover and what they miss<a class="headerlink" href="#what-the-tests-cover-and-what-they-miss" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Covered by unit / static tests</th>
+<th>Not covered by the suite</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Data rules and validation of data sheets</td>
+<td>Real render in the Lenovo and wall times</td>
+</tr>
+<tr>
+<td>Rhythm, texts and cue structure</td>
+<td>Permissions and actual assessed contributions of Instagram / Facebook / YouTube / TikTok</td>
+</tr>
+<tr>
+<td>Composition of layers and contract of plans</td>
+<td>Effective behaviour of Zernio / TikTok (including discrepancy of draft/public)</td>
+</tr>
+<tr>
+<td>Inventory, queues, locks and trio validation</td>
+<td>Real backups restoration and recovery after light cut</td>
+</tr>
+<tr>
+<td>Publication routes with double and state</td>
+<td>Two simultaneous real runs against the same remote render</td>
+</tr>
+<tr>
+<td>Bot, callbacks and local server</td>
+<td>Tasks recorded in OpenClaw, live models and prompts</td>
+</tr>
+<tr>
+<td>Static architecture and regressions of imports</td>
+<td>Real publication and reconciliation of metrics in each network</td>
+</tr>
+</tbody>
+</table>
+<p>Tests using temporary and double-file suppliers do not need real credentials; any evidence that could generate a heavy render or call a supplier should be reviewed before it is executed.</p>
+<h2 id="manual-tests-that-require-authorization">Manual tests that require authorization<a class="headerlink" href="#manual-tests-that-require-authorization" title="Permanent link">&para;</a></h2>
+<p><strong>Proposal for a checklist, not implemented:</strong></p>
+<ol>
+<li><strong>Local draft delivery</strong> in a disposable directory outside inventory. Use <code>--voice off</code> to avoid synthesis charges. Confirm that <code>verify.py</code> passes and inspect the contact sheet.</li>
+<li><strong>Remote render</strong> of a test block with <code>remote_render</code>, checking SSH, synchronization, return transfer and remote cleaning.</li>
+<li><strong>Inventory</strong> in an isolated <code>WAC_DATA</code> directory: stage, approve without scheduling, reject and validate that an existing pending item is not stepped on.</li>
+<li><strong>Publication</strong> only with test accounts or in a sandbox environment; never as proof in the actual accounts without explicit approval.</li>
+<li><strong>OpenClaw</strong> in an isolated test task, with agreed model and limits, without touching the actual tasks.</li>
+<li><strong>Backup and restoration</strong> complete in a separate environment, including <code>integrity_check</code> verification and Studio / bot boot with restored data.</li>
+<li><strong>Reboot of services and mini-PC</strong> in an approved window, checking queue recovery and boot notice of the bot.</li>
+</ol>
+<h2 id="documentation-with-mkdocs">Documentation with MkDocs<a class="headerlink" href="#documentation-with-mkdocs" title="Permanent link">&para;</a></h2>
+<p>The manual uses MkDocs 1.6.1 with Read the Docs theme, search, tables, admonitions and strict validation of links and anchors. It is configured to write the site in <code>local/mkdocs/site</code> (ignored by Git) and serve in <code>127.0.0.1:8017</code>. In addition, the Local Study serves the site already compiled in <code>http://127.0.0.1:8767/docs/</code> and shows the link <strong>Manual</strong> on the navigation bar when the dashboard is raised in local:</p>
+<pre><code class="language-bash"># Local builds require Node.js 24 and LikeC4
+npm install -g likec4@1.62.0
+python3 -m pip install -r requirements-docs.txt
+
+# Validate and build the local site
+mkdocs build --strict
+
+# Serve on loopback only for local review
+mkdocs serve --dev-addr 127.0.0.1:8017
+</code></pre>
+<p>Alternatively, run the single MkDocs container with LikeC4 included:</p>
+<pre><code class="language-bash">docker compose up -d --build
+docker compose run --rm mkdocs build --strict
+</code></pre>
+<p>Edit <code>architecture/whatamicraft.c4</code> to update the diagrams. MkDocs watches this
+file and generates a local LikeC4 web component on build. Select WhatAmICraft in
+C1 to open C2. The diagram is read-only and needs no separate server.</p>
+<p><code>mkdocs build --strict</code> fails if a navigation page is missing, if a relative link does not exist, if an anchor does not match or if there is an unrecognized link. The site contains private routes and IP: do not publish it on the Internet or upload <code>local/mkdocs/site</code> to a public service.</p>
+<p>When adding or changing pages:</p>
+<ul>
+<li>Maintain the separation between <strong>Production observed</strong>, <strong>Dev</strong> and <strong>Proposal</strong>.</li>
+<li>Update the time of the audit date and do not present old data as a live monitor.</li>
+<li>Check internal links after renaming titles, because the anchors change with the text.</li>
+<li>Do not include tokens, keys, configuration catches or <code>accounts.json</code>, <code>telegram.json</code> or <code>render.env</code> content.</li>
+</ul>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Footer Navigation">
+        <a href="recovery.html" class="btn btn-neutral float-left" title="Backup and recovery"><span class="icon icon-circle-arrow-left"></span> Previous</a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+  </div>
+
+  Built with <a href="https://www.mkdocs.org/">MkDocs</a> using a <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a> provided by <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+    
+      <span><a href="recovery.html" style="color: #fcfcfc">&laquo; Previous</a></span>
+    
+    
+  </span>
+</div>
+    <script src="js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = ".";</script>
+    <script src="js/theme_extra.js"></script>
+    <script src="js/theme.js"></script>
+      <script src="search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(false);
+        });
+    </script>
+
+</body>
+</html>
