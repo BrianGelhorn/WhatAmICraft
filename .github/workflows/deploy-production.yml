@@ -4,6 +4,18 @@ on:
   push:
     branches:
       - main
+    # Documentation and its build tools do not require a Studio restart.
+    paths-ignore:
+      - 'docs/**'
+      - 'architecture/**'
+      - 'deploy/docker/docs/**'
+      - 'mkdocs.yml'
+      - 'requirements-docs.txt'
+      - 'compose.yml'
+      - '.dockerignore'
+      - '.gitignore'
+      - 'README.md'
+      - '.github/workflows/deploy-production.yml'
   workflow_dispatch:
 
 permissions:
