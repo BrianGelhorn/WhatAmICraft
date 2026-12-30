@@ -1,0 +1,30 @@
+name: whatamicraft-docs
+
+services:
+  mkdocs:
+    environment:
+      HOME: /tmp
+    build:
+      context: .
+      dockerfile: deploy/docker/docs/Dockerfile
+    image: whatamicraft-docs:local
+    user: "${UID:-1000}:${GID:-1000}"
+    ports:
+      - "0.0.0.0:8017:8017"
+    volumes:
+      - ./architecture:/workspace/architecture:ro
+      - ./deploy/docker/docs:/workspace/deploy/docker/docs:ro
+      - ./mkdocs.yml:/workspace/mkdocs.yml:ro
+      - ./docs:/workspace/docs
+      - ./local/mkdocs:/workspace/local/mkdocs
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - python3
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8017/', timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 5s

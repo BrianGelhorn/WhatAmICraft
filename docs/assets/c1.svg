@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 752" width="940" height="752"
+ font-family="DejaVu Sans, sans-serif" text-anchor="middle" role="img" aria-labelledby="title">
+<title id="title">WhatAmICraft · C1 system context</title>
+<defs><marker id="tip" orient="auto" markerWidth="8" markerHeight="8" refX="6" refY="4">
+<polygon points="0,1 7,4 0,7" fill="#456473"/></marker></defs>
+<rect width="940" height="752" fill="white"/>
+<g transform="translate(112 70)" stroke="#915700" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cy="-48" r="11" fill="#ffdf91"/><path d="M0 -37 V-8 M-21 -18 L0 -30 L21 -18 M-17 12 L0 -8 L17 12"/></g>
+<text x="112" y="106" fill="#112d37" font-size="19" font-weight="700">Admin</text>
+<text x="112" y="124" fill="#405965" font-size="13" font-weight="400">Editorial lead</text>
+<path d="M112 133 V210 H404 V329" fill="none" stroke="#456473" stroke-width="2" marker-end="url(#tip)"/>
+<text x="258" y="195" fill="#274453" font-size="14" font-weight="400">Uses Studio</text>
+<path d="M140 70 H369" fill="none" stroke="#456473" stroke-width="2" marker-end="url(#tip)"/>
+<text x="291" y="27" fill="#274453" font-size="14" font-weight="400">Approves</text>
+<text x="291" y="44" fill="#274453" font-size="14" font-weight="400">or requests edits</text>
+<rect x="372" y="332" width="196" height="88" fill="#006d60" stroke="#006d60" rx="5"/>
+<text x="470" y="373" fill="#fff" font-size="20" font-weight="700">WhatAmICraft</text>
+<text x="470" y="397" fill="#c5f9ed" font-size="13" font-weight="400">Quiz production</text>
+<path d="M492 332 V117" fill="none" stroke="#456473" stroke-width="2" marker-end="url(#tip)"/>
+<text x="547" y="160" fill="#274453" font-size="14" font-weight="400">Sends</text>
+<text x="547" y="177" fill="#274453" font-size="14" font-weight="400">previews</text>
+<path d="M553 332 V268 H886 V117" fill="none" stroke="#456473" stroke-width="2" marker-end="url(#tip)"/>
+<text x="694" y="255" fill="#274453" font-size="14" font-weight="400">Requests edits</text>
+<path d="M372 376 H213" fill="none" stroke="#456473" stroke-width="2" marker-end="url(#tip)"/>
+<text x="291" y="333" fill="#274453" font-size="14" font-weight="400">Requests</text>
+<text x="291" y="350" fill="#274453" font-size="14" font-weight="400">narration</text>
+<path d="M404 420 V530 H112 V635" fill="none" stroke="#456473" stroke-width="2" marker-end="url(#tip)"/>
+<text x="258" y="514" fill="#274453" font-size="14" font-weight="400">Publishes Shorts</text>
+<path d="M470 420 V635" fill="none" stroke="#456473" stroke-width="2" marker-end="url(#tip)"/>
+<text x="539" y="530" fill="#274453" font-size="14" font-weight="400">Publishes Reels</text>
+<path d="M568 376 H727" fill="none" stroke="#456473" stroke-width="2" marker-end="url(#tip)"/>
+<text x="649" y="350" fill="#274453" font-size="14" font-weight="400">Submits videos</text>
+<rect x="372" y="26" width="196" height="88" fill="#eef3f5" stroke="#bccdd0" rx="5"/>
+<text x="470" y="67" fill="#112d37" font-size="20" font-weight="700">Telegram</text>
+<text x="470" y="91" fill="#405965" font-size="13" font-weight="400">Review channel</text>
+<path d="M448 114 V329" fill="none" stroke="#456473" stroke-width="2" marker-end="url(#tip)"/>
+<text x="393" y="160" fill="#274453" font-size="14" font-weight="400">Relays</text>
+<text x="393" y="177" fill="#274453" font-size="14" font-weight="400">decisions</text>
+<rect x="730" y="26" width="196" height="88" fill="#eef3f5" stroke="#bccdd0" rx="5"/>
+<text x="828" y="67" fill="#112d37" font-size="20" font-weight="700">OpenClaw</text>
+<text x="828" y="91" fill="#405965" font-size="13" font-weight="400">Editorial automation</text>
+<path d="M828 114 V210 H536 V329" fill="none" stroke="#456473" stroke-width="2" marker-end="url(#tip)"/>
+<text x="682" y="178" fill="#274453" font-size="14" font-weight="400">Starts</text>
+<text x="682" y="195" fill="#274453" font-size="14" font-weight="400">production</text>
+<rect x="14" y="332" width="196" height="88" fill="#eef3f5" stroke="#bccdd0" rx="5"/>
+<text x="112" y="373" fill="#112d37" font-size="20" font-weight="700">ElevenLabs</text>
+<text x="112" y="397" fill="#405965" font-size="13" font-weight="400">Narration by Alex</text>
+<rect x="14" y="638" width="196" height="88" fill="#eef3f5" stroke="#bccdd0" rx="5"/>
+<text x="112" y="679" fill="#112d37" font-size="20" font-weight="700">YouTube</text>
+<text x="112" y="703" fill="#405965" font-size="13" font-weight="400">Shorts</text>
+<rect x="372" y="638" width="196" height="88" fill="#eef3f5" stroke="#bccdd0" rx="5"/>
+<text x="470" y="679" fill="#112d37" font-size="20" font-weight="700">Meta</text>
+<text x="470" y="703" fill="#405965" font-size="13" font-weight="400">Instagram and Facebook</text>
+<rect x="730" y="332" width="196" height="88" fill="#eef3f5" stroke="#bccdd0" rx="5"/>
+<text x="828" y="373" fill="#112d37" font-size="20" font-weight="700">Zernio</text>
+<text x="828" y="397" fill="#405965" font-size="13" font-weight="400">TikTok delivery</text>
+<path d="M828 420 V635" fill="none" stroke="#456473" stroke-width="2" marker-end="url(#tip)"/>
+<text x="758" y="530" fill="#274453" font-size="14" font-weight="400">Handles delivery</text>
+<rect x="730" y="638" width="196" height="88" fill="#eef3f5" stroke="#bccdd0" rx="5"/>
+<text x="828" y="679" fill="#112d37" font-size="20" font-weight="700">TikTok</text>
+<text x="828" y="703" fill="#405965" font-size="13" font-weight="400">Short videos</text>
+</svg>

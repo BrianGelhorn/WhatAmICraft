@@ -1,0 +1,837 @@
+{
+  "_type": "element",
+  "tags": null,
+  "links": null,
+  "viewOf": "wac.renderer",
+  "_stage": "layouted",
+  "sourcePath": "whatamicraft.c4",
+  "description": null,
+  "title": "Render Workers · Target architecture",
+  "id": "C3_Renderer",
+  "routing": "ortho",
+  "autoLayout": {
+    "direction": "LR",
+    "nodeSep": 100,
+    "rankSep": 115
+  },
+  "hash": "5AkkrSCFSKURxlopwuY-H07dWfl94xNLb1ZGKNL9wqM",
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "width": 2290,
+    "height": 1300
+  },
+  "nodes": [
+    {
+      "id": "wac.broker",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [
+        "19j3way"
+      ],
+      "outEdges": [
+        "1rn9k5m"
+      ],
+      "title": "RabbitMQ",
+      "modelRef": "wac.broker",
+      "shape": "queue",
+      "color": "c4-container",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Render jobs and results"
+      },
+      "tags": [],
+      "kind": "queue",
+      "x": 100,
+      "y": 0,
+      "width": 320,
+      "height": 172,
+      "labelBBox": {
+        "x": 79,
+        "y": 61,
+        "width": 162,
+        "height": 47
+      }
+    },
+    {
+      "id": "wac.renderer",
+      "parent": null,
+      "level": 0,
+      "children": [
+        "wac.renderer.runner",
+        "wac.renderer.compiler",
+        "wac.renderer.frames",
+        "wac.renderer.audio",
+        "wac.renderer.encoder",
+        "wac.renderer.assets"
+      ],
+      "inEdges": [
+        "1rn9k5m"
+      ],
+      "outEdges": [
+        "19j3way",
+        "seyxdb"
+      ],
+      "title": "Render Workers (1..N)",
+      "modelRef": "wac.renderer",
+      "shape": "rectangle",
+      "color": "c4-container",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "C# / .NET + FFmpeg"
+      },
+      "tags": [],
+      "kind": "container",
+      "depth": 1,
+      "x": 40,
+      "y": 270,
+      "width": 2220,
+      "height": 730,
+      "labelBBox": {
+        "x": 6,
+        "y": 0,
+        "width": 142,
+        "height": 15
+      }
+    },
+    {
+      "id": "wac.renderer.runner",
+      "parent": "wac.renderer",
+      "level": 1,
+      "children": [],
+      "inEdges": [
+        "1hj91fd",
+        "1rn9k5m"
+      ],
+      "outEdges": [
+        "6ik915",
+        "fd80xl",
+        "19j3way"
+      ],
+      "title": "Job Runner",
+      "modelRef": "wac.renderer.runner",
+      "shape": "rectangle",
+      "color": "c4-component",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Consume jobs, report results and ACK"
+      },
+      "tags": [],
+      "kind": "component",
+      "x": 100,
+      "y": 340,
+      "width": 320,
+      "height": 180,
+      "labelBBox": {
+        "x": 30,
+        "y": 65,
+        "width": 260,
+        "height": 47
+      }
+    },
+    {
+      "id": "wac.renderer.compiler",
+      "parent": "wac.renderer",
+      "level": 1,
+      "children": [],
+      "inEdges": [
+        "fd80xl"
+      ],
+      "outEdges": [
+        "txoknb",
+        "1tb6h5r"
+      ],
+      "title": "Episode Compiler",
+      "modelRef": "wac.renderer.compiler",
+      "shape": "rectangle",
+      "color": "c4-component",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Build 30fps timeline and check pacing"
+      },
+      "tags": [],
+      "kind": "component",
+      "x": 640,
+      "y": 340,
+      "width": 320,
+      "height": 180,
+      "labelBBox": {
+        "x": 32,
+        "y": 65,
+        "width": 255,
+        "height": 47
+      }
+    },
+    {
+      "id": "wac.renderer.frames",
+      "parent": "wac.renderer",
+      "level": 1,
+      "children": [],
+      "inEdges": [
+        "txoknb"
+      ],
+      "outEdges": [
+        "1s75tkg"
+      ],
+      "title": "Frame Renderer",
+      "modelRef": "wac.renderer.frames",
+      "shape": "rectangle",
+      "color": "c4-component",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Draw 4 visual layers per frame"
+      },
+      "tags": [],
+      "kind": "component",
+      "x": 1220,
+      "y": 340,
+      "width": 320,
+      "height": 180,
+      "labelBBox": {
+        "x": 57,
+        "y": 65,
+        "width": 207,
+        "height": 47
+      }
+    },
+    {
+      "id": "wac.renderer.audio",
+      "parent": "wac.renderer",
+      "level": 1,
+      "children": [],
+      "inEdges": [
+        "1tb6h5r"
+      ],
+      "outEdges": [
+        "knj3m0"
+      ],
+      "title": "Audio Mixer",
+      "modelRef": "wac.renderer.audio",
+      "shape": "rectangle",
+      "color": "c4-component",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Mix voice, 116 BPM music and SFX"
+      },
+      "tags": [],
+      "kind": "component",
+      "x": 1220,
+      "y": 600,
+      "width": 320,
+      "height": 180,
+      "labelBBox": {
+        "x": 39,
+        "y": 65,
+        "width": 242,
+        "height": 47
+      }
+    },
+    {
+      "id": "wac.renderer.encoder",
+      "parent": "wac.renderer",
+      "level": 1,
+      "children": [],
+      "inEdges": [
+        "1s75tkg",
+        "knj3m0"
+      ],
+      "outEdges": [
+        "19kr14t"
+      ],
+      "title": "Video Encoder",
+      "modelRef": "wac.renderer.encoder",
+      "shape": "rectangle",
+      "color": "c4-component",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Encode H.264/AAC MP4 with FFmpeg"
+      },
+      "tags": [],
+      "kind": "component",
+      "x": 1840,
+      "y": 470,
+      "width": 320,
+      "height": 180,
+      "labelBBox": {
+        "x": 30,
+        "y": 65,
+        "width": 260,
+        "height": 47
+      }
+    },
+    {
+      "id": "wac.renderer.assets",
+      "parent": "wac.renderer",
+      "level": 1,
+      "children": [],
+      "inEdges": [
+        "6ik915",
+        "19kr14t"
+      ],
+      "outEdges": [
+        "1hj91fd",
+        "seyxdb"
+      ],
+      "title": "Asset Sync",
+      "modelRef": "wac.renderer.assets",
+      "shape": "rectangle",
+      "color": "c4-component",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Download inputs and upload outputs"
+      },
+      "tags": [],
+      "kind": "component",
+      "x": 100,
+      "y": 740,
+      "width": 320,
+      "height": 180,
+      "labelBBox": {
+        "x": 37,
+        "y": 65,
+        "width": 247,
+        "height": 47
+      }
+    },
+    {
+      "id": "wac.files",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [
+        "seyxdb"
+      ],
+      "outEdges": [],
+      "title": "Media Storage",
+      "modelRef": "wac.files",
+      "shape": "storage",
+      "color": "c4-container",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Videos, covers and takes"
+      },
+      "tags": [],
+      "kind": "store",
+      "x": 100,
+      "y": 1100,
+      "width": 320,
+      "height": 180,
+      "labelBBox": {
+        "x": 74,
+        "y": 65,
+        "width": 172,
+        "height": 47
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "6ik915",
+      "source": "wac.renderer.runner",
+      "target": "wac.renderer.assets",
+      "label": "Downloads voice & textures",
+      "points": [
+        [
+          200,
+          520
+        ],
+        [
+          200,
+          520
+        ],
+        [
+          200,
+          730
+        ],
+        [
+          200,
+          730
+        ]
+      ],
+      "labelBBox": {
+        "x": 6,
+        "y": 615,
+        "width": 187,
+        "height": 25
+      },
+      "parent": "wac.renderer",
+      "relations": [
+        "q94s2l"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "fd80xl",
+      "source": "wac.renderer.runner",
+      "target": "wac.renderer.compiler",
+      "label": "Starts episode build",
+      "points": [
+        [
+          420,
+          430
+        ],
+        [
+          420,
+          430
+        ],
+        [
+          630,
+          430
+        ],
+        [
+          630,
+          430
+        ]
+      ],
+      "labelBBox": {
+        "x": 455,
+        "y": 398,
+        "width": 140,
+        "height": 25
+      },
+      "parent": "wac.renderer",
+      "relations": [
+        "1l73crg"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "1hj91fd",
+      "source": "wac.renderer.assets",
+      "target": "wac.renderer.runner",
+      "label": "Returns output refs & hash",
+      "points": [
+        [
+          320,
+          740
+        ],
+        [
+          320,
+          740
+        ],
+        [
+          320,
+          530
+        ],
+        [
+          320,
+          530
+        ]
+      ],
+      "labelBBox": {
+        "x": 332,
+        "y": 615,
+        "width": 181,
+        "height": 25
+      },
+      "parent": "wac.renderer",
+      "relations": [
+        "11e6k1r"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "19kr14t",
+      "source": "wac.renderer.encoder",
+      "target": "wac.renderer.assets",
+      "label": "Hands off MP4 & metadata",
+      "points": [
+        [
+          2000,
+          650
+        ],
+        [
+          2000,
+          650
+        ],
+        [
+          2000,
+          860
+        ],
+        [
+          2000,
+          860
+        ],
+        [
+          2000,
+          860
+        ],
+        [
+          430,
+          860
+        ],
+        [
+          430,
+          860
+        ]
+      ],
+      "labelBBox": {
+        "x": 1120,
+        "y": 830,
+        "width": 181,
+        "height": 25
+      },
+      "parent": "wac.renderer",
+      "relations": [
+        "364gpm"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "txoknb",
+      "source": "wac.renderer.compiler",
+      "target": "wac.renderer.frames",
+      "label": "Sends visual timeline",
+      "points": [
+        [
+          960,
+          430
+        ],
+        [
+          960,
+          430
+        ],
+        [
+          1210,
+          430
+        ],
+        [
+          1210,
+          430
+        ]
+      ],
+      "labelBBox": {
+        "x": 1012,
+        "y": 398,
+        "width": 146,
+        "height": 25
+      },
+      "parent": "wac.renderer",
+      "relations": [
+        "qgfyld"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "1tb6h5r",
+      "source": "wac.renderer.compiler",
+      "target": "wac.renderer.audio",
+      "label": "Sends audio cues",
+      "points": [
+        [
+          800,
+          520
+        ],
+        [
+          800,
+          520
+        ],
+        [
+          800,
+          690
+        ],
+        [
+          800,
+          690
+        ],
+        [
+          800,
+          690
+        ],
+        [
+          1210,
+          690
+        ],
+        [
+          1210,
+          690
+        ]
+      ],
+      "labelBBox": {
+        "x": 930,
+        "y": 660,
+        "width": 128,
+        "height": 25
+      },
+      "parent": "wac.renderer",
+      "relations": [
+        "m1nm1k"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "1s75tkg",
+      "source": "wac.renderer.frames",
+      "target": "wac.renderer.encoder",
+      "label": "Streams raw frames",
+      "points": [
+        [
+          1540,
+          430
+        ],
+        [
+          1540,
+          430
+        ],
+        [
+          1690,
+          430
+        ],
+        [
+          1690,
+          430
+        ],
+        [
+          1690,
+          430
+        ],
+        [
+          1690,
+          525
+        ],
+        [
+          1690,
+          525
+        ],
+        [
+          1690,
+          525
+        ],
+        [
+          1830,
+          525
+        ],
+        [
+          1830,
+          525
+        ]
+      ],
+      "labelBBox": {
+        "x": 1565,
+        "y": 400,
+        "width": 140,
+        "height": 25
+      },
+      "parent": "wac.renderer",
+      "relations": [
+        "1erc6c8"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "knj3m0",
+      "source": "wac.renderer.audio",
+      "target": "wac.renderer.encoder",
+      "label": "Provides mixed audio",
+      "points": [
+        [
+          1540,
+          690
+        ],
+        [
+          1540,
+          690
+        ],
+        [
+          1690,
+          690
+        ],
+        [
+          1690,
+          690
+        ],
+        [
+          1690,
+          690
+        ],
+        [
+          1690,
+          595
+        ],
+        [
+          1690,
+          595
+        ],
+        [
+          1690,
+          595
+        ],
+        [
+          1830,
+          595
+        ],
+        [
+          1830,
+          595
+        ]
+      ],
+      "labelBBox": {
+        "x": 1565,
+        "y": 700,
+        "width": 147,
+        "height": 25
+      },
+      "parent": "wac.renderer",
+      "relations": [
+        "1tzglb5"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "1rn9k5m",
+      "source": "wac.broker",
+      "target": "wac.renderer.runner",
+      "label": "Consumes 1 job at a time",
+      "points": [
+        [
+          200,
+          172
+        ],
+        [
+          200,
+          172
+        ],
+        [
+          200,
+          330
+        ],
+        [
+          200,
+          330
+        ]
+      ],
+      "labelBBox": {
+        "x": 12,
+        "y": 215,
+        "width": 178,
+        "height": 25
+      },
+      "parent": null,
+      "relations": [
+        "5upf3c"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "19j3way",
+      "source": "wac.renderer.runner",
+      "target": "wac.broker",
+      "label": "Publishes result then ACKs",
+      "points": [
+        [
+          320,
+          340
+        ],
+        [
+          320,
+          340
+        ],
+        [
+          320,
+          182
+        ],
+        [
+          320,
+          182
+        ]
+      ],
+      "labelBBox": {
+        "x": 332,
+        "y": 215,
+        "width": 181,
+        "height": 25
+      },
+      "parent": null,
+      "relations": [
+        "173b8ax"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "seyxdb",
+      "source": "wac.renderer.assets",
+      "target": "wac.files",
+      "label": "Reads inputs & uploads outputs",
+      "points": [
+        [
+          260,
+          920
+        ],
+        [
+          260,
+          920
+        ],
+        [
+          260,
+          1090
+        ],
+        [
+          260,
+          1090
+        ]
+      ],
+      "labelBBox": {
+        "x": 272,
+        "y": 1020,
+        "width": 212,
+        "height": 25
+      },
+      "parent": null,
+      "relations": [
+        "1329xuy"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    }
+  ],
+  "_layout": "manual"
+}

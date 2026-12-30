@@ -7,3 +7,5 @@ __pycache__/
 local/
 dist/
 build/
+docs/assets/structurizr/
+architecture/.structurizr/
