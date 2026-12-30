@@ -1,0 +1,206 @@
+specification {
+  color c4-person #08427B
+  color c4-system #1168BD
+  color c4-container #438DD5
+  color c4-component #85BBF0
+  color c4-external #999999
+
+  element person {
+    style {
+      shape person
+      color c4-person
+    }
+  }
+  element system {
+    style {
+      color c4-system
+    }
+  }
+  element webapp {
+    style {
+      shape browser
+      color c4-container
+    }
+  }
+  element container {
+    style {
+      color c4-container
+    }
+  }
+  element queue {
+    style {
+      shape queue
+      color c4-container
+    }
+  }
+  element store {
+    style {
+      shape storage
+      color c4-container
+    }
+  }
+  element component {
+    style {
+      color c4-component
+    }
+  }
+  element external {
+    style {
+      color c4-external
+    }
+  }
+}
+
+model {
+  admin = person 'Admin' 'Editorial lead'
+  wac = system 'WhatAmICraft' {
+    description 'Produces quizzes, coordinates reviews and publishes approved videos.'
+    studio = webapp 'Studio' 'Web interface'
+    bot = container 'Telegram Bot' 'Previews and decisions'
+    backend = container 'WhatAmICraft Backend' {
+      description 'Coordinates production, packaging, review and publishing (C# / .NET)'
+      production = component 'Production' 'Coordinate narration and video render'
+      packaging = component 'Packaging' 'Titles, descriptions and thumbnails'
+      review = component 'Review' 'Track versions and approvals'
+      quality = component 'Quality Checks' 'Verify pacing, MP4, spoilers and assets'
+      agents = component 'Agent Jobs' 'Queue AI tasks and track results'
+      publishing = component 'Publishing' 'Deliver approved videos and retry'
+      scheduler = component 'Scheduler' 'Manage publish slots and dispatch'
+      media = component 'Media Management' 'Manage versioned assets'
+    }
+    broker = queue 'RabbitMQ' 'Render jobs and results'
+    renderer = container 'Render Workers (1..N)' {
+      description 'C# / .NET + FFmpeg'
+      runner = component 'Job Runner' 'Consume jobs, report results and ACK'
+      assets = component 'Asset Sync' 'Download inputs and upload outputs'
+      compiler = component 'Episode Compiler' 'Build 30fps timeline and check pacing'
+      frames = component 'Frame Renderer' 'Draw 4 visual layers per frame'
+      audio = component 'Audio Mixer' 'Mix voice, 116 BPM music and SFX'
+      encoder = component 'Video Encoder' 'Encode H.264/AAC MP4 with FFmpeg'
+    }
+    db = store 'Database' 'Reviews, jobs, posts and slots'
+    files = store 'Media Storage' 'Videos, covers and takes'
+  }
+  tg = external 'Telegram' 'Review channel'
+  oc = external 'OpenClaw' 'Editorial automation'
+  voice = external 'ElevenLabs' 'Narration by Alex'
+  yt = external 'YouTube' 'Shorts'
+  meta = external 'Meta' 'Instagram and Facebook'
+  z = external 'Zernio' 'TikTok delivery'
+  tt = external 'TikTok' 'Short videos'
+
+  admin -> tg 'Approves or requests edits'
+  admin -> wac.studio 'Uses Studio'
+  tg -> wac.bot 'Relays decisions'
+  wac.bot -> tg 'Sends previews'
+  oc -> wac.backend.production 'Starts production'
+  wac.backend.agents -> oc 'Runs AI tasks'
+  wac.backend.production -> voice 'Requests narration'
+  wac.backend.publishing -> yt 'Publishes Shorts'
+  wac.backend.publishing -> meta 'Publishes Reels'
+  wac.backend.publishing -> z 'Submits videos'
+  z -> tt 'Handles delivery'
+
+  wac.bot -> wac.backend.review 'Relays feedback and approvals'
+  wac.bot -> wac.backend.media 'Fetches preview media'
+  wac.bot -> wac.backend 'Reviews & fetches previews'
+  wac.backend.review -> wac.bot 'Sends previews'
+  wac.studio -> wac.backend.scheduler 'Manages schedule'
+  wac.studio -> wac.backend.publishing 'Monitors posts & retries'
+  wac.studio -> wac.backend.review 'Inspects drafts & reviews'
+  wac.studio -> wac.backend 'Manages schedule & monitors'
+  wac.backend.production -> wac.broker 'Queues render jobs'
+  wac.broker -> wac.renderer 'Delivers jobs'
+  wac.renderer -> wac.files 'Reads inputs and stores outputs'
+  wac.renderer -> wac.broker 'Reports results'
+  wac.broker -> wac.renderer.runner 'Consumes 1 job at a time'
+  wac.renderer.runner -> wac.broker 'Publishes result then ACKs'
+  wac.renderer.runner -> wac.renderer.assets 'Downloads voice & textures'
+  wac.renderer.runner -> wac.renderer.compiler 'Starts episode build'
+  wac.renderer.compiler -> wac.renderer.frames 'Sends visual timeline'
+  wac.renderer.compiler -> wac.renderer.audio 'Sends audio cues'
+  wac.renderer.frames -> wac.renderer.encoder 'Streams raw frames'
+  wac.renderer.audio -> wac.renderer.encoder 'Provides mixed audio'
+  wac.renderer.encoder -> wac.renderer.assets 'Hands off MP4 & metadata'
+  wac.renderer.assets -> wac.renderer.runner 'Returns output refs & hash'
+  wac.renderer.assets -> wac.files 'Reads inputs & uploads outputs'
+  wac.broker -> wac.backend.production 'Delivers results'
+  wac.backend.production -> wac.backend.media 'Stores voice & registers render'
+  wac.backend.production -> wac.backend.packaging 'Requests packaging'
+  wac.backend.packaging -> wac.backend.agents 'Requests titles & descriptions'
+  wac.backend.packaging -> wac.backend.media 'Stores thumbnails'
+  wac.backend.packaging -> wac.backend.review 'Submits for review'
+  wac.backend.review -> wac.backend.quality 'Runs quality checks'
+  wac.backend.quality -> wac.backend.media 'Inspects draft media'
+  wac.backend.review -> wac.backend.packaging 'Requests packaging updates'
+  wac.backend.review -> wac.backend.agents 'Requests video edits'
+  wac.backend.agents -> wac.backend.production 'Triggers revision render'
+  wac.backend.review -> wac.backend.scheduler 'Submits approved version'
+  wac.backend.scheduler -> wac.backend.publishing 'Dispatches due posts'
+  wac.backend.publishing -> wac.backend.media 'Reads media files'
+  wac.backend.media -> wac.files 'Manages assets'
+  wac.backend.production -> wac.db 'Tracks render jobs'
+  wac.backend.agents -> wac.db 'Tracks AI jobs & quotas'
+  wac.backend.packaging -> wac.db 'Saves titles & descriptions'
+  wac.backend.media -> wac.db 'Links asset metadata'
+  wac.backend.quality -> wac.db 'Records check results'
+  wac.backend.review -> wac.db 'Tracks reviews & decisions'
+  wac.backend.scheduler -> wac.db 'Manages publish slots'
+  wac.backend.publishing -> wac.db 'Reads approved & logs delivery'
+  wac.backend -> wac.db 'Persists state'
+  wac.backend -> wac.files 'Manages media'
+}
+
+views {
+  view C1 {
+    title 'System context'
+    include *
+    style admin { size sm }
+    autoLayout LeftRight 165 160 ortho
+  }
+  view C2 of wac {
+    title 'Containers · Target architecture'
+    include *
+    include admin -> tg
+    exclude wac.backend.* -> wac.db
+    exclude wac.backend.* -> wac.files
+    exclude wac.bot -> wac.backend.*
+    exclude wac.studio -> wac.backend.*
+    exclude wac.broker -> wac.renderer.*
+    exclude wac.renderer.* -> wac.broker
+    exclude wac.renderer.* -> wac.files
+    group "Production" { include oc, voice }
+    group "Publishing" { include yt, meta, z }
+    style tg, oc, voice, yt, meta, z { size sm }
+    autoLayout TopBottom 115 100 ortho
+  }
+  view C3 of wac.backend {
+    title 'Backend modules · Target architecture'
+    include *
+    include wac.db
+    include wac.files
+    exclude wac.backend -> wac.db
+    exclude wac.backend -> wac.files
+    exclude wac.bot -> wac.backend
+    exclude wac.studio -> wac.backend
+    include wac.backend.* -> wac.db
+    include wac.backend.* -> wac.files
+    include wac.bot -> wac.backend.*
+    include wac.studio -> wac.backend.*
+    group "Production" { include oc, voice }
+    group "Publishing" { include yt, meta, z }
+    style oc, voice, yt, meta, z { size sm }
+    autoLayout TopBottom 115 100 ortho
+  }
+  view C3_Renderer of wac.renderer {
+    title 'Render Workers · Target architecture'
+    include *
+    exclude wac.broker -> wac.renderer
+    exclude wac.renderer -> wac.broker
+    exclude wac.renderer -> wac.files
+    include wac.broker -> wac.renderer.*
+    include wac.renderer.* -> wac.broker
+    include wac.renderer.* -> wac.files
+    autoLayout LeftRight 115 100 ortho
+  }
+}

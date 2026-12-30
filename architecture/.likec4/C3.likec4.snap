@@ -1,0 +1,2614 @@
+{
+  "_type": "element",
+  "tags": null,
+  "links": null,
+  "viewOf": "wac.backend",
+  "_stage": "layouted",
+  "sourcePath": "whatamicraft.c4",
+  "description": null,
+  "title": "Backend modules · Target architecture",
+  "id": "C3",
+  "routing": "ortho",
+  "autoLayout": {
+    "direction": "TB",
+    "nodeSep": 100,
+    "rankSep": 115
+  },
+  "hash": "TdM6viu-VZmcqZ5moUy0zjYB1pgV-o0-dNEhIlZq6QU",
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "width": 3660,
+    "height": 1870
+  },
+  "nodes": [
+    {
+      "id": "@gr1",
+      "parent": null,
+      "kind": "@group",
+      "title": "Production",
+      "color": "primary",
+      "shape": "rectangle",
+      "children": [
+        "oc",
+        "voice"
+      ],
+      "inEdges": [
+        "ejz32m",
+        "2bkql9"
+      ],
+      "outEdges": [
+        "z0ycb8"
+      ],
+      "level": 0,
+      "depth": 1,
+      "tags": [],
+      "style": {
+        "border": "dashed",
+        "opacity": 15
+      },
+      "x": 600,
+      "y": 0,
+      "width": 640,
+      "height": 210,
+      "labelBBox": {
+        "x": 6,
+        "y": 0,
+        "width": 78,
+        "height": 15
+      }
+    },
+    {
+      "id": "wac.broker",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [
+        "unxx28"
+      ],
+      "outEdges": [
+        "1qw1zj4"
+      ],
+      "title": "RabbitMQ",
+      "modelRef": "wac.broker",
+      "shape": "queue",
+      "color": "c4-container",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Render jobs and results"
+      },
+      "tags": [],
+      "kind": "queue",
+      "x": 140,
+      "y": 20,
+      "width": 320,
+      "height": 172,
+      "labelBBox": {
+        "x": 79,
+        "y": 61,
+        "width": 162,
+        "height": 47
+      }
+    },
+    {
+      "id": "wac.studio",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [],
+      "outEdges": [
+        "1jpanze",
+        "1eu58o9",
+        "1o973fr"
+      ],
+      "title": "Studio",
+      "modelRef": "wac.studio",
+      "shape": "browser",
+      "color": "c4-container",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Web interface"
+      },
+      "tags": [],
+      "kind": "webapp",
+      "x": 2260,
+      "y": 16,
+      "width": 320,
+      "height": 180,
+      "labelBBox": {
+        "x": 112,
+        "y": 65,
+        "width": 97,
+        "height": 47
+      }
+    },
+    {
+      "id": "oc",
+      "parent": "@gr1",
+      "level": 1,
+      "children": [],
+      "inEdges": [
+        "2bkql9"
+      ],
+      "outEdges": [
+        "z0ycb8"
+      ],
+      "title": "OpenClaw",
+      "modelRef": "oc",
+      "shape": "rectangle",
+      "color": "c4-external",
+      "style": {
+        "opacity": 15,
+        "size": "sm"
+      },
+      "description": {
+        "txt": "Editorial automation"
+      },
+      "tags": [],
+      "kind": "external",
+      "x": 960,
+      "y": 50,
+      "width": 240,
+      "height": 135,
+      "labelBBox": {
+        "x": 65,
+        "y": 47,
+        "width": 110,
+        "height": 40
+      }
+    },
+    {
+      "id": "wac.backend",
+      "parent": null,
+      "level": 0,
+      "children": [
+        "wac.backend.agents",
+        "wac.backend.production",
+        "wac.backend.packaging",
+        "wac.backend.review",
+        "wac.backend.quality",
+        "wac.backend.scheduler",
+        "wac.backend.publishing",
+        "wac.backend.media"
+      ],
+      "inEdges": [
+        "z0ycb8",
+        "1qw1zj4",
+        "cs5pmr",
+        "1v90gl9",
+        "1jpanze",
+        "1eu58o9",
+        "1o973fr"
+      ],
+      "outEdges": [
+        "ejz32m",
+        "unxx28",
+        "19mnuyr",
+        "2bkql9",
+        "gyj9lb",
+        "n9w0v",
+        "jvw8go",
+        "1hqw12d",
+        "1mj6yk9",
+        "mwnrz0",
+        "ob0uln",
+        "ae4uuk",
+        "1u816yn",
+        "1jzqy4x",
+        "fnml9e",
+        "5h50pd"
+      ],
+      "title": "WhatAmICraft Backend",
+      "modelRef": "wac.backend",
+      "shape": "rectangle",
+      "color": "c4-container",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Coordinates production, packaging, review and publishing (C# / .NET)"
+      },
+      "tags": [],
+      "kind": "container",
+      "depth": 1,
+      "x": 80,
+      "y": 330,
+      "width": 3040,
+      "height": 1090,
+      "labelBBox": {
+        "x": 6,
+        "y": 0,
+        "width": 152,
+        "height": 15
+      }
+    },
+    {
+      "id": "wac.backend.agents",
+      "parent": "wac.backend",
+      "level": 1,
+      "children": [],
+      "inEdges": [
+        "126bxof",
+        "1qt2ca"
+      ],
+      "outEdges": [
+        "1cavdoj",
+        "2bkql9",
+        "ae4uuk"
+      ],
+      "title": "Agent Jobs",
+      "modelRef": "wac.backend.agents",
+      "shape": "rectangle",
+      "color": "c4-component",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Queue AI tasks and track results"
+      },
+      "tags": [],
+      "kind": "component",
+      "x": 940,
+      "y": 390,
+      "width": 320,
+      "height": 180,
+      "labelBBox": {
+        "x": 50,
+        "y": 65,
+        "width": 221,
+        "height": 47
+      }
+    },
+    {
+      "id": "wac.backend.production",
+      "parent": "wac.backend",
+      "level": 1,
+      "children": [],
+      "inEdges": [
+        "z0ycb8",
+        "1qw1zj4",
+        "1cavdoj"
+      ],
+      "outEdges": [
+        "ceusra",
+        "bdzkdp",
+        "ejz32m",
+        "unxx28",
+        "1hqw12d"
+      ],
+      "title": "Production",
+      "modelRef": "wac.backend.production",
+      "shape": "rectangle",
+      "color": "c4-component",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Coordinate narration and video render"
+      },
+      "tags": [],
+      "kind": "component",
+      "x": 140,
+      "y": 740,
+      "width": 320,
+      "height": 180,
+      "labelBBox": {
+        "x": 31,
+        "y": 65,
+        "width": 258,
+        "height": 47
+      }
+    },
+    {
+      "id": "wac.backend.packaging",
+      "parent": "wac.backend",
+      "level": 1,
+      "children": [],
+      "inEdges": [
+        "ceusra",
+        "4h083z"
+      ],
+      "outEdges": [
+        "uy7aq7",
+        "126bxof",
+        "18afvxt",
+        "1mj6yk9"
+      ],
+      "title": "Packaging",
+      "modelRef": "wac.backend.packaging",
+      "shape": "rectangle",
+      "color": "c4-component",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Titles, descriptions and thumbnails"
+      },
+      "tags": [],
+      "kind": "component",
+      "x": 800,
+      "y": 740,
+      "width": 320,
+      "height": 180,
+      "labelBBox": {
+        "x": 43,
+        "y": 65,
+        "width": 234,
+        "height": 47
+      }
+    },
+    {
+      "id": "voice",
+      "parent": "@gr1",
+      "level": 1,
+      "children": [],
+      "inEdges": [
+        "ejz32m"
+      ],
+      "outEdges": [],
+      "title": "ElevenLabs",
+      "modelRef": "voice",
+      "shape": "rectangle",
+      "color": "c4-external",
+      "style": {
+        "opacity": 15,
+        "size": "sm"
+      },
+      "description": {
+        "txt": "Narration by Alex"
+      },
+      "tags": [],
+      "kind": "external",
+      "x": 640,
+      "y": 50,
+      "width": 240,
+      "height": 135,
+      "labelBBox": {
+        "x": 72,
+        "y": 47,
+        "width": 96,
+        "height": 40
+      }
+    },
+    {
+      "id": "wac.backend.review",
+      "parent": "wac.backend",
+      "level": 1,
+      "children": [],
+      "inEdges": [
+        "uy7aq7",
+        "cs5pmr",
+        "1jpanze"
+      ],
+      "outEdges": [
+        "4h083z",
+        "blvb31",
+        "1qt2ca",
+        "6b9trb",
+        "19mnuyr",
+        "mwnrz0"
+      ],
+      "title": "Review",
+      "modelRef": "wac.backend.review",
+      "shape": "rectangle",
+      "color": "c4-component",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Track versions and approvals"
+      },
+      "tags": [],
+      "kind": "component",
+      "x": 1500,
+      "y": 740,
+      "width": 320,
+      "height": 180,
+      "labelBBox": {
+        "x": 60,
+        "y": 65,
+        "width": 200,
+        "height": 47
+      }
+    },
+    {
+      "id": "wac.backend.quality",
+      "parent": "wac.backend",
+      "level": 1,
+      "children": [],
+      "inEdges": [
+        "blvb31"
+      ],
+      "outEdges": [
+        "11wcw4j",
+        "ob0uln"
+      ],
+      "title": "Quality Checks",
+      "modelRef": "wac.backend.quality",
+      "shape": "rectangle",
+      "color": "c4-component",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Verify pacing, MP4, spoilers and assets"
+      },
+      "tags": [],
+      "kind": "component",
+      "x": 1500,
+      "y": 1120,
+      "width": 320,
+      "height": 180,
+      "labelBBox": {
+        "x": 27,
+        "y": 65,
+        "width": 267,
+        "height": 47
+      }
+    },
+    {
+      "id": "wac.backend.scheduler",
+      "parent": "wac.backend",
+      "level": 1,
+      "children": [],
+      "inEdges": [
+        "6b9trb",
+        "1o973fr"
+      ],
+      "outEdges": [
+        "1w1bd7o",
+        "1jzqy4x"
+      ],
+      "title": "Scheduler",
+      "modelRef": "wac.backend.scheduler",
+      "shape": "rectangle",
+      "color": "c4-component",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Manage publish slots and dispatch"
+      },
+      "tags": [],
+      "kind": "component",
+      "x": 2260,
+      "y": 740,
+      "width": 320,
+      "height": 180,
+      "labelBBox": {
+        "x": 43,
+        "y": 65,
+        "width": 234,
+        "height": 47
+      }
+    },
+    {
+      "id": "wac.bot",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [
+        "19mnuyr"
+      ],
+      "outEdges": [
+        "cs5pmr",
+        "1v90gl9"
+      ],
+      "title": "Telegram Bot",
+      "modelRef": "wac.bot",
+      "shape": "rectangle",
+      "color": "c4-container",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Previews and decisions"
+      },
+      "tags": [],
+      "kind": "container",
+      "x": 1460,
+      "y": 16,
+      "width": 320,
+      "height": 180,
+      "labelBBox": {
+        "x": 80,
+        "y": 65,
+        "width": 161,
+        "height": 47
+      }
+    },
+    {
+      "id": "wac.backend.publishing",
+      "parent": "wac.backend",
+      "level": 1,
+      "children": [],
+      "inEdges": [
+        "1w1bd7o",
+        "1eu58o9"
+      ],
+      "outEdges": [
+        "tpxfhz",
+        "gyj9lb",
+        "n9w0v",
+        "jvw8go",
+        "1u816yn"
+      ],
+      "title": "Publishing",
+      "modelRef": "wac.backend.publishing",
+      "shape": "rectangle",
+      "color": "c4-component",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Deliver approved videos and retry"
+      },
+      "tags": [],
+      "kind": "component",
+      "x": 2760,
+      "y": 740,
+      "width": 320,
+      "height": 180,
+      "labelBBox": {
+        "x": 46,
+        "y": 65,
+        "width": 228,
+        "height": 47
+      }
+    },
+    {
+      "id": "wac.backend.media",
+      "parent": "wac.backend",
+      "level": 1,
+      "children": [],
+      "inEdges": [
+        "bdzkdp",
+        "18afvxt",
+        "11wcw4j",
+        "tpxfhz",
+        "1v90gl9"
+      ],
+      "outEdges": [
+        "fnml9e",
+        "5h50pd"
+      ],
+      "title": "Media Management",
+      "modelRef": "wac.backend.media",
+      "shape": "rectangle",
+      "color": "c4-component",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Manage versioned assets"
+      },
+      "tags": [],
+      "kind": "component",
+      "x": 800,
+      "y": 1120,
+      "width": 320,
+      "height": 180,
+      "labelBBox": {
+        "x": 70,
+        "y": 65,
+        "width": 181,
+        "height": 47
+      }
+    },
+    {
+      "id": "@gr2",
+      "parent": null,
+      "kind": "@group",
+      "title": "Publishing",
+      "color": "primary",
+      "shape": "rectangle",
+      "children": [
+        "yt",
+        "meta",
+        "z"
+      ],
+      "inEdges": [
+        "gyj9lb",
+        "n9w0v",
+        "jvw8go"
+      ],
+      "outEdges": [],
+      "level": 0,
+      "depth": 1,
+      "tags": [],
+      "style": {
+        "border": "dashed",
+        "opacity": 15
+      },
+      "x": 3320,
+      "y": 545,
+      "width": 320,
+      "height": 575,
+      "labelBBox": {
+        "x": 6,
+        "y": 0,
+        "width": 72,
+        "height": 15
+      }
+    },
+    {
+      "id": "wac.db",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [
+        "1hqw12d",
+        "1mj6yk9",
+        "mwnrz0",
+        "ob0uln",
+        "ae4uuk",
+        "1u816yn",
+        "1jzqy4x",
+        "fnml9e"
+      ],
+      "outEdges": [],
+      "title": "Database",
+      "modelRef": "wac.db",
+      "shape": "storage",
+      "color": "c4-container",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Reviews, jobs, posts and slots"
+      },
+      "tags": [],
+      "kind": "store",
+      "x": 1600,
+      "y": 1560,
+      "width": 560,
+      "height": 180,
+      "labelBBox": {
+        "x": 58,
+        "y": 65,
+        "width": 205,
+        "height": 47
+      }
+    },
+    {
+      "id": "wac.files",
+      "parent": null,
+      "level": 0,
+      "children": [],
+      "inEdges": [
+        "5h50pd"
+      ],
+      "outEdges": [],
+      "title": "Media Storage",
+      "modelRef": "wac.files",
+      "shape": "storage",
+      "color": "c4-container",
+      "style": {
+        "opacity": 15,
+        "size": "md"
+      },
+      "description": {
+        "txt": "Videos, covers and takes"
+      },
+      "tags": [],
+      "kind": "store",
+      "x": 800,
+      "y": 1560,
+      "width": 320,
+      "height": 180,
+      "labelBBox": {
+        "x": 74,
+        "y": 65,
+        "width": 172,
+        "height": 47
+      }
+    },
+    {
+      "id": "yt",
+      "parent": "@gr2",
+      "level": 1,
+      "children": [],
+      "inEdges": [
+        "gyj9lb"
+      ],
+      "outEdges": [],
+      "title": "YouTube",
+      "modelRef": "yt",
+      "shape": "rectangle",
+      "color": "c4-external",
+      "style": {
+        "opacity": 15,
+        "size": "sm"
+      },
+      "description": {
+        "txt": "Shorts"
+      },
+      "tags": [],
+      "kind": "external",
+      "x": 3360,
+      "y": 600,
+      "width": 240,
+      "height": 135,
+      "labelBBox": {
+        "x": 86,
+        "y": 47,
+        "width": 69,
+        "height": 40
+      }
+    },
+    {
+      "id": "meta",
+      "parent": "@gr2",
+      "level": 1,
+      "children": [],
+      "inEdges": [
+        "n9w0v"
+      ],
+      "outEdges": [],
+      "title": "Meta",
+      "modelRef": "meta",
+      "shape": "rectangle",
+      "color": "c4-external",
+      "style": {
+        "opacity": 15,
+        "size": "sm"
+      },
+      "description": {
+        "txt": "Instagram and Facebook"
+      },
+      "tags": [],
+      "kind": "external",
+      "x": 3360,
+      "y": 765,
+      "width": 240,
+      "height": 135,
+      "labelBBox": {
+        "x": 52,
+        "y": 47,
+        "width": 137,
+        "height": 40
+      }
+    },
+    {
+      "id": "z",
+      "parent": "@gr2",
+      "level": 1,
+      "children": [],
+      "inEdges": [
+        "jvw8go"
+      ],
+      "outEdges": [],
+      "title": "Zernio",
+      "modelRef": "z",
+      "shape": "rectangle",
+      "color": "c4-external",
+      "style": {
+        "opacity": 15,
+        "size": "sm"
+      },
+      "description": {
+        "txt": "TikTok delivery"
+      },
+      "tags": [],
+      "kind": "external",
+      "x": 3360,
+      "y": 930,
+      "width": 240,
+      "height": 135,
+      "labelBBox": {
+        "x": 78,
+        "y": 47,
+        "width": 85,
+        "height": 40
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "z0ycb8",
+      "source": "oc",
+      "target": "wac.backend.production",
+      "label": "Starts production",
+      "points": [
+        [
+          1040,
+          185
+        ],
+        [
+          1040,
+          185
+        ],
+        [
+          1040,
+          286
+        ],
+        [
+          1040,
+          286
+        ],
+        [
+          1040,
+          286
+        ],
+        [
+          442,
+          286
+        ],
+        [
+          442,
+          286
+        ],
+        [
+          442,
+          286
+        ],
+        [
+          442,
+          730
+        ],
+        [
+          442,
+          730
+        ]
+      ],
+      "labelBBox": {
+        "x": 615,
+        "y": 292,
+        "width": 124,
+        "height": 25
+      },
+      "parent": null,
+      "relations": [
+        "bycg39"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "1qw1zj4",
+      "source": "wac.broker",
+      "target": "wac.backend.production",
+      "label": "Delivers results",
+      "points": [
+        [
+          275,
+          192
+        ],
+        [
+          275,
+          192
+        ],
+        [
+          275,
+          730
+        ],
+        [
+          275,
+          730
+        ]
+      ],
+      "labelBBox": {
+        "x": 284,
+        "y": 470,
+        "width": 112,
+        "height": 25
+      },
+      "parent": null,
+      "relations": [
+        "14p4lj6"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "ceusra",
+      "source": "wac.backend.production",
+      "target": "wac.backend.packaging",
+      "label": "Requests packaging",
+      "points": [
+        [
+          460,
+          860
+        ],
+        [
+          460,
+          860
+        ],
+        [
+          790,
+          860
+        ],
+        [
+          790,
+          860
+        ]
+      ],
+      "labelBBox": {
+        "x": 472,
+        "y": 868,
+        "width": 145,
+        "height": 25
+      },
+      "parent": "wac.backend",
+      "relations": [
+        "f5cyia"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "bdzkdp",
+      "source": "wac.backend.production",
+      "target": "wac.backend.media",
+      "label": "Stores voice & registers render",
+      "points": [
+        [
+          360,
+          920
+        ],
+        [
+          360,
+          920
+        ],
+        [
+          360,
+          1180
+        ],
+        [
+          360,
+          1180
+        ],
+        [
+          360,
+          1180
+        ],
+        [
+          790,
+          1180
+        ],
+        [
+          790,
+          1180
+        ]
+      ],
+      "labelBBox": {
+        "x": 375,
+        "y": 1150,
+        "width": 214,
+        "height": 25
+      },
+      "parent": "wac.backend",
+      "relations": [
+        "1qc22lq"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "1cavdoj",
+      "source": "wac.backend.agents",
+      "target": "wac.backend.production",
+      "label": "Triggers revision render",
+      "points": [
+        [
+          940,
+          440
+        ],
+        [
+          940,
+          440
+        ],
+        [
+          540,
+          440
+        ],
+        [
+          540,
+          440
+        ],
+        [
+          540,
+          440
+        ],
+        [
+          540,
+          785
+        ],
+        [
+          540,
+          785
+        ],
+        [
+          540,
+          785
+        ],
+        [
+          470,
+          785
+        ],
+        [
+          470,
+          785
+        ]
+      ],
+      "labelBBox": {
+        "x": 580,
+        "y": 410,
+        "width": 170,
+        "height": 25
+      },
+      "parent": "wac.backend",
+      "relations": [
+        "plgsue"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "uy7aq7",
+      "source": "wac.backend.packaging",
+      "target": "wac.backend.review",
+      "label": "Submits for review",
+      "points": [
+        [
+          1120,
+          795
+        ],
+        [
+          1120,
+          795
+        ],
+        [
+          1490,
+          795
+        ],
+        [
+          1490,
+          795
+        ]
+      ],
+      "labelBBox": {
+        "x": 1185,
+        "y": 764,
+        "width": 135,
+        "height": 25
+      },
+      "parent": "wac.backend",
+      "relations": [
+        "ucm8lk"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "126bxof",
+      "source": "wac.backend.packaging",
+      "target": "wac.backend.agents",
+      "label": "Requests titles & descriptions",
+      "points": [
+        [
+          980,
+          740
+        ],
+        [
+          980,
+          740
+        ],
+        [
+          980,
+          580
+        ],
+        [
+          980,
+          580
+        ]
+      ],
+      "labelBBox": {
+        "x": 760,
+        "y": 635,
+        "width": 208,
+        "height": 25
+      },
+      "parent": "wac.backend",
+      "relations": [
+        "8tl1ve"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "18afvxt",
+      "source": "wac.backend.packaging",
+      "target": "wac.backend.media",
+      "label": "Stores thumbnails",
+      "points": [
+        [
+          920,
+          920
+        ],
+        [
+          920,
+          920
+        ],
+        [
+          920,
+          1110
+        ],
+        [
+          920,
+          1110
+        ]
+      ],
+      "labelBBox": {
+        "x": 782,
+        "y": 1000,
+        "width": 128,
+        "height": 25
+      },
+      "parent": "wac.backend",
+      "relations": [
+        "60ew9j"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "4h083z",
+      "source": "wac.backend.review",
+      "target": "wac.backend.packaging",
+      "label": "Requests packaging updates",
+      "points": [
+        [
+          1500,
+          865
+        ],
+        [
+          1500,
+          865
+        ],
+        [
+          1130,
+          865
+        ],
+        [
+          1130,
+          865
+        ]
+      ],
+      "labelBBox": {
+        "x": 1160,
+        "y": 872,
+        "width": 196,
+        "height": 25
+      },
+      "parent": "wac.backend",
+      "relations": [
+        "4g7eg8"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "blvb31",
+      "source": "wac.backend.review",
+      "target": "wac.backend.quality",
+      "label": "Runs quality checks",
+      "points": [
+        [
+          1660,
+          920
+        ],
+        [
+          1660,
+          920
+        ],
+        [
+          1660,
+          1110
+        ],
+        [
+          1660,
+          1110
+        ]
+      ],
+      "labelBBox": {
+        "x": 1508,
+        "y": 1000,
+        "width": 142,
+        "height": 25
+      },
+      "parent": "wac.backend",
+      "relations": [
+        "1twqfp1"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "1qt2ca",
+      "source": "wac.backend.review",
+      "target": "wac.backend.agents",
+      "label": "Requests video edits",
+      "points": [
+        [
+          1540,
+          740
+        ],
+        [
+          1540,
+          740
+        ],
+        [
+          1540,
+          620
+        ],
+        [
+          1540,
+          620
+        ],
+        [
+          1540,
+          620
+        ],
+        [
+          1200,
+          620
+        ],
+        [
+          1200,
+          620
+        ],
+        [
+          1200,
+          620
+        ],
+        [
+          1200,
+          580
+        ],
+        [
+          1200,
+          580
+        ]
+      ],
+      "labelBBox": {
+        "x": 1215,
+        "y": 590,
+        "width": 146,
+        "height": 25
+      },
+      "parent": "wac.backend",
+      "relations": [
+        "1f0o4d8"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "6b9trb",
+      "source": "wac.backend.review",
+      "target": "wac.backend.scheduler",
+      "label": "Submits approved version",
+      "points": [
+        [
+          1820,
+          830
+        ],
+        [
+          1820,
+          830
+        ],
+        [
+          2250,
+          830
+        ],
+        [
+          2250,
+          830
+        ]
+      ],
+      "labelBBox": {
+        "x": 1945,
+        "y": 798,
+        "width": 176,
+        "height": 25
+      },
+      "parent": "wac.backend",
+      "relations": [
+        "1u5l0wz"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "11wcw4j",
+      "source": "wac.backend.quality",
+      "target": "wac.backend.media",
+      "label": "Inspects draft media",
+      "points": [
+        [
+          1500,
+          1185
+        ],
+        [
+          1500,
+          1185
+        ],
+        [
+          1130,
+          1185
+        ],
+        [
+          1130,
+          1185
+        ]
+      ],
+      "labelBBox": {
+        "x": 1255,
+        "y": 1155,
+        "width": 146,
+        "height": 25
+      },
+      "parent": "wac.backend",
+      "relations": [
+        "1lso8cq"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "tpxfhz",
+      "source": "wac.backend.publishing",
+      "target": "wac.backend.media",
+      "label": "Reads media files",
+      "points": [
+        [
+          2830,
+          920
+        ],
+        [
+          2830,
+          920
+        ],
+        [
+          2830,
+          1365
+        ],
+        [
+          2830,
+          1365
+        ],
+        [
+          2830,
+          1365
+        ],
+        [
+          1075,
+          1365
+        ],
+        [
+          1075,
+          1365
+        ],
+        [
+          1075,
+          1365
+        ],
+        [
+          1075,
+          1310
+        ],
+        [
+          1075,
+          1310
+        ]
+      ],
+      "labelBBox": {
+        "x": 2510,
+        "y": 1335,
+        "width": 128,
+        "height": 25
+      },
+      "parent": "wac.backend",
+      "relations": [
+        "162gg39"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "1w1bd7o",
+      "source": "wac.backend.scheduler",
+      "target": "wac.backend.publishing",
+      "label": "Dispatches due posts",
+      "points": [
+        [
+          2580,
+          830
+        ],
+        [
+          2580,
+          830
+        ],
+        [
+          2750,
+          830
+        ],
+        [
+          2750,
+          830
+        ]
+      ],
+      "labelBBox": {
+        "x": 2592,
+        "y": 798,
+        "width": 148,
+        "height": 25
+      },
+      "parent": "wac.backend",
+      "relations": [
+        "3jt1dz"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "ejz32m",
+      "source": "wac.backend.production",
+      "target": "voice",
+      "label": "Requests narration",
+      "points": [
+        [
+          408,
+          740
+        ],
+        [
+          408,
+          740
+        ],
+        [
+          408,
+          240
+        ],
+        [
+          408,
+          240
+        ],
+        [
+          408,
+          240
+        ],
+        [
+          760,
+          240
+        ],
+        [
+          760,
+          240
+        ],
+        [
+          760,
+          240
+        ],
+        [
+          760,
+          195
+        ],
+        [
+          760,
+          195
+        ]
+      ],
+      "labelBBox": {
+        "x": 495,
+        "y": 210,
+        "width": 138,
+        "height": 25
+      },
+      "parent": null,
+      "relations": [
+        "e8a4uh"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "unxx28",
+      "source": "wac.backend.production",
+      "target": "wac.broker",
+      "label": "Queues render jobs",
+      "points": [
+        [
+          195,
+          740
+        ],
+        [
+          195,
+          740
+        ],
+        [
+          195,
+          202
+        ],
+        [
+          195,
+          202
+        ]
+      ],
+      "labelBBox": {
+        "x": 54,
+        "y": 470,
+        "width": 135,
+        "height": 25
+      },
+      "parent": null,
+      "relations": [
+        "mw252h"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "19mnuyr",
+      "source": "wac.backend.review",
+      "target": "wac.bot",
+      "label": "Sends previews",
+      "points": [
+        [
+          1605,
+          740
+        ],
+        [
+          1605,
+          740
+        ],
+        [
+          1605,
+          206
+        ],
+        [
+          1605,
+          206
+        ]
+      ],
+      "labelBBox": {
+        "x": 1492,
+        "y": 465,
+        "width": 111,
+        "height": 25
+      },
+      "parent": null,
+      "relations": [
+        "adrq4h"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "2bkql9",
+      "source": "wac.backend.agents",
+      "target": "oc",
+      "label": "Runs AI tasks",
+      "points": [
+        [
+          1120,
+          390
+        ],
+        [
+          1120,
+          390
+        ],
+        [
+          1120,
+          195
+        ],
+        [
+          1120,
+          195
+        ]
+      ],
+      "labelBBox": {
+        "x": 1132,
+        "y": 268,
+        "width": 102,
+        "height": 25
+      },
+      "parent": null,
+      "relations": [
+        "1o748qj"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "gyj9lb",
+      "source": "wac.backend.publishing",
+      "target": "yt",
+      "label": "Publishes Shorts",
+      "points": [
+        [
+          3080,
+          785
+        ],
+        [
+          3080,
+          785
+        ],
+        [
+          3180,
+          785
+        ],
+        [
+          3180,
+          785
+        ],
+        [
+          3180,
+          785
+        ],
+        [
+          3180,
+          667
+        ],
+        [
+          3180,
+          667
+        ],
+        [
+          3180,
+          667
+        ],
+        [
+          3350,
+          667
+        ],
+        [
+          3350,
+          667
+        ]
+      ],
+      "labelBBox": {
+        "x": 3192,
+        "y": 637,
+        "width": 118,
+        "height": 25
+      },
+      "parent": null,
+      "relations": [
+        "1vnxtd7"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "n9w0v",
+      "source": "wac.backend.publishing",
+      "target": "meta",
+      "label": "Publishes Reels",
+      "points": [
+        [
+          3080,
+          832
+        ],
+        [
+          3080,
+          832
+        ],
+        [
+          3350,
+          832
+        ],
+        [
+          3350,
+          832
+        ]
+      ],
+      "labelBBox": {
+        "x": 3194,
+        "y": 802,
+        "width": 112,
+        "height": 25
+      },
+      "parent": null,
+      "relations": [
+        "bsv2be"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "jvw8go",
+      "source": "wac.backend.publishing",
+      "target": "z",
+      "label": "Submits videos",
+      "points": [
+        [
+          3080,
+          880
+        ],
+        [
+          3080,
+          880
+        ],
+        [
+          3180,
+          880
+        ],
+        [
+          3180,
+          880
+        ],
+        [
+          3180,
+          880
+        ],
+        [
+          3180,
+          997
+        ],
+        [
+          3180,
+          997
+        ],
+        [
+          3180,
+          997
+        ],
+        [
+          3350,
+          997
+        ],
+        [
+          3350,
+          997
+        ]
+      ],
+      "labelBBox": {
+        "x": 3192,
+        "y": 1004,
+        "width": 112,
+        "height": 25
+      },
+      "parent": null,
+      "relations": [
+        "1epozg2"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "1hqw12d",
+      "source": "wac.backend.production",
+      "target": "wac.db",
+      "label": "Tracks render jobs",
+      "points": [
+        [
+          220,
+          920
+        ],
+        [
+          220,
+          920
+        ],
+        [
+          220,
+          1835
+        ],
+        [
+          220,
+          1835
+        ],
+        [
+          220,
+          1835
+        ],
+        [
+          1760,
+          1835
+        ],
+        [
+          1760,
+          1835
+        ],
+        [
+          1760,
+          1835
+        ],
+        [
+          1760,
+          1750
+        ],
+        [
+          1760,
+          1750
+        ]
+      ],
+      "labelBBox": {
+        "x": 1210,
+        "y": 1805,
+        "width": 136,
+        "height": 25
+      },
+      "parent": null,
+      "relations": [
+        "1dooued"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "1mj6yk9",
+      "source": "wac.backend.packaging",
+      "target": "wac.db",
+      "label": "Saves titles & descriptions",
+      "points": [
+        [
+          1090,
+          920
+        ],
+        [
+          1090,
+          920
+        ],
+        [
+          1090,
+          1005
+        ],
+        [
+          1090,
+          1005
+        ],
+        [
+          1090,
+          1005
+        ],
+        [
+          1180,
+          1005
+        ],
+        [
+          1180,
+          1005
+        ],
+        [
+          1180,
+          1005
+        ],
+        [
+          1180,
+          1650
+        ],
+        [
+          1180,
+          1650
+        ],
+        [
+          1180,
+          1650
+        ],
+        [
+          1590,
+          1650
+        ],
+        [
+          1590,
+          1650
+        ]
+      ],
+      "labelBBox": {
+        "x": 1215,
+        "y": 1620,
+        "width": 185,
+        "height": 25
+      },
+      "parent": null,
+      "relations": [
+        "1opx0vr"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "mwnrz0",
+      "source": "wac.backend.review",
+      "target": "wac.db",
+      "label": "Tracks reviews & decisions",
+      "points": [
+        [
+          1780,
+          920
+        ],
+        [
+          1780,
+          920
+        ],
+        [
+          1780,
+          985
+        ],
+        [
+          1780,
+          985
+        ],
+        [
+          1780,
+          985
+        ],
+        [
+          1940,
+          985
+        ],
+        [
+          1940,
+          985
+        ],
+        [
+          1940,
+          985
+        ],
+        [
+          1940,
+          1550
+        ],
+        [
+          1940,
+          1550
+        ]
+      ],
+      "labelBBox": {
+        "x": 1952,
+        "y": 1200,
+        "width": 184,
+        "height": 25
+      },
+      "parent": null,
+      "relations": [
+        "168n794"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "ob0uln",
+      "source": "wac.backend.quality",
+      "target": "wac.db",
+      "label": "Records check results",
+      "points": [
+        [
+          1720,
+          1300
+        ],
+        [
+          1720,
+          1300
+        ],
+        [
+          1720,
+          1550
+        ],
+        [
+          1720,
+          1550
+        ]
+      ],
+      "labelBBox": {
+        "x": 1732,
+        "y": 1465,
+        "width": 152,
+        "height": 25
+      },
+      "parent": null,
+      "relations": [
+        "1gvcm7g"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "ae4uuk",
+      "source": "wac.backend.agents",
+      "target": "wac.db",
+      "label": "Tracks AI jobs & quotas",
+      "points": [
+        [
+          940,
+          515
+        ],
+        [
+          940,
+          515
+        ],
+        [
+          645,
+          515
+        ],
+        [
+          645,
+          515
+        ],
+        [
+          645,
+          515
+        ],
+        [
+          645,
+          1785
+        ],
+        [
+          645,
+          1785
+        ],
+        [
+          645,
+          1785
+        ],
+        [
+          1690,
+          1785
+        ],
+        [
+          1690,
+          1785
+        ],
+        [
+          1690,
+          1785
+        ],
+        [
+          1690,
+          1750
+        ],
+        [
+          1690,
+          1750
+        ]
+      ],
+      "labelBBox": {
+        "x": 1210,
+        "y": 1755,
+        "width": 160,
+        "height": 25
+      },
+      "parent": null,
+      "relations": [
+        "568pyb"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "1u816yn",
+      "source": "wac.backend.publishing",
+      "target": "wac.db",
+      "label": "Reads approved & logs delivery",
+      "points": [
+        [
+          2950,
+          920
+        ],
+        [
+          2950,
+          920
+        ],
+        [
+          2950,
+          1650
+        ],
+        [
+          2950,
+          1650
+        ],
+        [
+          2950,
+          1650
+        ],
+        [
+          2170,
+          1650
+        ],
+        [
+          2170,
+          1650
+        ]
+      ],
+      "labelBBox": {
+        "x": 2450,
+        "y": 1620,
+        "width": 215,
+        "height": 25
+      },
+      "parent": null,
+      "relations": [
+        "nf08il"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "1jzqy4x",
+      "source": "wac.backend.scheduler",
+      "target": "wac.db",
+      "label": "Manages publish slots",
+      "points": [
+        [
+          2420,
+          920
+        ],
+        [
+          2420,
+          920
+        ],
+        [
+          2420,
+          1495
+        ],
+        [
+          2420,
+          1495
+        ],
+        [
+          2420,
+          1495
+        ],
+        [
+          2080,
+          1495
+        ],
+        [
+          2080,
+          1495
+        ],
+        [
+          2080,
+          1495
+        ],
+        [
+          2080,
+          1550
+        ],
+        [
+          2080,
+          1550
+        ]
+      ],
+      "labelBBox": {
+        "x": 2175,
+        "y": 1465,
+        "width": 154,
+        "height": 25
+      },
+      "parent": null,
+      "relations": [
+        "18d5sd0"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "fnml9e",
+      "source": "wac.backend.media",
+      "target": "wac.db",
+      "label": "Links asset metadata",
+      "points": [
+        [
+          1020,
+          1300
+        ],
+        [
+          1020,
+          1300
+        ],
+        [
+          1020,
+          1495
+        ],
+        [
+          1020,
+          1495
+        ],
+        [
+          1020,
+          1495
+        ],
+        [
+          1630,
+          1495
+        ],
+        [
+          1630,
+          1495
+        ],
+        [
+          1630,
+          1495
+        ],
+        [
+          1630,
+          1550
+        ],
+        [
+          1630,
+          1550
+        ]
+      ],
+      "labelBBox": {
+        "x": 1215,
+        "y": 1465,
+        "width": 152,
+        "height": 25
+      },
+      "parent": null,
+      "relations": [
+        "exhwsk"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "5h50pd",
+      "source": "wac.backend.media",
+      "target": "wac.files",
+      "label": "Manages assets",
+      "points": [
+        [
+          920,
+          1300
+        ],
+        [
+          920,
+          1300
+        ],
+        [
+          920,
+          1550
+        ],
+        [
+          920,
+          1550
+        ]
+      ],
+      "labelBBox": {
+        "x": 798,
+        "y": 1465,
+        "width": 112,
+        "height": 25
+      },
+      "parent": null,
+      "relations": [
+        "buxr9s"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "cs5pmr",
+      "source": "wac.bot",
+      "target": "wac.backend.review",
+      "label": "Relays feedback and approvals",
+      "points": [
+        [
+          1700,
+          196
+        ],
+        [
+          1700,
+          196
+        ],
+        [
+          1700,
+          730
+        ],
+        [
+          1700,
+          730
+        ]
+      ],
+      "labelBBox": {
+        "x": 1712,
+        "y": 465,
+        "width": 207,
+        "height": 25
+      },
+      "parent": null,
+      "relations": [
+        "116bb6q"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "1v90gl9",
+      "source": "wac.bot",
+      "target": "wac.backend.media",
+      "label": "Fetches preview media",
+      "points": [
+        [
+          1490,
+          196
+        ],
+        [
+          1490,
+          196
+        ],
+        [
+          1490,
+          290
+        ],
+        [
+          1490,
+          290
+        ],
+        [
+          1490,
+          290
+        ],
+        [
+          1395,
+          290
+        ],
+        [
+          1395,
+          290
+        ],
+        [
+          1395,
+          290
+        ],
+        [
+          1395,
+          1055
+        ],
+        [
+          1395,
+          1055
+        ],
+        [
+          1395,
+          1055
+        ],
+        [
+          1050,
+          1055
+        ],
+        [
+          1050,
+          1055
+        ],
+        [
+          1050,
+          1055
+        ],
+        [
+          1050,
+          1110
+        ],
+        [
+          1050,
+          1110
+        ]
+      ],
+      "labelBBox": {
+        "x": 1225,
+        "y": 1025,
+        "width": 157,
+        "height": 25
+      },
+      "parent": null,
+      "relations": [
+        "114jfzx"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "1jpanze",
+      "source": "wac.studio",
+      "target": "wac.backend.review",
+      "label": "Inspects drafts & reviews",
+      "points": [
+        [
+          2260,
+          106
+        ],
+        [
+          2260,
+          106
+        ],
+        [
+          1970,
+          106
+        ],
+        [
+          1970,
+          106
+        ],
+        [
+          1970,
+          106
+        ],
+        [
+          1970,
+          665
+        ],
+        [
+          1970,
+          665
+        ],
+        [
+          1970,
+          665
+        ],
+        [
+          1745,
+          665
+        ],
+        [
+          1745,
+          665
+        ],
+        [
+          1745,
+          665
+        ],
+        [
+          1745,
+          730
+        ],
+        [
+          1745,
+          730
+        ]
+      ],
+      "labelBBox": {
+        "x": 1982,
+        "y": 465,
+        "width": 172,
+        "height": 25
+      },
+      "parent": null,
+      "relations": [
+        "nlp59p"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "1eu58o9",
+      "source": "wac.studio",
+      "target": "wac.backend.publishing",
+      "label": "Monitors posts & retries",
+      "points": [
+        [
+          2580,
+          106
+        ],
+        [
+          2580,
+          106
+        ],
+        [
+          2920,
+          106
+        ],
+        [
+          2920,
+          106
+        ],
+        [
+          2920,
+          106
+        ],
+        [
+          2920,
+          730
+        ],
+        [
+          2920,
+          730
+        ]
+      ],
+      "labelBBox": {
+        "x": 2932,
+        "y": 465,
+        "width": 166,
+        "height": 25
+      },
+      "parent": null,
+      "relations": [
+        "10go1gt"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    },
+    {
+      "id": "1o973fr",
+      "source": "wac.studio",
+      "target": "wac.backend.scheduler",
+      "label": "Manages schedule",
+      "points": [
+        [
+          2420,
+          196
+        ],
+        [
+          2420,
+          196
+        ],
+        [
+          2420,
+          730
+        ],
+        [
+          2420,
+          730
+        ]
+      ],
+      "labelBBox": {
+        "x": 2432,
+        "y": 465,
+        "width": 132,
+        "height": 25
+      },
+      "parent": null,
+      "relations": [
+        "t1dlxe"
+      ],
+      "color": "gray",
+      "line": "dashed",
+      "head": "normal"
+    }
+  ],
+  "_layout": "manual"
+}

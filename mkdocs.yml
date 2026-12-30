@@ -1,20 +1,29 @@
 site_name: WhatAmICraft
-site_description: Manual interno de arquitectura, producción y operación
+site_description: Internal architecture, production and operations manual
 docs_dir: docs
+exclude_docs: |
+  assets/structurizr/*
+  assets/c1.svg
+  assets/c2.svg
 site_dir: local/mkdocs/site
 dev_addr: 127.0.0.1:8017
 use_directory_urls: false
 strict: true
 theme:
   name: readthedocs
-  locale: es
+  locale: en
   highlightjs: false
   navigation_depth: 3
   titles_only: true
   sticky_navigation: false
+hooks:
+  - deploy/docker/docs/likec4_hook.py
+watch:
+  - architecture/whatamicraft.c4
+  - architecture/.likec4
 plugins:
   - search:
-      lang: [es, en]
+      lang: [en]
 markdown_extensions:
   - admonition
   - tables
@@ -29,25 +38,22 @@ validation:
     anchors: warn
     unrecognized_links: warn
 nav:
-  - Inicio: index.md
-  - Arquitectura:
-      - Infraestructura: infraestructura.md
-      - Producción y desarrollo: versiones.md
-      - Riesgos y prioridades: estabilidad.md
-  - Producción:
-      - Del botón al video: produccion.md
-      - IA y automatizaciones: agentes.md
-      - Revisión y publicación: publicacion.md
-      - Historial y fragmentos (dev): fragmentos.md
-  - Motor Standard:
-      - Guion, imagen y sonido: motor.md
-      - Datos de Minecraft: data.md
-  - Referencia:
-      - Studio, Telegram y API: interfaces.md
-      - Archivos y bases de datos: persistencia.md
-      - Mapa de código: modulos.md
-  - Operación:
-      - Instalación y despliegue: despliegue.md
-      - Diagnóstico: incidentes.md
-      - Respaldo y recuperación: recuperacion.md
-      - Pruebas y documentación: pruebas.md
+  - Home: index.md
+  - Architecture: architecture.md
+  - Production:
+      - From request to video: production.md
+      - AI and automation: automation.md
+      - Review and publishing: publishing.md
+      - History and fragments (dev): fragments.md
+  - Standard engine:
+      - Script, visuals and sound: engine.md
+      - Minecraft data: data.md
+  - Reference:
+      - Studio, Telegram and API: interfaces.md
+      - Files and databases: storage.md
+      - Code map: code-map.md
+  - Operations:
+      - Installation and deployment: deployment.md
+      - Troubleshooting: troubleshooting.md
+      - Backup and recovery: recovery.md
+      - Testing and documentation: testing.md
